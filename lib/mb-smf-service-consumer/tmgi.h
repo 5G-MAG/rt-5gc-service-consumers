@@ -91,8 +91,16 @@ MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_new();
  * @memberof mb_smf_sc_tmgi_s
  * @public
  *
- * This destroys the TMGI and frees the resources associated with it. This will call mb_smf_sc_tmgi_send_deallocate() if the TMGI
- * has been allocated previously.
+ * This destroys the TMGI and frees the resources associated with it locally. It sends nothing to the MB-SMF: a TMGI the MB-SMF
+ * holds stays allocated there until its expiration time, or until mb_smf_sc_tmgi_send_deallocate() is called for it.
+ *
+ * Freeing does not deallocate deliberately, and the two must not be merged. 3GPP TS 23.247 V18.8.0 clause 7.3.2: "It is possible
+ * for AF to stop MBS Session but keep TMGI allocated." Deallocation is a separate, AF-driven decision (that clause's own step 9,
+ * and clause 7.1.1.4 step 11, which is marked [Optional]), not a consequence of a consumer releasing its local handle.
+ *
+ * The `allocated` flag is not a safe basis for such a decision either: _tmgi_set_mbs_service_id() sets it on any TMGI whose MBS
+ * Service ID is set, including one an AF supplied for the consumer to use, which this consumer never allocated and must not
+ * deallocate. A caller that does want to deallocate should decide from the owning session's own tmgi_req.
  *
  * @param tmgi The TMGI to destroy.
  */
