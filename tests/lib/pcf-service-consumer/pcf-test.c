@@ -590,11 +590,11 @@ static void test1_func(abts_case *tc, void *data)
         ABTS_INT_EQUAL(tc, OpenAPI_sponsoring_status_SPONSOR_ENABLED, held->spon_status);
         /*
          * the features that the library offers and the PCF supports: SponsoredConnectivity (2), QoSMonitoring (16), AuthorizationWithRequiredQoS
-         * (17), PDUSetHandling (59), L4S (63), and above number 64 MpxMedia (68) and TrafficCharChange (69)
+         * (17), PacketDelayFailureReport (44), PDUSetHandling (59), L4S (63), and above number 64 MpxMedia (68) and TrafficCharChange (69)
          */
         {
             uint64_t lo = 0, hi = 0;
-            const uint64_t want_lo = ((uint64_t)1 << 1) | ((uint64_t)1 << 15) | ((uint64_t)1 << 16) | ((uint64_t)1 << 58) | ((uint64_t)1 << 62);
+            const uint64_t want_lo = ((uint64_t)1 << 1) | ((uint64_t)1 << 15) | ((uint64_t)1 << 16) | ((uint64_t)1 << 43) | ((uint64_t)1 << 58) | ((uint64_t)1 << 62);
             const uint64_t want_hi = ((uint64_t)1 << 3) | ((uint64_t)1 << 4);
 
             ABTS_PTR_NOTNULL(tc, held->supp_feat);

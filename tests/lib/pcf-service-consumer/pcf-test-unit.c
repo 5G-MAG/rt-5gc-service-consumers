@@ -609,8 +609,8 @@ static void create_features_func(abts_case *tc, void *data)
     ABTS_PTR_NOTNULL(tc, req_data);
     if (req_data) {
         ABTS_PTR_NOTNULL(tc, string_of(req_data, "suppFeat"));
-        /* TS 29.571 V19.8.0 clause 5.2.2: hexadecimal characters, feature n is the n-th bit from the right end of the string: 2, 15, 16, 17, 28, 59, 63, 68, 69 */
-        ABTS_STR_EQUAL(tc, "18440000000801c002", string_of(req_data, "suppFeat") ? string_of(req_data, "suppFeat") : "");
+        /* TS 29.571 V19.8.0 clause 5.2.2: hexadecimal characters, feature n is the n-th bit from the right end of the string: 2, 15, 16, 17, 28, 44, 59, 63, 68, 69 */
+        ABTS_STR_EQUAL(tc, "18440008000801c002", string_of(req_data, "suppFeat") ? string_of(req_data, "suppFeat") : "");
         if (string_of(req_data, "suppFeat"))
             ogs_sbi_features_from_string(string_of(req_data, "suppFeat"), &lo, &hi);
         ABTS_TRUE(tc, lo & ((uint64_t)1 << (16 - 1)));
@@ -1109,7 +1109,7 @@ static void termination_cause_func(abts_case *tc, void *data)
 /*
  * TS 29.500 V19.7.1 clause 6.6.2: "attributes or enumerated values" that relate to a feature "shall only be sent" if the feature is supported. The
  * AfEvent values and the attributes of the events subscription carry their feature in the column Applicability of TS 29.514 V19.8.0 tables 5.6.3.7-1,
- * 5.6.2.6-1 and 5.6.2.10-1; the library offers the features 2, 15, 16, 17, 28, 59, 63, 68 and 69 (CONSUMERS audit O11, O13).
+ * 5.6.2.6-1 and 5.6.2.10-1; the library offers the features 2, 15, 16, 17, 28, 44, 59, 63, 68 and 69 (CONSUMERS audit O11, O13).
  */
 static void features_gate_func(abts_case *tc, void *data)
 {
