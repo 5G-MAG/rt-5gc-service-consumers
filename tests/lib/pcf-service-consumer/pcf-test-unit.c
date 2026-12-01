@@ -67,6 +67,7 @@ static void qosmon_invalid_func(abts_case *tc, void *data);
 static void qosmon_gate_func(abts_case *tc, void *data);
 static void qosmon_merge_func(abts_case *tc, void *data);
 static void qosmon_report_func(abts_case *tc, void *data);
+static void qosmon_sub_component_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -133,6 +134,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, qosmon_gate_func, NULL);
     abts_run_test(suite, qosmon_merge_func, NULL);
     abts_run_test(suite, qosmon_report_func, NULL);
+    abts_run_test(suite, qosmon_sub_component_func, NULL);
 
     return suite;
 }
@@ -1703,8 +1705,8 @@ static ogs_sbi_request_t *qm_create_request(pcf_app_session_t *sess, const pcf_q
 }
 
 /*
- * Clause 4.2.2.23.1: an entry of events for each type of QoS monitoring parameter and notification method, with qosMonParamType except for the
- * packet delay, the requested parameters of all the types in reqQosMonParams, and the thresholds in qosMon, congestMon and qosMonDatRate for the
+ * Clause 4.2.2.23.1: an entry of events for each type of QoS monitoring parameter and notification method, with qosMonParamType (also for the
+ * packet delay, TS 29.514 clause 4.2.2.23.1 with EnQoSMon), the requested parameters of all the types in reqQosMonParams, and the thresholds in qosMon, congestMon and qosMonDatRate for the
  * event detection and the directions that are monitored. The QOS_MONITORING event of the mask does not make a second entry.
  */
 static void qosmon_request_func(abts_case *tc, void *data)
@@ -1739,12 +1741,12 @@ static void qosmon_request_func(abts_case *tc, void *data)
     json = content_of(tc, request);
     ABTS_INT_EQUAL(tc, 4, qm_events(json));
 
-    event = qm_event(json, NULL, "EVENT_DETECTION");
+    event = qm_event(json, "PACKET_DELAY", "EVENT_DETECTION");
     ABTS_PTR_NOTNULL(tc, event);
     if (event) {
         ABTS_TRUE(tc, number_is(event, "waitTime", 2) && number_is(event, "repPeriod", 5));
     }
-    event = qm_event(json, NULL, "PERIODIC");
+    event = qm_event(json, "PACKET_DELAY", "PERIODIC");
     ABTS_PTR_NOTNULL(tc, event);
     if (event) {
         ABTS_TRUE(tc, number_is(event, "repPeriod", 5) && absent(event, "waitTime"));
@@ -1824,7 +1826,7 @@ static void qosmon_methods_func(abts_case *tc, void *data)
     if (event) {
         ABTS_TRUE(tc, number_is(event, "repPeriod", 1) && absent(event, "waitTime"));
     }
-    ABTS_PTR_NOTNULL(tc, qm_event(json, NULL, "EVENT_DETECTION"));
+    ABTS_PTR_NOTNULL(tc, qm_event(json, "PACKET_DELAY", "EVENT_DETECTION"));
     ABTS_TRUE(tc, qm_info(json, "qosMonDatRate") == NULL);
     ABTS_TRUE(tc, qm_info(json, "congestMon") == NULL);
     ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "UPLINK_DATA_RATE"));
@@ -1969,12 +1971,13 @@ static void qosmon_gate_func(abts_case *tc, void *data)
     ABTS_TRUE(tc, !pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
     ABTS_TRUE(tc, strstr(what, "feature 61") != NULL);
     pcf_qos_monitoring_release(&built);
-    /* the packet delay alone needs no feature 61 */
+    /* the packet delay alone carries the qosMonParamType too (table 5.6.2.10-1): feature 61 */
     qm.num_params = 1;
     memset(&built, 0, sizeof(built));
     built.events = OpenAPI_list_create();
     ABTS_TRUE(tc, pcf_qos_monitoring_build(&qm, &built, what, sizeof(what)));
-    ABTS_TRUE(tc, pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
     ABTS_TRUE(tc, !pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61 & ~((uint64_t)1 << (16 - 1)), PCF_LIB_FEATURES_HI,
                 what, sizeof(what)));
     pcf_qos_monitoring_release(&built);
@@ -2251,5 +2254,143 @@ static void qosmon_report_func(abts_case *tc, void *data)
     ABTS_INT_EQUAL(tc, 0, seen.calls);
     ABTS_INT_EQUAL(tc, 1, seen.raw_calls);
     _pcf_app_session_free(plain);
+    _pcf_app_session_free(sess);
+}
+
+/*
+ * TS 29.514 V19.8.0 clause 4.2.2.23.1 NOTE 1: the subscription of the QoS monitoring of several media components "can only be indicated within the
+ * corresponding "medSubComps" entry". The evSubsc of a media subcomponent is made from the request, gets the notification URI of the session, and
+ * is in the create and in the update, for the features that the library offers and that the PCF negotiated.
+ */
+static OpenAPI_list_t *qm_components(abts_case *tc, const pcf_qos_monitoring_request_t *qm, bool rm)
+{
+    OpenAPI_list_t *list = OpenAPI_list_create(), *subs = OpenAPI_list_create();
+    OpenAPI_events_subsc_req_data_t *subsc;
+    char what[96];
+
+    subsc = pcf_qos_monitoring_subscription_create(qm, what, sizeof(what));
+    ABTS_PTR_NOTNULL(tc, subsc);
+    if (rm) {
+        OpenAPI_media_component_rm_t *component = ogs_calloc(1, sizeof(*component));
+        OpenAPI_media_sub_component_rm_t *sub = ogs_calloc(1, sizeof(*sub));
+        cJSON *json = subsc ? OpenAPI_events_subsc_req_data_convertToJSON(subsc) : NULL;
+
+        component->med_comp_n = 3;
+        component->f_status = OpenAPI_flow_status_ENABLED;
+        sub->f_num = 1;
+        sub->ev_subsc = json ? OpenAPI_events_subsc_req_data_rm_parseFromJSON(json) : NULL;
+        if (json) cJSON_Delete(json);
+        if (subsc) pcf_qos_monitoring_subscription_free(subsc);
+        OpenAPI_list_add(subs, OpenAPI_map_create(ogs_strdup("1"), sub));
+        component->med_sub_comps = subs;
+        OpenAPI_list_add(list, OpenAPI_map_create(ogs_strdup("3"), component));
+    } else {
+        OpenAPI_media_component_t *component = ogs_calloc(1, sizeof(*component));
+        OpenAPI_media_sub_component_t *sub = ogs_calloc(1, sizeof(*sub));
+
+        component->med_comp_n = 3;
+        component->f_status = OpenAPI_flow_status_ENABLED;
+        sub->f_num = 1;
+        sub->ev_subsc = subsc;
+        OpenAPI_list_add(subs, OpenAPI_map_create(ogs_strdup("1"), sub));
+        component->med_sub_comps = subs;
+        OpenAPI_list_add(list, OpenAPI_map_create(ogs_strdup("3"), component));
+    }
+    return list;
+}
+
+static cJSON *qm_sub_ev_subsc(cJSON *container, const char *component)
+{
+    cJSON *comps = cJSON_GetObjectItemCaseSensitive(container, "medComponents");
+    cJSON *comp = comps ? cJSON_GetObjectItemCaseSensitive(comps, component) : NULL;
+    cJSON *subs = comp ? cJSON_GetObjectItemCaseSensitive(comp, "medSubComps") : NULL;
+    cJSON *sub = subs ? cJSON_GetObjectItemCaseSensitive(subs, "1") : NULL;
+
+    return sub ? cJSON_GetObjectItemCaseSensitive(sub, "evSubsc") : NULL;
+}
+
+static void qosmon_sub_component_func(abts_case *tc, void *data)
+{
+    const uint64_t no61 = PCF_LIB_FEATURES & ~((uint64_t)1 << (61 - 1));
+    pcf_qos_monitoring_param_t p[2];
+    pcf_qos_monitoring_request_t qm = { p, 2 };
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    pcf_app_session_options_t options;
+    OpenAPI_list_t *components;
+    ogs_sbi_request_t *request;
+    cJSON *json, *req_data, *ev;
+    char what[96];
+
+    pcf_qos_monitoring_param_init(&p[0], PCF_QOS_MONITORING_PACKET_DELAY);
+    p[0].dl = true;
+    p[0].event_detection = true;
+    p[0].thresh_dl = 40;
+    pcf_qos_monitoring_param_init(&p[1], PCF_QOS_MONITORING_DATA_RATE);
+    p[1].ul = true;
+    p[1].periodic = true;
+    p[1].rep_period = 5;
+
+    /* create */
+    components = qm_components(tc, &qm, false);
+    memset(&options, 0, sizeof(options));
+    request = pcf_policyauthorization_request_create(sess, components, &options);
+    json = content_of(tc, request);
+    req_data = cJSON_GetObjectItemCaseSensitive(json, "ascReqData");
+    ev = req_data ? qm_sub_ev_subsc(req_data, "3") : NULL;
+    ABTS_PTR_NOTNULL(tc, ev);
+    if (ev) {
+        cJSON *events = cJSON_GetObjectItemCaseSensitive(ev, "events"), *info = cJSON_GetObjectItemCaseSensitive(ev, "qosMon");
+        cJSON *params = cJSON_GetObjectItemCaseSensitive(ev, "reqQosMonParams");
+
+        ABTS_TRUE(tc, cJSON_IsArray(events) && cJSON_GetArraySize(events) == 2);
+        ABTS_STR_EQUAL(tc, "http://127.0.0.1:9999/npcf-policyauthorization/v1/app-session-instance/1", string_of(ev, "notifUri") ? string_of(ev, "notifUri") : "");
+        ABTS_TRUE(tc, cJSON_IsArray(params) && cJSON_GetArraySize(params) == 2);
+        ABTS_TRUE(tc, number_is(info, "repThreshDl", 40));
+    }
+    /* none at the level of the application session */
+    ABTS_TRUE(tc, req_data && cJSON_GetObjectItemCaseSensitive(req_data, "evSubsc") == NULL);
+    if (json) cJSON_Delete(json);
+    if (request) ogs_sbi_request_free(request);
+    ABTS_TRUE(tc, pcf_qos_monitoring_media_components_allowed(components, false, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_qos_monitoring_media_components_allowed(components, false, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "feature 61") != NULL);
+    _pcf_media_components_free(components, false);
+
+    /* update */
+    sess->pcf_app_session_id = ogs_strdup("42");
+    components = qm_components(tc, &qm, true);
+    request = pcf_policyauthorization_request_update(sess, components);
+    json = content_of(tc, request);
+    req_data = cJSON_GetObjectItemCaseSensitive(json, "ascReqData");
+    ev = req_data ? qm_sub_ev_subsc(req_data, "3") : NULL;
+    ABTS_PTR_NOTNULL(tc, ev);
+    if (ev) {
+        ABTS_STR_EQUAL(tc, "http://127.0.0.1:9999/npcf-policyauthorization/v1/app-session-instance/1", string_of(ev, "notifUri") ? string_of(ev, "notifUri") : "");
+        ABTS_TRUE(tc, cJSON_GetObjectItemCaseSensitive(ev, "qosMonDatRate") == NULL);
+    }
+    if (json) cJSON_Delete(json);
+    if (request) ogs_sbi_request_free(request);
+    ABTS_TRUE(tc, pcf_qos_monitoring_media_components_allowed(components, true, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_qos_monitoring_media_components_allowed(components, true, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    _pcf_media_components_free(components, true);
+
+    /* only the events that the table allows in the evSubsc of a media subcomponent */
+    {
+        OpenAPI_list_t *list = qm_components(tc, &qm, false);
+        OpenAPI_map_t *map = list->first->data;
+        OpenAPI_media_component_t *component = map->value;
+        OpenAPI_media_sub_component_t *sub = ((OpenAPI_map_t *)component->med_sub_comps->first->data)->value;
+        OpenAPI_af_event_subscription_t *event = ogs_calloc(1, sizeof(*event));
+
+        event->event = OpenAPI_npcf_af_event_USAGE_REPORT;
+        OpenAPI_list_add(sub->ev_subsc->events, event);
+        ABTS_TRUE(tc, !pcf_qos_monitoring_media_components_allowed(list, false, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+        ABTS_TRUE(tc, strstr(what, "USAGE_REPORT") != NULL);
+        _pcf_media_components_free(list, false);
+    }
+
+    /* an invalid request gives no subscription */
+    p[1].type = p[0].type;
+    ABTS_TRUE(tc, pcf_qos_monitoring_subscription_create(&qm, what, sizeof(what)) == NULL);
     _pcf_app_session_free(sess);
 }

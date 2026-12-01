@@ -109,6 +109,12 @@ static bool create_app_session(pcf_session_t *session,
         }
     }
 
+    /* and the evSubsc of the media subcomponents (clause 4.2.2.23.2) */
+    if (!pcf_qos_monitoring_media_components_allowed(media_component, false, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what))) {
+        ogs_error("The application session context is not created: %s is not offered by this library", what);
+        return false;
+    }
+
     /* the notifications of the events of the subscription details go to the same callback */
     sess = _pcf_app_session_new(session, ue_connection,
                                 options->events | events_subsc_req_data_to_events_mask(options->events_subscription) |
@@ -189,6 +195,7 @@ bool pcf_session_update_app_session(pcf_app_session_t *app_sess, OpenAPI_list_t 
     ogs_sbi_request_t *request;
     bool rv;
     pcf_app_session_t *sess;
+    char what[96];
 
     if(!app_sess)
         return false;
@@ -197,6 +204,12 @@ bool pcf_session_update_app_session(pcf_app_session_t *app_sess, OpenAPI_list_t 
 
     if(sess){
 
+        /* the evSubsc of the media subcomponents need what the PCF negotiated (clause 4.2.3.23.2) */
+        if (!pcf_qos_monitoring_media_components_allowed(media_component, true, sess->policyauthorization_features,
+                    sess->policyauthorization_features_hi, what, sizeof(what))) {
+            ogs_error("The application session context is not updated: %s was not negotiated with the PCF", what);
+            return false;
+        }
         request = pcf_policyauthorization_request_update(sess, media_component);
         if (!request) {
             ogs_error("The request to update the application session context cannot be built");

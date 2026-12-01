@@ -640,8 +640,8 @@ static void test1_func(abts_case *tc, void *data)
                     if (event && event->event == OpenAPI_npcf_af_event_QOS_MONITORING && event->qos_mon_param_type < 4)
                         types[event->qos_mon_param_type]++;
                 }
-                /* an entry of QOS_MONITORING each: the packet delay (no qosMonParamType), the data rate, the congestion */
-                ABTS_TRUE(tc, types[OpenAPI_qos_monitoring_param_type_NULL] == 1 && types[OpenAPI_qos_monitoring_param_type_DATA_RATE] == 1 &&
+                /* an entry of QOS_MONITORING each: the packet delay (qosMonParamType PACKET_DELAY), the data rate, the congestion */
+                ABTS_TRUE(tc, types[OpenAPI_qos_monitoring_param_type_PACKET_DELAY] == 1 && types[OpenAPI_qos_monitoring_param_type_DATA_RATE] == 1 &&
                               types[OpenAPI_qos_monitoring_param_type_CONGESTION] == 1);
             }
             /* the three of QoS monitoring, the two of the details and QOS_NOTIF of the mask */

@@ -302,6 +302,23 @@ typedef struct pcf_qos_monitoring_request_s {
 } pcf_qos_monitoring_request_t;
 
 /**
+ * The subscription of a QoS monitoring request as the evSubsc of a media subcomponent (the `ev_subsc` of an `OpenAPI_media_sub_component_t`, or, after
+ * conversion, of the `rm` variant of an update)
+ *
+ * TS 29.514 V19.8.0 clause 4.2.2.23.1 NOTE 1: "When the subscription for QoS Monitoring is for multiple QoS flows, i.e, when the AF-session can contain
+ * multiple media components, the subscription for QoS monitoring can only be indicated within the corresponding "medSubComps" entry." The application
+ * puts the result in the media subcomponent of each media component that is monitored; the notifUri is set by the library when the request is sent,
+ * and the reports of the PCF name the flows (`pcf_qos_monitoring_report_t.flows`). The feature EnQoSMon (61) is needed for it (clause 4.2.2.23.2). The
+ * callback for the reports is `pcf_app_session_options_t.qos_monitoring_callback`.
+ *
+ * @return NULL, with the reason in @what, if the request is not valid. Release the result with pcf_qos_monitoring_subscription_free() if it is not
+ *         given to a media subcomponent (which releases it with the media component).
+ */
+PCF_SVC_CONSUMER_API OpenAPI_events_subsc_req_data_t *pcf_qos_monitoring_subscription_create(const pcf_qos_monitoring_request_t *request,
+                char *what, size_t what_size);
+PCF_SVC_CONSUMER_API void pcf_qos_monitoring_subscription_free(OpenAPI_events_subsc_req_data_t *subscription);
+
+/**
  * One report of the QoS monitoring (an entry of qosMonReports, qosMonDatRateReps or congestReports of an EventsNotification, TS 29.514 V19.8.0
  * clause 4.2.5.14), with only the attributes of its type. The arrays and the texts are valid during the callback only.
  */
@@ -360,8 +377,10 @@ typedef struct pcf_app_session_options_s {
      */
     OpenAPI_reserv_priority_e res_prio;
     /**
-     * QoS monitoring (TS 29.514 V19.8.0 clause 4.2.2.23): the library makes the subscription of it, in place of the QOS_MONITORING event of `events`.
-     * It cannot be given together with QoS monitoring in `events_subscription` (the create is refused). NULL for none.
+     * QoS monitoring (TS 29.514 V19.8.0 clause 4.2.2.23) at the level of the application session, for the flows that have the same QoS requirements: the
+     * library makes the subscription of it, in place of the QOS_MONITORING event of `events`. It cannot be given together with QoS monitoring in
+     * `events_subscription` (the create is refused). For several media components the subscription can only be in the media subcomponents (clause
+     * 4.2.2.23.1 NOTE 1): see pcf_qos_monitoring_subscription_create(). NULL for none.
      */
     const pcf_qos_monitoring_request_t *qos_monitoring;
     /** The callback for the QoS monitoring reports of the AppSessionContext, or NULL. */

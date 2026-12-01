@@ -14,6 +14,7 @@
 #include "pcf-service-consumer.h"
 #include "pcf-client.h"
 #include "pcf-qosmon.h"
+#include "pcf-evsubsc.h"
 
 void pcf_qos_monitoring_param_init(pcf_qos_monitoring_param_t *param, pcf_qos_monitoring_type_t type)
 {
@@ -37,10 +38,23 @@ static void add_event(OpenAPI_list_t *events, const pcf_qos_monitoring_param_t *
     ogs_assert(e);
     e->event = OpenAPI_npcf_af_event_QOS_MONITORING;
     e->notif_method = method;
-    /* "It may be omitted when the QoS monitoring parameter is Packet Delay, otherwise it shall be provided when the EnQoSMon feature is supported" */
-    if (p->type == PCF_QOS_MONITORING_DATA_RATE) e->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_DATA_RATE;
+    /*
+     * TS 29.514 V19.8.0 table 5.6.2.10-1, qosMonParamType: "It may be omitted when the QoS monitoring parameter is Packet Delay, otherwise it shall be
+     * provided when the "EnQoSMon" feature is supported", and clause 4.2.2.23.1, for the EnQoSMon feature: the consumer "shall include an entry of the
+     * "AfEventSubscription" data type per QoS monitoring parameter, with: ... the requested QoS monitoring parameter type within the "qosMonParamType"
+     * attribute". The type is sent for the packet delay too: the library offers feature 61, and what the library offers applies to the create as
+     * it does for the data rate and the congestion information.
+     */
+    if (p->type == PCF_QOS_MONITORING_PACKET_DELAY) e->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_PACKET_DELAY;
+    else if (p->type == PCF_QOS_MONITORING_DATA_RATE) e->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_DATA_RATE;
     else if (p->type == PCF_QOS_MONITORING_CONGESTION) e->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_CONGESTION;
     if (method == OpenAPI_af_notif_method_EVENT_DETECTION && p->wait_time >= 0) { e->is_wait_time = true; e->wait_time = p->wait_time; }
+    /*
+     * Implementation choice, a reading: one repPeriod of the request goes to the entry of each notification method. Table 5.6.2.10-1, repPeriod: "Indicates
+     * the time interval between successive event notifications. It is supplied for notification method "PERIODIC". If the feature
+     * "PacketDelayFailureReport" is supported, it also indicates the time interval at which a measurement failure needs to be reported if no measurement
+     * result is provided. It is supplied for notification methods "PERIODIC" and "EVENT_DETECTION"."
+     */
     if (p->rep_period >= 0) { e->is_rep_period = true; e->rep_period = p->rep_period; }
     OpenAPI_list_add(events, e);
 }
@@ -118,6 +132,27 @@ bool pcf_qos_monitoring_build(const pcf_qos_monitoring_request_t *request, OpenA
         }
     }
     return true;
+}
+
+OpenAPI_events_subsc_req_data_t *pcf_qos_monitoring_subscription_create(const pcf_qos_monitoring_request_t *request, char *what, size_t what_size)
+{
+    OpenAPI_events_subsc_req_data_t *subsc = ogs_calloc(1, sizeof(*subsc));
+
+    ogs_assert(subsc);
+    subsc->events = OpenAPI_list_create();
+    ogs_assert(subsc->events);
+    if (!pcf_qos_monitoring_build(request, subsc, what, what_size)) {
+        pcf_qos_monitoring_release(subsc);
+        ogs_free(subsc);
+        return NULL;
+    }
+    return subsc;
+}
+
+void pcf_qos_monitoring_subscription_free(OpenAPI_events_subsc_req_data_t *subsc)
+{
+    if (!subsc) return;
+    OpenAPI_events_subsc_req_data_free(subsc);
 }
 
 void pcf_qos_monitoring_release(OpenAPI_events_subsc_req_data_t *subsc)
@@ -231,4 +266,113 @@ void pcf_qos_monitoring_notify(pcf_app_session_t *app_session, const OpenAPI_eve
     deliver(app_session, PCF_QOS_MONITORING_PACKET_DELAY, notifications->qos_mon_reports);
     deliver(app_session, PCF_QOS_MONITORING_DATA_RATE, notifications->qos_mon_dat_rate_reps);
     deliver(app_session, PCF_QOS_MONITORING_CONGESTION, notifications->congest_reports);
+}
+
+/*
+ * The evSubsc of the media subcomponents (TS 29.514 V19.8.0 clause 4.2.2.23.2: "the NF service consumer shall include the service information within
+ * the "medSubComps" attribute and the QoS monitoring subscription information for the indicated flows within the "evSubsc" attribute"): the notifUri
+ * is that of the application session when the application gave none (clause 5.6.2.8: "the PCF shall use the value of the "notifUri" attribute
+ * included within the "evSubsc" attribute in the "MediaSubComponent" data type as target URI of the HTTP POST request for that specific event
+ * notification").
+ */
+void pcf_qos_monitoring_media_components_prepare(const char *notif_url, OpenAPI_list_t *components, bool rm)
+{
+    OpenAPI_lnode_t *node = NULL, *sub_node = NULL;
+
+    if (!notif_url) return;
+    OpenAPI_list_for_each(components, node) {
+        OpenAPI_map_t *map = node->data;
+        OpenAPI_list_t *subs;
+
+        if (!map || !map->value) continue;
+        subs = rm ? ((OpenAPI_media_component_rm_t *)map->value)->med_sub_comps : ((OpenAPI_media_component_t *)map->value)->med_sub_comps;
+        OpenAPI_list_for_each(subs, sub_node) {
+            OpenAPI_map_t *sub_map = sub_node->data;
+            char **uri;
+
+            if (!sub_map || !sub_map->value) continue;
+            if (rm) {
+                OpenAPI_media_sub_component_rm_t *sub = sub_map->value;
+
+                uri = sub->ev_subsc ? &sub->ev_subsc->notif_uri : NULL;
+            } else {
+                OpenAPI_media_sub_component_t *sub = sub_map->value;
+
+                uri = sub->ev_subsc ? &sub->ev_subsc->notif_uri : NULL;
+            }
+            if (uri && !*uri) *uri = ogs_strdup(notif_url);
+        }
+    }
+}
+
+/* Whether the events of an evSubsc of a media subcomponent are those that the table allows: "only the following Enumeration "AfEvent" may be included: QOS_MONITORING, PACK_DEL_VAR, RT_DELAY_TWO_QOS_FLOWS, L4S_SUPP" (table 5.6.2.8-1, evSubsc, NOTE 1) */
+static bool sub_events_allowed(const OpenAPI_events_subsc_req_data_t *subsc, uint64_t features, uint64_t features_hi, char *what, size_t what_size)
+{
+    OpenAPI_lnode_t *node = NULL;
+    int needed = 0;
+
+    OpenAPI_list_for_each(subsc->events, node) {
+        const OpenAPI_af_event_subscription_t *event = node->data;
+
+        if (!event) continue;
+        if (event->event != OpenAPI_npcf_af_event_QOS_MONITORING && event->event != OpenAPI_npcf_af_event_PACK_DEL_VAR &&
+                event->event != OpenAPI_npcf_af_event_RT_DELAY_TWO_QOS_FLOWS && event->event != OpenAPI_npcf_af_event_L4S_SUPP) {
+            snprintf(what, what_size, "event %s in the evSubsc of a media subcomponent", OpenAPI_npcf_af_event_ToString(event->event));
+            return false;
+        }
+        /* the attribute evSubsc of the media subcomponent: EnQoSMon / L4S (table 5.6.2.8-1); for QoS monitoring, EnQoSMon (clause 4.2.2.23.2) */
+        needed = event->event == OpenAPI_npcf_af_event_L4S_SUPP ? 63 : 61;
+        if (!((needed <= 64 ? (features >> (needed - 1)) : (features_hi >> (needed - 65))) & 1)) {
+            snprintf(what, what_size, "evSubsc of a media subcomponent with %s (feature %d)", OpenAPI_npcf_af_event_ToString(event->event), needed);
+            return false;
+        }
+    }
+    return pcf_events_subscription_allowed(0, subsc, features, features_hi, what, what_size);
+}
+
+bool pcf_qos_monitoring_media_components_allowed(OpenAPI_list_t *components, bool rm, uint64_t features, uint64_t features_hi, char *what, size_t what_size)
+{
+    OpenAPI_lnode_t *node = NULL, *sub_node = NULL;
+
+    OpenAPI_list_for_each(components, node) {
+        OpenAPI_map_t *map = node->data;
+        OpenAPI_list_t *subs;
+
+        if (!map || !map->value) continue;
+        subs = rm ? ((OpenAPI_media_component_rm_t *)map->value)->med_sub_comps : ((OpenAPI_media_component_t *)map->value)->med_sub_comps;
+        OpenAPI_list_for_each(subs, sub_node) {
+            OpenAPI_map_t *sub_map = sub_node->data;
+            OpenAPI_events_subsc_req_data_t *subsc = NULL;
+            bool ok = true;
+
+            if (!sub_map || !sub_map->value) continue;
+            if (rm) {
+                OpenAPI_media_sub_component_rm_t *sub = sub_map->value;
+                cJSON *json;
+
+                if (!sub->ev_subsc) continue;
+                /* the update variant has the same attributes: it is checked as the create variant that it is parsed to */
+                json = OpenAPI_events_subsc_req_data_rm_convertToJSON(sub->ev_subsc);
+                subsc = json ? OpenAPI_events_subsc_req_data_parseFromJSON(json) : NULL;
+                if (json) cJSON_Delete(json);
+                if (!subsc) {
+                    snprintf(what, what_size, "evSubsc of a media subcomponent that cannot be read");
+                    return false;
+                }
+            } else {
+                OpenAPI_media_sub_component_t *sub = sub_map->value;
+
+                if (!sub->ev_subsc) continue;
+                subsc = OpenAPI_events_subsc_req_data_copy(NULL, sub->ev_subsc);
+                if (!subsc) {
+                    snprintf(what, what_size, "evSubsc of a media subcomponent that cannot be read");
+                    return false;
+                }
+            }
+            ok = sub_events_allowed(subsc, features, features_hi, what, what_size);
+            OpenAPI_events_subsc_req_data_free(subsc);
+            if (!ok) return false;
+        }
+    }
+    return true;
 }

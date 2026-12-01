@@ -292,6 +292,8 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
      */
     AscReqData.res_prio = options->res_prio;
 
+    /* the evSubsc of the media subcomponents (QoS monitoring of the flows of a media component) get the notification URI of the session */
+    pcf_qos_monitoring_media_components_prepare(_pcf_app_session_get_notif_url(sess), media_component, false);
     AscReqData.med_components = media_component;
 
     if(!_pcf_client_requested_app_sess_context_set(sess, &AppSessionContext))
@@ -381,6 +383,7 @@ ogs_sbi_request_t *pcf_policyauthorization_request_update(pcf_app_session_t *ses
 
     /* no resPrio: a PATCH that does not speak of it leaves the priority of the creation as it is (RFC 7396); see the note at the creation (O1) */
 
+    pcf_qos_monitoring_media_components_prepare(_pcf_app_session_get_notif_url(sess), media_component, true);
     AscUpdateData.med_components = media_component;
 
     if(!_pcf_client_app_sess_context_updates_set(sess, &AppSessionContextUpdateDataPatch))

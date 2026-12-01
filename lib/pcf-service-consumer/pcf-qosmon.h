@@ -26,6 +26,11 @@ extern "C" {
 extern bool pcf_qos_monitoring_build(const pcf_qos_monitoring_request_t *request, OpenAPI_events_subsc_req_data_t *subsc, char *what, size_t what_size);
 extern void pcf_qos_monitoring_release(OpenAPI_events_subsc_req_data_t *subsc);
 
+/* The evSubsc of a media subcomponent for the request (the public wrappers of pcf-service-consumer.h): the notifUri is left to the library. */
+extern void pcf_qos_monitoring_media_components_prepare(const char *notif_url, OpenAPI_list_t *components, bool rm);
+/* The evSubsc of the media subcomponents of a request against the features: false, with the reason in @what, if one is not allowed. */
+extern bool pcf_qos_monitoring_media_components_allowed(OpenAPI_list_t *components, bool rm, uint64_t features, uint64_t features_hi, char *what, size_t what_size);
+
 /* Whether a subscription that the application gave holds QoS monitoring of its own (QOS_MONITORING entries or its attributes) */
 extern bool pcf_qos_monitoring_given(const OpenAPI_events_subsc_req_data_t *subsc);
 

@@ -28,7 +28,7 @@ extern "C" {
  * feature 15), 28 PatchCorrection (the update is a JSON Merge Patch), 44 PacketDelayFailureReport (pdmf of a QoS
  * monitoring report and repPeriod of an event; table 5.8-1: "Indicates the support of packet delay failure report as part of QoS Monitoring
  * procedures. This feature requires that QoSMonitoring feature is supported."), 61 EnQoSMon (the library builds the subscriptions to the data rate
- * and to the congestion information of a pcf_qos_monitoring_request_t, with the qosMonParamType, qosMonDatRate and congestMon of table 5.6.2.6-1, and
+ * and to the congestion information of a pcf_qos_monitoring_request_t, with the qosMonParamType (table 5.6.2.10-1), and the qosMonDatRate and congestMon (table 5.6.2.6-1), and
  * gives the qosMonDatRateReps and the congestReports of an EventsNotification to the callback in the form of pcf_qos_monitoring_report_t; table 5.8-1:
  * "This feature requires that the QoSMonitoring feature is supported. In order to support the report of packet delay measurement failure, the
  * PacketDelayFailureReport feature also requires to be supported.", both of which are offered), 63 L4S (l4sInd of a media component and the L4S_SUPP

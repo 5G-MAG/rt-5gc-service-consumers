@@ -116,7 +116,7 @@ static bool feature_in(int feature, uint64_t lo, uint64_t hi)
 }
 
 /*
- * The QosMonitoringInformation (table 5.6.2.35-1 of TS 29.514 V19.8.0) of a subscription: its attributes of the features EnQoSMon (the data rate and the
+ * The QosMonitoringInformation (table 5.6.2.34-1 of TS 29.514 V19.8.0) of a subscription: its attributes of the features EnQoSMon (the data rate and the
  * congestion thresholds, 61) and EnQoSMon_v2 (the available bitrate thresholds, 80).
  */
 static const char *info_needs(const OpenAPI_qos_monitoring_information_t *info, int *feature, uint64_t features, uint64_t features_hi)
