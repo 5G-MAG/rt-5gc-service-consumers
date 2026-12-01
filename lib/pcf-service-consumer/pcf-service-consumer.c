@@ -14,6 +14,7 @@ https://drive.google.com/file/d/1cinCiA778IErENZ3JN52VFW-1ffHpx7Z/view
 #include "pcf-bdt.h"
 #include "utils.h"
 #include "pcf-evsubsc.h"
+#include "pcf-qosmon.h"
 
 
 pcf_session_t *pcf_session_new(const ogs_sockaddr_t *pcf_address)
@@ -82,11 +83,41 @@ static bool create_app_session(pcf_session_t *session,
         return false;
     }
 
+    /* the same for the QoS monitoring request: what it makes is checked as what the application gives, and a request that is not valid is refused */
+    if (options->qos_monitoring) {
+        OpenAPI_events_subsc_req_data_t qm;
+        bool allowed;
+
+        memset(&qm, 0, sizeof(qm));
+        qm.events = OpenAPI_list_create();
+        ogs_assert(qm.events);
+        if (pcf_qos_monitoring_given(options->events_subscription)) {
+            ogs_error("The application session context is not created: the QoS monitoring of the request and of the events subscription cannot both be given");
+            pcf_qos_monitoring_release(&qm);
+            return false;
+        }
+        if (!pcf_qos_monitoring_build(options->qos_monitoring, &qm, what, sizeof(what))) {
+            ogs_error("The application session context is not created: the QoS monitoring request is not valid: %s", what);
+            pcf_qos_monitoring_release(&qm);
+            return false;
+        }
+        allowed = pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &qm, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what));
+        pcf_qos_monitoring_release(&qm);
+        if (!allowed) {
+            ogs_error("The application session context is not created: %s is not offered by this library", what);
+            return false;
+        }
+    }
+
     /* the notifications of the events of the subscription details go to the same callback */
     sess = _pcf_app_session_new(session, ue_connection,
-                                options->events | events_subsc_req_data_to_events_mask(options->events_subscription), notify_callback, notify_user_data, change_callback, change_user_data);
+                                options->events | events_subsc_req_data_to_events_mask(options->events_subscription) |
+                                (options->qos_monitoring ? PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING : 0),
+                                notify_callback, notify_user_data, change_callback, change_user_data);
     if(!sess)
         return false;
+    sess->qos_monitoring.callback = options->qos_monitoring_callback;
+    sess->qos_monitoring.user_data = options->qos_monitoring_user_data;
     sess->result.callback = result_callback;
     sess->result.user_data = result_user_data;
     sess->operation = PCF_APP_SESSION_OP_CREATE;

@@ -28,6 +28,8 @@ libscpcf_sources = files('''
     pcf-client-sess.c
     pcf-evsubsc.h
     pcf-evsubsc.c
+    pcf-qosmon.h
+    pcf-qosmon.c
     pcf-build.h
     pcf-build.c
     pcf-handler.h

@@ -254,6 +254,90 @@ PCF_SVC_CONSUMER_API bool pcf_session_create_app_session_with_result(pcf_session
                 pcf_app_session_result_callback result_callback, void *result_user_data);
 
 /**
+ * The type of QoS monitoring parameter (QosMonitoringParamType of TS 29.512 V19.7.0; TS 29.514 V19.8.0 clause 4.2.2.23.1). PACKET_DELAY is the
+ * monitoring of the QoSMonitoring feature (16), DATA_RATE and CONGESTION need the EnQoSMon feature (61).
+ */
+typedef enum pcf_qos_monitoring_type_e {
+    PCF_QOS_MONITORING_NONE = 0,
+    PCF_QOS_MONITORING_PACKET_DELAY,    /**< reported in qosMonReports: ulDelays, dlDelays, rtDelays, pdmf */
+    PCF_QOS_MONITORING_DATA_RATE,       /**< reported in qosMonDatRateReps: ulDataRate, dlDataRate */
+    PCF_QOS_MONITORING_CONGESTION       /**< reported in congestReports: ulConInfo, dlConInfo */
+} pcf_qos_monitoring_type_t;
+
+/**
+ * One type of QoS monitoring that an AppSessionContext asks for
+ *
+ * Fill it with pcf_qos_monitoring_param_init() and then set what is wanted; a number below 0 and a NULL text are "not given". The library makes
+ * the entries of "events" of the Events Subscription (an entry for each notification method, with the notification method, the waiting time, the
+ * period and, except for packet delay, the qosMonParamType), the requested QoS monitoring parameters (reqQosMonParams), and, for the event
+ * detection, the thresholds (qosMon, qosMonDatRate or congestMon).
+ */
+typedef struct pcf_qos_monitoring_param_s {
+    pcf_qos_monitoring_type_t type;
+    bool dl;                    /**< monitor the downlink */
+    bool ul;                    /**< monitor the uplink */
+    bool rt;                    /**< monitor the round trip (PACKET_DELAY only) */
+    bool event_detection;       /**< report when a threshold is crossed (EVENT_DETECTION) */
+    bool periodic;              /**< report periodically (PERIODIC); not for CONGESTION, for which only EVENT_DETECTION is applicable (clause 4.2.2.23.1 note 2) */
+    int wait_time;              /**< waitTime in seconds, the minimum time between two event detection reports; or below 0 */
+    int rep_period;             /**< repPeriod in seconds, the period of the periodic reports and the maximum period with no report; or below 0 */
+    int thresh_dl;              /**< downlink threshold of the event detection: milliseconds (PACKET_DELAY, repThreshDl), percentage (CONGESTION, conThreshDl); or below 0 */
+    int thresh_ul;              /**< uplink threshold, as above (repThreshUl, conThreshUl) */
+    int thresh_rp;              /**< round trip threshold in milliseconds (PACKET_DELAY, repThreshRp) */
+    const char *rate_thresh_dl; /**< DATA_RATE: downlink threshold as a BitRate (repThreshDatRateDl), or NULL */
+    const char *rate_thresh_ul; /**< DATA_RATE: uplink threshold as a BitRate (repThreshDatRateUl), or NULL */
+} pcf_qos_monitoring_param_t;
+
+/** Set @param to the type with nothing wanted and everything "not given". */
+PCF_SVC_CONSUMER_API void pcf_qos_monitoring_param_init(pcf_qos_monitoring_param_t *param, pcf_qos_monitoring_type_t type);
+
+/**
+ * The QoS monitoring that an AppSessionContext asks for: at most one entry for each type. Thresholds are sent only for the directions that are
+ * monitored and only with event detection; the congestion information, the data rate and the thresholds of a type that the PCF did not negotiate
+ * (feature 61) are not sent (see pcf_events_subscription_allowed()).
+ */
+typedef struct pcf_qos_monitoring_request_s {
+    const pcf_qos_monitoring_param_t *params;
+    int num_params;
+} pcf_qos_monitoring_request_t;
+
+/**
+ * One report of the QoS monitoring (an entry of qosMonReports, qosMonDatRateReps or congestReports of an EventsNotification, TS 29.514 V19.8.0
+ * clause 4.2.5.14), with only the attributes of its type. The arrays and the texts are valid during the callback only.
+ */
+typedef struct pcf_qos_monitoring_report_s {
+    pcf_qos_monitoring_type_t type;
+    const OpenAPI_list_t *flows;    /**< the affected flows (a list of `OpenAPI_flows_t`), NULL if all the flows are affected */
+    /* PACKET_DELAY: milliseconds, as the PCF gives them (the PCF can give one value in each array) */
+    int num_ul_delays;
+    const int *ul_delays;
+    int num_dl_delays;
+    const int *dl_delays;
+    int num_rt_delays;
+    const int *rt_delays;
+    bool has_pdmf;                  /**< pdmf is given (the packet delay measurement failure indicator, feature 44) */
+    bool pdmf;
+    /* DATA_RATE: the BitRate of the PCF and its value in bits per second, NULL and 0 if not given */
+    const char *ul_data_rate;
+    const char *dl_data_rate;
+    uint64_t ul_data_rate_bps;
+    uint64_t dl_data_rate_bps;
+    /* CONGESTION: the percentages as the PCF gives them (an array in the data type of TS 29.514) */
+    int num_ul_con_info;
+    const int *ul_con_info;
+    int num_dl_con_info;
+    const int *dl_con_info;
+} pcf_qos_monitoring_report_t;
+
+/**
+ * Callback for the QoS monitoring reports
+ *
+ * Called for each report of a notification of the PCF, one call for each entry of the three arrays. The raw notification goes to the notification
+ * callback as before.
+ */
+typedef void (*pcf_app_session_qos_monitoring_callback)(pcf_app_session_t *app_session, const pcf_qos_monitoring_report_t *report, void *user_data);
+
+/**
  * What an AppSessionContext asks for beyond its media components
  *
  * Everything is borrowed: the library copies what it needs and the caller keeps and releases its own objects.
@@ -275,6 +359,14 @@ typedef struct pcf_app_session_options_s {
      * account at its option, so the library does not rank a session above those of other consumers unless the application asks.
      */
     OpenAPI_reserv_priority_e res_prio;
+    /**
+     * QoS monitoring (TS 29.514 V19.8.0 clause 4.2.2.23): the library makes the subscription of it, in place of the QOS_MONITORING event of `events`.
+     * It cannot be given together with QoS monitoring in `events_subscription` (the create is refused). NULL for none.
+     */
+    const pcf_qos_monitoring_request_t *qos_monitoring;
+    /** The callback for the QoS monitoring reports of the AppSessionContext, or NULL. */
+    pcf_app_session_qos_monitoring_callback qos_monitoring_callback;
+    void *qos_monitoring_user_data;
 } pcf_app_session_options_t;
 
 /**

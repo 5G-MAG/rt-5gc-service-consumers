@@ -13,6 +13,7 @@
 #include "ogs-proto.h"
 
 #include "context.h"
+#include "pcf-qosmon.h"
 #include "pcf-client-sess.h"
 #include "pcf-service-consumer.h"
 #include "utils.h"
@@ -296,6 +297,10 @@ bool _pcf_app_session_notifications_callback_call(pcf_app_session_t *app_session
             }
         }
     }
+
+    /* the QoS monitoring reports in the typed form (clause 4.2.5.14), when the application asked for it */
+    if (events_mask & PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING)
+        pcf_qos_monitoring_notify(app_session, notifications);
 
     return result;
 }

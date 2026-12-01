@@ -217,7 +217,8 @@ static void test1_func(abts_case *tc, void *data)
     pcf_app_session_t *af_pcf_app_session = NULL; /* the object of the library, set by the result callback */
     pcf_app_session_options_t options;
     OpenAPI_events_subsc_req_data_t subsc;
-    OpenAPI_qos_monitoring_information_t qos_mon;
+    pcf_qos_monitoring_param_t qm_params[3];
+    pcf_qos_monitoring_request_t qm_request = { qm_params, 3 };
     OpenAPI_usage_threshold_t usg_thres;
     OpenAPI_events_subsc_req_data_t *evt_subsc_req;
     ogs_sbi_server_t *server = NULL;
@@ -539,25 +540,35 @@ static void test1_func(abts_case *tc, void *data)
     subsc.events = OpenAPI_list_create();
     {
         OpenAPI_af_event_subscription_t *event = ogs_calloc(1, sizeof(*event));
-
-        event->event = OpenAPI_npcf_af_event_QOS_MONITORING;
-        event->notif_method = OpenAPI_af_notif_method_EVENT_DETECTION;
-        event->is_wait_time = true;
-        event->wait_time = 1;
-        OpenAPI_list_add(subsc.events, event);
-        event = ogs_calloc(1, sizeof(*event));
         event->event = OpenAPI_npcf_af_event_USAGE_REPORT;
         OpenAPI_list_add(subsc.events, event);
         event = ogs_calloc(1, sizeof(*event));
         event->event = OpenAPI_npcf_af_event_L4S_SUPP;
         OpenAPI_list_add(subsc.events, event);
     }
-    subsc.req_qos_mon_params = OpenAPI_list_create();
-    OpenAPI_list_add(subsc.req_qos_mon_params, (void *)OpenAPI_requested_qos_monitoring_parameter_DOWNLINK);
-    memset(&qos_mon, 0, sizeof(qos_mon));
-    qos_mon.is_rep_thresh_dl = true;
-    qos_mon.rep_thresh_dl = 40;
-    subsc.qos_mon = &qos_mon;
+    /*
+     * QoS monitoring of the packet delay, the data rate and the congestion information (clause 4.2.2.23.1, feature 61), made by the library from
+     * the request: the downlink delay and data rate and the uplink data rate with event detection, the congestion information of the downlink
+     */
+    pcf_qos_monitoring_param_init(&qm_params[0], PCF_QOS_MONITORING_PACKET_DELAY);
+    qm_params[0].dl = true;
+    qm_params[0].event_detection = true;
+    qm_params[0].wait_time = 1;
+    qm_params[0].thresh_dl = 40;
+    pcf_qos_monitoring_param_init(&qm_params[1], PCF_QOS_MONITORING_DATA_RATE);
+    qm_params[1].dl = qm_params[1].ul = true;
+    qm_params[1].event_detection = true;
+    qm_params[1].wait_time = 1;
+    qm_params[1].rate_thresh_dl = "100 Kbps";
+    qm_params[1].rate_thresh_ul = "50 Kbps";
+    pcf_qos_monitoring_param_init(&qm_params[2], PCF_QOS_MONITORING_CONGESTION);
+    qm_params[2].dl = true;
+    qm_params[2].event_detection = true;
+    qm_params[2].wait_time = 1;
+    qm_params[2].thresh_dl = 20;
+    options.qos_monitoring = &qm_request;
+    options.qos_monitoring_callback = qos_monitoring_handler_callback;
+    options.qos_monitoring_user_data = NULL;
     memset(&usg_thres, 0, sizeof(usg_thres));
     usg_thres.is_total_volume = true;
     usg_thres.total_volume = 1000000;
@@ -590,11 +601,11 @@ static void test1_func(abts_case *tc, void *data)
         ABTS_INT_EQUAL(tc, OpenAPI_sponsoring_status_SPONSOR_ENABLED, held->spon_status);
         /*
          * the features that the library offers and the PCF supports: SponsoredConnectivity (2), QoSMonitoring (16), AuthorizationWithRequiredQoS
-         * (17), PacketDelayFailureReport (44), PDUSetHandling (59), L4S (63), and above number 64 MpxMedia (68) and TrafficCharChange (69)
+         * (17), PacketDelayFailureReport (44), PDUSetHandling (59), EnQoSMon (61), L4S (63), and above number 64 MpxMedia (68) and TrafficCharChange (69)
          */
         {
             uint64_t lo = 0, hi = 0;
-            const uint64_t want_lo = ((uint64_t)1 << 1) | ((uint64_t)1 << 15) | ((uint64_t)1 << 16) | ((uint64_t)1 << 43) | ((uint64_t)1 << 58) | ((uint64_t)1 << 62);
+            const uint64_t want_lo = ((uint64_t)1 << 1) | ((uint64_t)1 << 15) | ((uint64_t)1 << 16) | ((uint64_t)1 << 43) | ((uint64_t)1 << 58) | ((uint64_t)1 << 60) | ((uint64_t)1 << 62);
             const uint64_t want_hi = ((uint64_t)1 << 3) | ((uint64_t)1 << 4);
 
             ABTS_PTR_NOTNULL(tc, held->supp_feat);
@@ -607,9 +618,34 @@ static void test1_func(abts_case *tc, void *data)
         ABTS_PTR_NOTNULL(tc, held->ev_subsc);
         if (held->ev_subsc) {
             ABTS_PTR_NOTNULL(tc, held->ev_subsc->usg_thres);
+            /* the thresholds of the three types of QoS monitoring, and the requested parameters of all of them */
             ABTS_PTR_NOTNULL(tc, held->ev_subsc->qos_mon);
-            /* the three of the details and QOS_NOTIF of the mask */
-            ABTS_INT_EQUAL(tc, 4, held->ev_subsc->events ? (int)held->ev_subsc->events->count : 0);
+            ABTS_PTR_NOTNULL(tc, held->ev_subsc->qos_mon_dat_rate);
+            ABTS_PTR_NOTNULL(tc, held->ev_subsc->congest_mon);
+            if (held->ev_subsc->qos_mon_dat_rate) {
+                ABTS_STR_EQUAL(tc, "100 Kbps", held->ev_subsc->qos_mon_dat_rate->rep_thresh_dat_rate_dl ? held->ev_subsc->qos_mon_dat_rate->rep_thresh_dat_rate_dl : "");
+                ABTS_STR_EQUAL(tc, "50 Kbps", held->ev_subsc->qos_mon_dat_rate->rep_thresh_dat_rate_ul ? held->ev_subsc->qos_mon_dat_rate->rep_thresh_dat_rate_ul : "");
+            }
+            if (held->ev_subsc->congest_mon) {
+                ABTS_TRUE(tc, held->ev_subsc->congest_mon->is_con_thresh_dl && held->ev_subsc->congest_mon->con_thresh_dl == 20);
+            }
+            ABTS_INT_EQUAL(tc, 4, held->ev_subsc->req_qos_mon_params ? (int)held->ev_subsc->req_qos_mon_params->count : 0);
+            {
+                int types[4] = {0, 0, 0, 0};
+                OpenAPI_lnode_t *node = NULL;
+
+                OpenAPI_list_for_each(held->ev_subsc->events, node) {
+                    OpenAPI_af_event_subscription_t *event = node->data;
+
+                    if (event && event->event == OpenAPI_npcf_af_event_QOS_MONITORING && event->qos_mon_param_type < 4)
+                        types[event->qos_mon_param_type]++;
+                }
+                /* an entry of QOS_MONITORING each: the packet delay (no qosMonParamType), the data rate, the congestion */
+                ABTS_TRUE(tc, types[OpenAPI_qos_monitoring_param_type_NULL] == 1 && types[OpenAPI_qos_monitoring_param_type_DATA_RATE] == 1 &&
+                              types[OpenAPI_qos_monitoring_param_type_CONGESTION] == 1);
+            }
+            /* the three of QoS monitoring, the two of the details and QOS_NOTIF of the mask */
+            ABTS_INT_EQUAL(tc, 6, held->ev_subsc->events ? (int)held->ev_subsc->events->count : 0);
             if (held->ev_subsc->usg_thres)
                 ABTS_INT_EQUAL(tc, 1000000, (int)held->ev_subsc->usg_thres->total_volume);
         }
@@ -673,6 +709,10 @@ cleanup:
 
     /* Clear Test UE Context */
     test_ue_remove(test_ue);
+}
+
+void qos_monitoring_handler_callback(pcf_app_session_t *app_session, const pcf_qos_monitoring_report_t *report, void *user_data){
+    ogs_debug("qos_monitoring_handler_callback(type=%d)", report->type);
 }
 
 bool notification_handler_callback(pcf_app_session_t *app_session, const OpenAPI_events_notification_t *notifications, void *user_data){

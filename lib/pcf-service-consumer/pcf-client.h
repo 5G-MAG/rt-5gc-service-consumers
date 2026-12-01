@@ -27,14 +27,19 @@ extern "C" {
  * the period and the waiting time of an event, and the notification correlation identifier of a subscription), 16 QoSMonitoring (which requires
  * feature 15), 28 PatchCorrection (the update is a JSON Merge Patch), 44 PacketDelayFailureReport (pdmf of a QoS
  * monitoring report and repPeriod of an event; table 5.8-1: "Indicates the support of packet delay failure report as part of QoS Monitoring
- * procedures. This feature requires that QoSMonitoring feature is supported."), 63 L4S (l4sInd of a media component and the L4S_SUPP event), 17
- * AuthorizationWithRequiredQoS (altSerReqs of a media component), 59 PDUSetHandling (pduSetQosDl, pduSetQosUl, protoDescDl and protoDescUl). The
- * features above number 64 are in the second word: 68 MpxMedia (mpxMediaUlInfos and mpxMediaDlInfos) and 69 TrafficCharChange (datBurstSizeInd,
- * timetoNextBurstInd and expTranInd). Feature 61 EnQoSMon is not offered: the library passes the data rate and congestion subscriptions and reports
- * through unchanged, with no test of them.
+ * procedures. This feature requires that QoSMonitoring feature is supported."), 61 EnQoSMon (the library builds the subscriptions to the data rate
+ * and to the congestion information of a pcf_qos_monitoring_request_t, with the qosMonParamType, qosMonDatRate and congestMon of table 5.6.2.6-1, and
+ * gives the qosMonDatRateReps and the congestReports of an EventsNotification to the callback in the form of pcf_qos_monitoring_report_t; table 5.8-1:
+ * "This feature requires that the QoSMonitoring feature is supported. In order to support the report of packet delay measurement failure, the
+ * PacketDelayFailureReport feature also requires to be supported.", both of which are offered), 63 L4S (l4sInd of a media component and the L4S_SUPP
+ * event), 17 AuthorizationWithRequiredQoS (altSerReqs of a media component), 59 PDUSetHandling (pduSetQosDl, pduSetQosUl, protoDescDl and
+ * protoDescUl). The features above number 64 are in the second word: 68 MpxMedia (mpxMediaUlInfos and mpxMediaDlInfos) and 69 TrafficCharChange
+ * (datBurstSizeInd, timetoNextBurstInd and expTranInd). What feature 61 also covers and the library does not implement is refused (see
+ * pcf_events_subscription_allowed()): the packet delay variation (PACK_DEL_VAR), the round trip delay of two QoS flows (RT_DELAY_TWO_QOS_FLOWS) and the
+ * direct event notification of the UPF (directNotifInd); the available bitrate needs feature 80 (EnQoSMon_v2), which is not offered.
  */
 #define PCF_LIB_FEATURES (((uint64_t)1 << (2 - 1)) | ((uint64_t)1 << (15 - 1)) | ((uint64_t)1 << (16 - 1)) | ((uint64_t)1 << (17 - 1)) | \
-                          ((uint64_t)1 << (28 - 1)) | ((uint64_t)1 << (44 - 1)) | ((uint64_t)1 << (59 - 1)) | ((uint64_t)1 << (63 - 1)))
+                          ((uint64_t)1 << (28 - 1)) | ((uint64_t)1 << (44 - 1)) | ((uint64_t)1 << (59 - 1)) | ((uint64_t)1 << (61 - 1)) | ((uint64_t)1 << (63 - 1)))
 #define PCF_LIB_FEATURES_HI (((uint64_t)1 << (68 - 65)) | ((uint64_t)1 << (69 - 65)))
 
 typedef struct pcf_event_notification_s {
@@ -98,6 +103,12 @@ typedef struct pcf_app_session_s {
     char *termination_cause;
 
     ogs_list_t pcf_event_notifications; // Nodes of this list are of type pcf_event_notification_t *
+
+    /* the callback for the QoS monitoring reports (pcf_app_session_options_t) */
+    struct {
+        pcf_app_session_qos_monitoring_callback callback;
+        void *user_data;
+    } qos_monitoring;
 
     char *notif_url;
 

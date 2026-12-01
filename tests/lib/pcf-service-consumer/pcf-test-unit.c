@@ -19,6 +19,7 @@
 #include "pcf-build.h"
 #include "utils.h"
 #include "pcf-evsubsc.h"
+#include "pcf-qosmon.h"
 #include "pcf-bdt.h"
 
 /* Unit test includes */
@@ -60,6 +61,12 @@ static void ue_identifier_func(abts_case *tc, void *data);
 static void bdt_select_func(abts_case *tc, void *data);
 static void server_requests_func(abts_case *tc, void *data);
 static void notif_url_ipv6_func(abts_case *tc, void *data);
+static void qosmon_request_func(abts_case *tc, void *data);
+static void qosmon_methods_func(abts_case *tc, void *data);
+static void qosmon_invalid_func(abts_case *tc, void *data);
+static void qosmon_gate_func(abts_case *tc, void *data);
+static void qosmon_merge_func(abts_case *tc, void *data);
+static void qosmon_report_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -120,6 +127,12 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, bdt_select_func, NULL);
     abts_run_test(suite, server_requests_func, NULL);
     abts_run_test(suite, notif_url_ipv6_func, NULL);
+    abts_run_test(suite, qosmon_request_func, NULL);
+    abts_run_test(suite, qosmon_methods_func, NULL);
+    abts_run_test(suite, qosmon_invalid_func, NULL);
+    abts_run_test(suite, qosmon_gate_func, NULL);
+    abts_run_test(suite, qosmon_merge_func, NULL);
+    abts_run_test(suite, qosmon_report_func, NULL);
 
     return suite;
 }
@@ -609,8 +622,8 @@ static void create_features_func(abts_case *tc, void *data)
     ABTS_PTR_NOTNULL(tc, req_data);
     if (req_data) {
         ABTS_PTR_NOTNULL(tc, string_of(req_data, "suppFeat"));
-        /* TS 29.571 V19.8.0 clause 5.2.2: hexadecimal characters, feature n is the n-th bit from the right end of the string: 2, 15, 16, 17, 28, 44, 59, 63, 68, 69 */
-        ABTS_STR_EQUAL(tc, "18440008000801c002", string_of(req_data, "suppFeat") ? string_of(req_data, "suppFeat") : "");
+        /* TS 29.571 V19.8.0 clause 5.2.2: hexadecimal characters, feature n is the n-th bit from the right end of the string: 2, 15, 16, 17, 28, 44, 59, 61, 63, 68, 69 */
+        ABTS_STR_EQUAL(tc, "18540008000801c002", string_of(req_data, "suppFeat") ? string_of(req_data, "suppFeat") : "");
         if (string_of(req_data, "suppFeat"))
             ogs_sbi_features_from_string(string_of(req_data, "suppFeat"), &lo, &hi);
         ABTS_TRUE(tc, lo & ((uint64_t)1 << (16 - 1)));
@@ -1131,7 +1144,7 @@ static void features_gate_func(abts_case *tc, void *data)
     pcf_app_session_options_t options;
     int sessions_before = (int)ogs_list_count(&session->pcf_app_sessions);
 
-    /* the 11 events that have no callback bit, and every event of a feature that the library does not offer, are not sent */
+    /* the 11 events that have no callback bit (or whose feature the library does not offer) are not sent */
     for (i = 0; i < (int)(sizeof(unmapped) / sizeof(unmapped[0])); i++) {
         subsc = subsc_new(1, &unmapped[i]);
         ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
@@ -1162,14 +1175,16 @@ static void features_gate_func(abts_case *tc, void *data)
     ABTS_TRUE(tc, strstr(what, "usgThres") != NULL);
     subsc->usg_thres = NULL;
     subsc->notif_corre_id = NULL;
-    subsc->is_avrg_wndw = true;                 /* EnQoSMon, not offered */
-    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    subsc->is_avrg_wndw = true;                 /* EnQoSMon: offered, so only without it is it refused (qosmon_gate_func has the rest of feature 61) */
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES & ~((uint64_t)1 << 60), PCF_LIB_FEATURES_HI, what, sizeof(what)));
     subsc->is_avrg_wndw = false;
-    subsc->is_direct_notif_ind = true;          /* ExposureToEAS or EnQoSMon, neither offered */
+    subsc->is_direct_notif_ind = true;          /* ExposureToEAS or EnQoSMon: refused because the library does not receive the direct notification */
     ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
     subsc->is_direct_notif_ind = false;
     ((OpenAPI_af_event_subscription_t *)subsc->events->first->data)->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_CONGESTION;
-    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES & ~((uint64_t)1 << 60), PCF_LIB_FEATURES_HI, what, sizeof(what)));
     ((OpenAPI_af_event_subscription_t *)subsc->events->first->data)->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_NULL;
     ((OpenAPI_af_event_subscription_t *)subsc->events->first->data)->notif_method = OpenAPI_af_notif_method_PERIODIC;
     ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
@@ -1610,3 +1625,631 @@ static void notif_url_ipv6_func(abts_case *tc, void *data)
 
 /* vim:ts=8:sts=4:sw=4:expandtab:
  */
+
+/*
+ * ---- QoS monitoring of the data rate and of the congestion information: TS 29.514 V19.8.0 clauses 4.2.2.23.1 and 4.2.5.14, table 5.8-1 feature 61 ----
+ */
+
+/* The entry of "events" of the JSON for QOS_MONITORING with the QoS monitoring parameter type (NULL: none given) and the notification method */
+static cJSON *qm_event(cJSON *json, const char *type, const char *method)
+{
+    cJSON *req_data = cJSON_GetObjectItemCaseSensitive(json, "ascReqData");
+    cJSON *ev_subsc = req_data ? cJSON_GetObjectItemCaseSensitive(req_data, "evSubsc") : NULL;
+    cJSON *events = ev_subsc ? cJSON_GetObjectItemCaseSensitive(ev_subsc, "events") : NULL;
+    cJSON *event;
+
+    cJSON_ArrayForEach(event, events) {
+        const char *name = string_of(event, "event"), *t = string_of(event, "qosMonParamType"), *m = string_of(event, "notifMethod");
+
+        if (!name || strcmp(name, "QOS_MONITORING")) continue;
+        if ((type ? (t && !strcmp(t, type)) : !t) && m && !strcmp(m, method)) return event;
+    }
+    return NULL;
+}
+
+static int qm_events(cJSON *json)
+{
+    return event_count(json, "QOS_MONITORING");
+}
+
+static bool number_is(cJSON *object, const char *key, int value)
+{
+    cJSON *item = object ? cJSON_GetObjectItemCaseSensitive(object, key) : NULL;
+
+    return cJSON_IsNumber(item) && item->valueint == value;
+}
+
+static bool absent(cJSON *object, const char *key)
+{
+    return object && cJSON_GetObjectItemCaseSensitive(object, key) == NULL;
+}
+
+static cJSON *qm_info(cJSON *json, const char *key)
+{
+    cJSON *req_data = cJSON_GetObjectItemCaseSensitive(json, "ascReqData");
+    cJSON *ev_subsc = req_data ? cJSON_GetObjectItemCaseSensitive(req_data, "evSubsc") : NULL;
+
+    return ev_subsc ? cJSON_GetObjectItemCaseSensitive(ev_subsc, key) : NULL;
+}
+
+static int qm_params_have(cJSON *json, const char *value)
+{
+    cJSON *params = qm_info(json, "reqQosMonParams"), *param;
+    int found = 0;
+
+    cJSON_ArrayForEach(param, params)
+        if (cJSON_IsString(param) && !strcmp(param->valuestring, value)) found++;
+    return found;
+}
+
+static int qm_params_have_top(cJSON *json, const char *value)
+{
+    cJSON *params = cJSON_GetObjectItemCaseSensitive(json, "reqQosMonParams"), *param;
+    int found = 0;
+
+    cJSON_ArrayForEach(param, params)
+        if (cJSON_IsString(param) && !strcmp(param->valuestring, value)) found++;
+    return found;
+}
+
+static ogs_sbi_request_t *qm_create_request(pcf_app_session_t *sess, const pcf_qos_monitoring_request_t *qm, int events)
+{
+    pcf_app_session_options_t options;
+
+    memset(&options, 0, sizeof(options));
+    options.events = events;
+    options.qos_monitoring = qm;
+    return pcf_policyauthorization_request_create(sess, NULL, &options);
+}
+
+/*
+ * Clause 4.2.2.23.1: an entry of events for each type of QoS monitoring parameter and notification method, with qosMonParamType except for the
+ * packet delay, the requested parameters of all the types in reqQosMonParams, and the thresholds in qosMon, congestMon and qosMonDatRate for the
+ * event detection and the directions that are monitored. The QOS_MONITORING event of the mask does not make a second entry.
+ */
+static void qosmon_request_func(abts_case *tc, void *data)
+{
+    pcf_qos_monitoring_param_t p[3];
+    pcf_qos_monitoring_request_t qm = { p, 3 };
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING);
+    ogs_sbi_request_t *request;
+    cJSON *json, *event, *info;
+
+    pcf_qos_monitoring_param_init(&p[0], PCF_QOS_MONITORING_PACKET_DELAY);
+    p[0].dl = p[0].ul = true;
+    p[0].event_detection = p[0].periodic = true;
+    p[0].wait_time = 2;
+    p[0].rep_period = 5;
+    p[0].thresh_dl = 40;
+    p[0].thresh_ul = 50;
+    p[0].thresh_rp = 99;                /* the round trip is not monitored: not sent */
+    pcf_qos_monitoring_param_init(&p[1], PCF_QOS_MONITORING_DATA_RATE);
+    p[1].dl = p[1].ul = true;
+    p[1].event_detection = true;
+    p[1].wait_time = 1;
+    p[1].rate_thresh_dl = "100 Kbps";
+    p[1].rate_thresh_ul = "2 Mbps";
+    pcf_qos_monitoring_param_init(&p[2], PCF_QOS_MONITORING_CONGESTION);
+    p[2].dl = true;
+    p[2].event_detection = true;
+    p[2].thresh_dl = 30;
+    p[2].thresh_ul = 40;                /* the uplink is not monitored: not sent */
+
+    request = qm_create_request(sess, &qm, PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING);
+    json = content_of(tc, request);
+    ABTS_INT_EQUAL(tc, 4, qm_events(json));
+
+    event = qm_event(json, NULL, "EVENT_DETECTION");
+    ABTS_PTR_NOTNULL(tc, event);
+    if (event) {
+        ABTS_TRUE(tc, number_is(event, "waitTime", 2) && number_is(event, "repPeriod", 5));
+    }
+    event = qm_event(json, NULL, "PERIODIC");
+    ABTS_PTR_NOTNULL(tc, event);
+    if (event) {
+        ABTS_TRUE(tc, number_is(event, "repPeriod", 5) && absent(event, "waitTime"));
+    }
+    event = qm_event(json, "DATA_RATE", "EVENT_DETECTION");
+    ABTS_PTR_NOTNULL(tc, event);
+    if (event) {
+        ABTS_TRUE(tc, number_is(event, "waitTime", 1) && absent(event, "repPeriod"));
+    }
+    event = qm_event(json, "CONGESTION", "EVENT_DETECTION");
+    ABTS_PTR_NOTNULL(tc, event);
+    if (event) {
+        ABTS_TRUE(tc, absent(event, "waitTime") && absent(event, "repPeriod"));
+    }
+
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "DOWNLINK"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "UPLINK"));
+    ABTS_INT_EQUAL(tc, 0, qm_params_have(json, "ROUND_TRIP"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "DOWNLINK_DATA_RATE"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "UPLINK_DATA_RATE"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "DOWNLINK_CONGESTION"));
+    ABTS_INT_EQUAL(tc, 0, qm_params_have(json, "UPLINK_CONGESTION"));
+
+    info = qm_info(json, "qosMon");
+    ABTS_PTR_NOTNULL(tc, info);
+    ABTS_TRUE(tc, number_is(info, "repThreshDl", 40) && number_is(info, "repThreshUl", 50) && absent(info, "repThreshRp"));
+    info = qm_info(json, "qosMonDatRate");
+    ABTS_PTR_NOTNULL(tc, info);
+    if (info) {
+        ABTS_STR_EQUAL(tc, "100 Kbps", string_of(info, "repThreshDatRateDl") ? string_of(info, "repThreshDatRateDl") : "");
+        ABTS_STR_EQUAL(tc, "2 Mbps", string_of(info, "repThreshDatRateUl") ? string_of(info, "repThreshDatRateUl") : "");
+    }
+    info = qm_info(json, "congestMon");
+    ABTS_PTR_NOTNULL(tc, info);
+    ABTS_TRUE(tc, number_is(info, "conThreshDl", 30) && absent(info, "conThreshUl"));
+    if (json) cJSON_Delete(json);
+    if (request) ogs_sbi_request_free(request);
+
+    /* the application session context that the library keeps (the request is sent again in the update of the subscription) holds it as well */
+    ABTS_PTR_NOTNULL(tc, sess->pcf_app_session_context_requested);
+    if (sess->pcf_app_session_context_requested && sess->pcf_app_session_context_requested->asc_req_data &&
+            sess->pcf_app_session_context_requested->asc_req_data->ev_subsc) {
+        OpenAPI_events_subsc_req_data_t *held = sess->pcf_app_session_context_requested->asc_req_data->ev_subsc;
+
+        ABTS_INT_EQUAL(tc, 4, held->events ? (int)held->events->count : 0);
+        ABTS_PTR_NOTNULL(tc, held->qos_mon_dat_rate);
+        ABTS_PTR_NOTNULL(tc, held->congest_mon);
+    }
+    _pcf_app_session_free(sess);
+}
+
+/* Without the event detection no thresholds are sent; the periodic entry of a type has no waiting time; congestion is not periodic */
+static void qosmon_methods_func(abts_case *tc, void *data)
+{
+    pcf_qos_monitoring_param_t p[2];
+    pcf_qos_monitoring_request_t qm = { p, 2 };
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    ogs_sbi_request_t *request;
+    cJSON *json, *event;
+
+    pcf_qos_monitoring_param_init(&p[0], PCF_QOS_MONITORING_DATA_RATE);
+    p[0].ul = true;
+    p[0].periodic = true;
+    p[0].rep_period = 1;
+    p[0].wait_time = 3;                 /* the waiting time is the one of the event detection: not sent */
+    p[0].rate_thresh_ul = "1 Mbps";     /* the thresholds are those of the event detection: not sent */
+    pcf_qos_monitoring_param_init(&p[1], PCF_QOS_MONITORING_PACKET_DELAY);
+    p[1].rt = true;
+    p[1].event_detection = true;
+    p[1].thresh_rp = 80;
+
+    request = qm_create_request(sess, &qm, PCF_APP_SESSION_EVENT_TYPE_NONE);
+    json = content_of(tc, request);
+    ABTS_INT_EQUAL(tc, 2, qm_events(json));
+    event = qm_event(json, "DATA_RATE", "PERIODIC");
+    ABTS_PTR_NOTNULL(tc, event);
+    if (event) {
+        ABTS_TRUE(tc, number_is(event, "repPeriod", 1) && absent(event, "waitTime"));
+    }
+    ABTS_PTR_NOTNULL(tc, qm_event(json, NULL, "EVENT_DETECTION"));
+    ABTS_TRUE(tc, qm_info(json, "qosMonDatRate") == NULL);
+    ABTS_TRUE(tc, qm_info(json, "congestMon") == NULL);
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "UPLINK_DATA_RATE"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have(json, "ROUND_TRIP"));
+    {
+        cJSON *info = qm_info(json, "qosMon");
+
+        ABTS_PTR_NOTNULL(tc, info);
+        ABTS_TRUE(tc, number_is(info, "repThreshRp", 80));
+    }
+    if (json) cJSON_Delete(json);
+    if (request) ogs_sbi_request_free(request);
+    _pcf_app_session_free(sess);
+}
+
+/* A request that is not valid is refused, with nothing sent and no object made */
+static void qosmon_invalid_func(abts_case *tc, void *data)
+{
+    pcf_qos_monitoring_param_t p[4];
+    pcf_qos_monitoring_request_t qm;
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    pcf_app_session_options_t options;
+    OpenAPI_events_subsc_req_data_t subsc, built;
+    ogs_sockaddr_t *ue_address = NULL;
+    ue_network_identifier_t ue;
+    char what[96];
+    int sessions_before = (int)ogs_list_count(&session->pcf_app_sessions);
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        pcf_qos_monitoring_param_init(&p[i], PCF_QOS_MONITORING_DATA_RATE);
+        p[i].dl = true;
+        p[i].event_detection = true;
+    }
+    memset(&options, 0, sizeof(options));
+    options.qos_monitoring = &qm;
+    memset(&ue, 0, sizeof(ue));
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&ue_address, AF_UNSPEC, "10.45.0.9", 0, 0));
+    ue.address = ue_address;
+
+#define REFUSED(tc_, what_) \
+    do { \
+        qm.params = p; \
+        ABTS_TRUE(tc, (pcf_policyauthorization_request_create(sess, NULL, &options)) == NULL); \
+        ABTS_TRUE(tc, !pcf_session_create_app_session_with_options(session, &ue, &options, NULL, notification_callback, NULL, result_callback, NULL)); \
+        memset(&built, 0, sizeof(built)); \
+        built.events = OpenAPI_list_create(); \
+        ABTS_TRUE(tc, !pcf_qos_monitoring_build(&qm, &built, what, sizeof(what))); \
+        ABTS_TRUE(tc, strstr(what, what_) != NULL); \
+        pcf_qos_monitoring_release(&built); \
+    } while (0)
+
+    qm.num_params = 0;
+    REFUSED(tc, "1 to 3");
+    qm.num_params = 4;
+    REFUSED(tc, "1 to 3");
+    qm.num_params = 2;
+    REFUSED(tc, "twice");                       /* the same type twice */
+    p[1].type = PCF_QOS_MONITORING_CONGESTION;
+    p[0].dl = false;
+    REFUSED(tc, "direction");
+    p[0].dl = true;
+    p[0].event_detection = false;
+    REFUSED(tc, "notification method");
+    p[0].event_detection = true;
+    p[0].rt = true;
+    REFUSED(tc, "round trip");                  /* the round trip is for the packet delay */
+    p[0].rt = false;
+    p[1].event_detection = false;
+    p[1].periodic = true;
+    p[1].rep_period = 5;
+    REFUSED(tc, "EVENT_DETECTION only");        /* congestion information is not periodic (clause 4.2.2.23.1 note 2) */
+    p[1].periodic = false;
+    p[1].event_detection = true;
+    p[0].periodic = true;
+    REFUSED(tc, "repPeriod");                   /* a periodic report needs its period */
+    p[0].periodic = false;
+    p[0].rate_thresh_dl = "fast";
+    REFUSED(tc, "BitRate");
+    p[0].rate_thresh_dl = NULL;
+    p[0].type = PCF_QOS_MONITORING_NONE;
+    REFUSED(tc, "unknown");
+    p[0].type = PCF_QOS_MONITORING_DATA_RATE;
+
+    /* what is valid is made, but not together with QoS monitoring that the application made itself */
+    qm.params = p;
+    ABTS_TRUE(tc, pcf_qos_monitoring_build(&qm, (memset(&built, 0, sizeof(built)), built.events = OpenAPI_list_create(), &built), what, sizeof(what)));
+    ABTS_INT_EQUAL(tc, 2, (int)built.events->count);
+    ABTS_TRUE(tc, pcf_qos_monitoring_given(&built));
+    pcf_qos_monitoring_release(&built);
+    memset(&subsc, 0, sizeof(subsc));
+    subsc.events = OpenAPI_list_create();
+    ABTS_TRUE(tc, !pcf_qos_monitoring_given(&subsc));
+    subsc.is_avrg_wndw = true;
+    ABTS_TRUE(tc, pcf_qos_monitoring_given(&subsc));
+    options.events_subscription = &subsc;
+    ABTS_TRUE(tc, (pcf_policyauthorization_request_create(sess, NULL, &options)) == NULL);
+    ABTS_TRUE(tc, !pcf_session_create_app_session_with_options(session, &ue, &options, NULL, notification_callback, NULL, result_callback, NULL));
+    OpenAPI_list_free(subsc.events);
+#undef REFUSED
+
+    ABTS_INT_EQUAL(tc, sessions_before, (int)ogs_list_count(&session->pcf_app_sessions));
+    ogs_freeaddrinfo(ue_address);
+    _pcf_app_session_free(sess);
+}
+
+/*
+ * Table 5.8-1: EnQoSMon (61) needs QoSMonitoring (16) and both are offered; its attributes are sent only if it is supported: the
+ * congestion and data rate values of reqQosMonParams and of qosMonParamType, the thresholds, avrgWndw; EnQoSMon_v2 (80) is not offered.
+ */
+static void qosmon_gate_func(abts_case *tc, void *data)
+{
+    const uint64_t no61 = PCF_LIB_FEATURES & ~((uint64_t)1 << (61 - 1));
+    pcf_qos_monitoring_param_t p[3];
+    pcf_qos_monitoring_request_t qm = { p, 3 };
+    OpenAPI_events_subsc_req_data_t built, *subsc;
+    OpenAPI_af_event_subscription_t *event;
+    OpenAPI_qos_monitoring_information_t info;
+    char what[96];
+
+    ABTS_TRUE(tc, (PCF_LIB_FEATURES & ((uint64_t)1 << (61 - 1))) != 0);
+    ABTS_TRUE(tc, (PCF_LIB_FEATURES & ((uint64_t)1 << (16 - 1))) != 0 && (PCF_LIB_FEATURES & ((uint64_t)1 << (44 - 1))) != 0);
+    ABTS_TRUE(tc, (PCF_LIB_FEATURES_HI & 1) == 0 && (PCF_LIB_FEATURES & ((uint64_t)1 << (63 - 1))) != 0);
+
+    /* all three types, as the library makes them */
+    pcf_qos_monitoring_param_init(&p[0], PCF_QOS_MONITORING_PACKET_DELAY);
+    p[0].dl = true;
+    p[0].event_detection = true;
+    pcf_qos_monitoring_param_init(&p[1], PCF_QOS_MONITORING_DATA_RATE);
+    p[1].dl = true;
+    p[1].event_detection = true;
+    p[1].rate_thresh_dl = "1 Mbps";
+    pcf_qos_monitoring_param_init(&p[2], PCF_QOS_MONITORING_CONGESTION);
+    p[2].ul = true;
+    p[2].event_detection = true;
+    p[2].thresh_ul = 10;
+    memset(&built, 0, sizeof(built));
+    built.events = OpenAPI_list_create();
+    ABTS_TRUE(tc, pcf_qos_monitoring_build(&qm, &built, what, sizeof(what)));
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    /* QoSMonitoring alone (the library of before feature 61) is not enough */
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "feature 61") != NULL);
+    pcf_qos_monitoring_release(&built);
+    /* the packet delay alone needs no feature 61 */
+    qm.num_params = 1;
+    memset(&built, 0, sizeof(built));
+    built.events = OpenAPI_list_create();
+    ABTS_TRUE(tc, pcf_qos_monitoring_build(&qm, &built, what, sizeof(what)));
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, &built, no61 & ~((uint64_t)1 << (16 - 1)), PCF_LIB_FEATURES_HI,
+                what, sizeof(what)));
+    pcf_qos_monitoring_release(&built);
+
+    /* each attribute on its own */
+    subsc = subsc_new(1, (OpenAPI_npcf_af_event_e[]){OpenAPI_npcf_af_event_QOS_MONITORING});
+    event = subsc->events->first->data;
+    subsc->req_qos_mon_params = OpenAPI_list_create();
+    OpenAPI_list_add(subsc->req_qos_mon_params, (void *)(intptr_t)OpenAPI_requested_qos_monitoring_parameter_DOWNLINK);
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    OpenAPI_list_add(subsc->req_qos_mon_params, (void *)(intptr_t)OpenAPI_requested_qos_monitoring_parameter_UPLINK_CONGESTION);
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "UPLINK_CONGESTION") != NULL);
+    OpenAPI_list_add(subsc->req_qos_mon_params, (void *)(intptr_t)OpenAPI_requested_qos_monitoring_parameter_DOWNLINK_AVAILABLE_BITRATE);
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "feature 80") != NULL);
+    OpenAPI_list_free(subsc->req_qos_mon_params);
+    subsc->req_qos_mon_params = NULL;
+
+    event->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_DATA_RATE;
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    event->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_AVAILABLE_BITRATE;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    event->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_NULL;
+
+    /* the thresholds of the features, in any of the information objects */
+    memset(&info, 0, sizeof(info));
+    subsc->qos_mon = &info;
+    info.rep_thresh_dat_rate_dl = (char *)"1 Mbps";
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    info.rep_thresh_dat_rate_dl = NULL;
+    info.is_con_thresh_ul = true;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    info.is_con_thresh_ul = false;
+    info.is_rep_thresh_dl = true;   /* a delay threshold is of QoSMonitoring */
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    info.avl_bitrate_dl_thrs = OpenAPI_list_create();
+    OpenAPI_list_add(info.avl_bitrate_dl_thrs, (void *)"1 Mbps");
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "feature 80") != NULL);
+    OpenAPI_list_free(info.avl_bitrate_dl_thrs);
+    subsc->qos_mon = NULL;
+
+    /* averaging window of the data rate: EnQoSMon */
+    subsc->is_avrg_wndw = true;
+    ABTS_TRUE(tc, pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, no61, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    subsc->is_avrg_wndw = false;
+
+    /* what feature 61 also covers, and the library does not deliver, is refused although the feature is offered */
+    subsc->pdv_mon = &info;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "pdvMon") != NULL);
+    subsc->pdv_mon = NULL;
+    subsc->is_direct_notif_ind = true;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "directNotifInd") != NULL);
+    subsc->is_direct_notif_ind = false;
+    event->event = OpenAPI_npcf_af_event_PACK_DEL_VAR;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    event->event = OpenAPI_npcf_af_event_RT_DELAY_TWO_QOS_FLOWS;
+    ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
+    ABTS_TRUE(tc, strstr(what, "RT_DELAY_TWO_QOS_FLOWS") != NULL);
+    subsc_free(subsc);
+
+    /* the offer in the create request: the features of the library as a hexadecimal string */
+    ABTS_TRUE(tc, (pcf_app_session_get_features(NULL) | PCF_LIB_FEATURES) == PCF_LIB_FEATURES);
+}
+
+/*
+ * Clause 4.2.6.2: the PUT request has an entry for each type of QoS monitoring and notification method, and the requested parameters of the
+ * subscriptions are all kept; an entry that is subscribed again replaces itself.
+ */
+static void qosmon_merge_func(abts_case *tc, void *data)
+{
+    pcf_qos_monitoring_param_t p;
+    pcf_qos_monitoring_request_t qm = { &p, 1 };
+    pcf_app_session_options_t options;
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    OpenAPI_events_subsc_req_data_t built;
+    ogs_sbi_request_t *request;
+    cJSON *json;
+    char what[96];
+
+    memset(&options, 0, sizeof(options));
+    request = pcf_policyauthorization_request_create(sess, NULL, &options);
+    if (request) ogs_sbi_request_free(request);
+    sess->pcf_app_session_id = ogs_strdup("42");
+
+#define SUBSCRIBE(expected) \
+    do { \
+        memset(&built, 0, sizeof(built)); \
+        built.events = OpenAPI_list_create(); \
+        ABTS_TRUE(tc, pcf_qos_monitoring_build(&qm, &built, what, sizeof(what))); \
+        ABTS_INT_EQUAL(tc, expected, merge_event_subsc_to_app_session_context(sess, &built)); \
+        pcf_qos_monitoring_release(&built); \
+    } while (0)
+
+    pcf_qos_monitoring_param_init(&p, PCF_QOS_MONITORING_PACKET_DELAY);
+    p.dl = true;
+    p.event_detection = true;
+    p.thresh_dl = 20;
+    SUBSCRIBE(2);                                       /* the event and the details */
+    ABTS_INT_EQUAL(tc, 1, put_events(tc, sess));
+    pcf_qos_monitoring_param_init(&p, PCF_QOS_MONITORING_DATA_RATE);
+    p.ul = true;
+    p.event_detection = true;
+    p.rate_thresh_ul = "1 Mbps";
+    SUBSCRIBE(2);                                       /* a second entry of the same event, for the data rate */
+    ABTS_INT_EQUAL(tc, 2, put_events(tc, sess));
+    pcf_qos_monitoring_param_init(&p, PCF_QOS_MONITORING_PACKET_DELAY);
+    p.dl = true;
+    p.periodic = true;
+    p.rep_period = 3;
+    SUBSCRIBE(2);                                       /* another notification method of the packet delay */
+    ABTS_INT_EQUAL(tc, 3, put_events(tc, sess));
+    pcf_qos_monitoring_param_init(&p, PCF_QOS_MONITORING_DATA_RATE);
+    p.ul = true;
+    p.event_detection = true;
+    p.rate_thresh_ul = "2 Mbps";
+    SUBSCRIBE(1);                                       /* the entry of the data rate again: the entry is the same, the details (a new threshold) are taken */
+    ABTS_INT_EQUAL(tc, 3, put_events(tc, sess));
+
+    request = pcf_policyauthorization_req_subscribe_event(sess);
+    json = content_of(tc, request);
+    ABTS_INT_EQUAL(tc, 1, qm_params_have_top(json, "DOWNLINK"));
+    ABTS_INT_EQUAL(tc, 1, qm_params_have_top(json, "UPLINK_DATA_RATE"));
+    {
+        cJSON *info = cJSON_GetObjectItemCaseSensitive(json, "qosMonDatRate");
+
+        ABTS_PTR_NOTNULL(tc, info);
+        if (info) ABTS_STR_EQUAL(tc, "2 Mbps", string_of(info, "repThreshDatRateUl") ? string_of(info, "repThreshDatRateUl") : "");
+        info = cJSON_GetObjectItemCaseSensitive(json, "qosMon");
+        ABTS_PTR_NOTNULL(tc, info);
+        ABTS_TRUE(tc, number_is(info, "repThreshDl", 20));
+    }
+    if (json) cJSON_Delete(json);
+    if (request) ogs_sbi_request_free(request);
+#undef SUBSCRIBE
+
+    /* the events that the application gave in its own list are all made: the replacement is of the entries made from the mask only */
+    {
+        pcf_app_session_t *other = app_session_new("10.45.0.3", PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING);
+        OpenAPI_events_subsc_req_data_t *subsc = subsc_new(2, (OpenAPI_npcf_af_event_e[]){OpenAPI_npcf_af_event_QOS_MONITORING, OpenAPI_npcf_af_event_QOS_MONITORING});
+
+        ((OpenAPI_af_event_subscription_t *)subsc->events->last->data)->qos_mon_param_type = OpenAPI_qos_monitoring_param_type_DATA_RATE;
+        memset(&options, 0, sizeof(options));
+        options.events = PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING;
+        options.events_subscription = subsc;
+        request = pcf_policyauthorization_request_create(other, NULL, &options);
+        json = content_of(tc, request);
+        ABTS_INT_EQUAL(tc, 2, qm_events(json));
+        if (json) cJSON_Delete(json);
+        if (request) ogs_sbi_request_free(request);
+        subsc_free(subsc);
+        _pcf_app_session_free(other);
+    }
+    _pcf_app_session_free(sess);
+}
+
+typedef struct qm_seen_s {
+    int calls;
+    int raw_calls;
+    pcf_qos_monitoring_type_t type[8];
+    int ul_delay[8], dl_delay[8], rt_delay[8], num_delays[8];
+    int pdmf[8];
+    char ul_rate[8][32], dl_rate[8][32];
+    uint64_t ul_bps[8], dl_bps[8];
+    int ul_con[8], dl_con[8], num_con[8];
+    bool flows[8];
+} qm_seen_t;
+
+static void qm_callback(pcf_app_session_t *app_session, const pcf_qos_monitoring_report_t *report, void *user_data)
+{
+    qm_seen_t *seen = user_data;
+    int i = seen->calls++;
+
+    if (i >= 8) return;
+    seen->type[i] = report->type;
+    seen->num_delays[i] = report->num_ul_delays + report->num_dl_delays + report->num_rt_delays;
+    seen->ul_delay[i] = report->num_ul_delays ? report->ul_delays[0] : -1;
+    seen->dl_delay[i] = report->num_dl_delays ? report->dl_delays[0] : -1;
+    seen->rt_delay[i] = report->num_rt_delays ? report->rt_delays[0] : -1;
+    seen->pdmf[i] = report->has_pdmf ? report->pdmf + 1 : 0;
+    snprintf(seen->ul_rate[i], sizeof(seen->ul_rate[i]), "%s", report->ul_data_rate ? report->ul_data_rate : "");
+    snprintf(seen->dl_rate[i], sizeof(seen->dl_rate[i]), "%s", report->dl_data_rate ? report->dl_data_rate : "");
+    seen->ul_bps[i] = report->ul_data_rate_bps;
+    seen->dl_bps[i] = report->dl_data_rate_bps;
+    seen->num_con[i] = report->num_ul_con_info + report->num_dl_con_info;
+    seen->ul_con[i] = report->num_ul_con_info ? report->ul_con_info[0] : -1;
+    seen->dl_con[i] = report->num_dl_con_info ? report->dl_con_info[0] : -1;
+    seen->flows[i] = report->flows != NULL;
+}
+
+static bool qm_raw_callback(pcf_app_session_t *app_session, const OpenAPI_events_notification_t *notifications, void *user_data)
+{
+    ((qm_seen_t *)user_data)->raw_calls++;
+    return true;
+}
+
+static void qm_notify(abts_case *tc, pcf_app_session_t *sess, const char *json_text)
+{
+    cJSON *json = cJSON_Parse(json_text);
+    OpenAPI_events_notification_t *notifications = json ? OpenAPI_events_notification_parseFromJSON(json) : NULL;
+
+    ABTS_PTR_NOTNULL(tc, notifications);
+    if (notifications) {
+        _pcf_app_session_notifications_callback_call(sess, notifications);
+        OpenAPI_events_notification_free(notifications);
+    }
+    if (json) cJSON_Delete(json);
+}
+
+/*
+ * Clause 4.2.5.14: the qosMonReports, the qosMonDatRateReps and the congestReports of a notification of QOS_MONITORING are given to the callback, an
+ * entry at a time, with the attributes of its own type: the data rate as the BitRate of the PCF and in bits per second, the congestion information as
+ * the array of the PCF, the delays and the failure indicator of the packet delay.
+ */
+static void qosmon_report_func(abts_case *tc, void *data)
+{
+    qm_seen_t seen;
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING);
+    pcf_app_session_t *plain = app_session_new("10.45.0.3", PCF_APP_SESSION_EVENT_TYPE_NONE);
+
+    memset(&seen, 0, sizeof(seen));
+    sess->qos_monitoring.callback = qm_callback;
+    sess->qos_monitoring.user_data = &seen;
+    ogs_list_init(&sess->pcf_event_notifications);
+    _pcf_app_session_add_event_notification(sess, PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, qm_raw_callback, &seen);
+
+    /* the three kinds in one notification, in the order of the data type: delays, data rate, congestion */
+    qm_notify(tc, sess,
+        "{\"evSubsUri\":\"http://127.0.0.13:7777/npcf-policyauthorization/v1/app-sessions/42/events-subscription\",\"evNotifs\":[{\"event\":\"QOS_MONITORING\"}],"
+        "\"qosMonReports\":[{\"ulDelays\":[12],\"dlDelays\":[20],\"rtDelays\":[33]},{\"pdmf\":true}],"
+        "\"qosMonDatRateReps\":[{\"flows\":[{\"medCompN\":1}],\"ulDataRate\":\"1.5 Mbps\",\"dlDataRate\":\"250 Kbps\"}],"
+        "\"congestReports\":[{\"ulConInfo\":[40],\"dlConInfo\":[7]}]}");
+    ABTS_INT_EQUAL(tc, 1, seen.raw_calls);
+    ABTS_INT_EQUAL(tc, 4, seen.calls);
+    if (seen.calls == 4) {
+        ABTS_INT_EQUAL(tc, PCF_QOS_MONITORING_PACKET_DELAY, seen.type[0]);
+        ABTS_TRUE(tc, seen.ul_delay[0] == 12 && seen.dl_delay[0] == 20 && seen.rt_delay[0] == 33 && seen.pdmf[0] == 0 && !seen.flows[0]);
+        ABTS_INT_EQUAL(tc, PCF_QOS_MONITORING_PACKET_DELAY, seen.type[1]);
+        ABTS_TRUE(tc, seen.num_delays[1] == 0 && seen.pdmf[1] == 2);
+        ABTS_INT_EQUAL(tc, PCF_QOS_MONITORING_DATA_RATE, seen.type[2]);
+        ABTS_STR_EQUAL(tc, "1.5 Mbps", seen.ul_rate[2]);
+        ABTS_STR_EQUAL(tc, "250 Kbps", seen.dl_rate[2]);
+        ABTS_TRUE(tc, seen.ul_bps[2] == 1500000 && seen.dl_bps[2] == 250000 && seen.flows[2]);
+        ABTS_INT_EQUAL(tc, PCF_QOS_MONITORING_CONGESTION, seen.type[3]);
+        ABTS_TRUE(tc, seen.ul_con[3] == 40 && seen.dl_con[3] == 7 && seen.num_con[3] == 2);
+    }
+
+    /* a report of one direction; the attributes of another type in it are not those of its array; an entry without any is not given */
+    memset(&seen, 0, sizeof(seen));
+    qm_notify(tc, sess,
+        "{\"evSubsUri\":\"http://127.0.0.13:7777/e\",\"evNotifs\":[{\"event\":\"QOS_MONITORING\"}],"
+        "\"qosMonDatRateReps\":[{\"dlDataRate\":\"1 Gbps\",\"ulDelays\":[5],\"ulConInfo\":[9]},{\"ulDelays\":[5]}],"
+        "\"congestReports\":[{\"dlConInfo\":[0],\"dlDataRate\":\"1 Gbps\"}]}");
+    ABTS_INT_EQUAL(tc, 2, seen.calls);
+    if (seen.calls == 2) {
+        ABTS_TRUE(tc, seen.type[0] == PCF_QOS_MONITORING_DATA_RATE && seen.num_delays[0] == 0 && seen.num_con[0] == 0 && seen.ul_rate[0][0] == 0);
+        ABTS_TRUE(tc, seen.dl_bps[0] == 1000000000ULL && seen.ul_bps[0] == 0);
+        ABTS_TRUE(tc, seen.type[1] == PCF_QOS_MONITORING_CONGESTION && seen.dl_con[1] == 0 && seen.ul_con[1] == -1 && seen.dl_rate[1][0] == 0);
+    }
+
+    /* no QOS_MONITORING event in the notification: the reports are not given; and an application session without the callback */
+    memset(&seen, 0, sizeof(seen));
+    qm_notify(tc, sess, "{\"evSubsUri\":\"http://127.0.0.13:7777/e\",\"evNotifs\":[{\"event\":\"QOS_NOTIF\"}],\"qosMonDatRateReps\":[{\"dlDataRate\":\"1 Mbps\"}]}");
+    ABTS_INT_EQUAL(tc, 0, seen.calls);
+    _pcf_app_session_add_event_notification(plain, PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING, qm_raw_callback, &seen);
+    qm_notify(tc, plain, "{\"evSubsUri\":\"http://127.0.0.13:7777/e\",\"evNotifs\":[{\"event\":\"QOS_MONITORING\"}],\"qosMonDatRateReps\":[{\"dlDataRate\":\"1 Mbps\"}]}");
+    ABTS_INT_EQUAL(tc, 0, seen.calls);
+    ABTS_INT_EQUAL(tc, 1, seen.raw_calls);
+    _pcf_app_session_free(plain);
+    _pcf_app_session_free(sess);
+}

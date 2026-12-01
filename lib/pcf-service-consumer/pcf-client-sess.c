@@ -16,6 +16,7 @@ https://drive.google.com/file/d/1cinCiA778IErENZ3JN52VFW-1ffHpx7Z/view
 #include "pcf-service-consumer.h"
 #include "pcf-client-sess.h"
 #include "pcf-evsubsc.h"
+#include "pcf-qosmon.h"
 #include "utils.h"
 
 
@@ -121,7 +122,25 @@ static int merge_details(OpenAPI_events_subsc_req_data_t *held, OpenAPI_events_s
     if (!given_data->events || !given_data->events->count) return 0;
     copy = OpenAPI_events_subsc_req_data_copy(NULL, given_data);
     if (!copy) return 0;
-    TAKE(req_qos_mon_params, list_free_values)
+    if (copy->req_qos_mon_params) {
+        /*
+         * The requested QoS monitoring parameters are those of all the QoS monitoring subscriptions (an entry of events for each type, TS 29.514 V19.8.0
+         * clause 4.2.2.23.1, with the parameters of all of them in one reqQosMonParams), so a later subscription adds to them and does not replace them.
+         */
+        OpenAPI_lnode_t *n1 = NULL, *n2 = NULL;
+
+        if (!held->req_qos_mon_params) held->req_qos_mon_params = OpenAPI_list_create();
+        OpenAPI_list_for_each(copy->req_qos_mon_params, n1) {
+            bool known = false;
+
+            OpenAPI_list_for_each(held->req_qos_mon_params, n2)
+                if (n2->data == n1->data) known = true;
+            if (!known) OpenAPI_list_add(held->req_qos_mon_params, n1->data);
+        }
+        OpenAPI_list_free(copy->req_qos_mon_params);
+        copy->req_qos_mon_params = NULL;
+        given = 1;
+    }
     TAKE(qos_mon, OpenAPI_qos_monitoring_information_free)
     TAKE(qos_mon_dat_rate, OpenAPI_qos_monitoring_information_free)
     TAKE(pdv_req_mon_params, list_free_values)
@@ -174,7 +193,7 @@ int merge_event_subsc_to_app_session_context(pcf_app_session_t *app_session, Ope
         OpenAPI_list_for_each(held->events, node1) {
             OpenAPI_af_event_subscription_t *Event = node1->data;
 
-            if (Event && Event->event == Event_from_subsc->event) {
+            if (Event && pcf_event_subscription_same_entry(Event, Event_from_subsc)) {
                 Event_held = Event;
                 break;
             }

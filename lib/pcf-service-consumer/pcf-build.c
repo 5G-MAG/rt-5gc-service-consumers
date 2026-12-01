@@ -12,6 +12,7 @@
 #include "pcf-client-sess.h"
 #include "context.h"
 #include "pcf-build.h"
+#include "pcf-qosmon.h"
 #include "pcf-evsubsc.h"
 #include "utils.h"
 
@@ -85,6 +86,8 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
     char *authority;
 
     OpenAPI_events_subsc_req_data_t evSubsc;
+    OpenAPI_events_subsc_req_data_t qm;     /* the subscription that the library made of options->qos_monitoring */
+    bool qm_built = false;
 
     OpenAPI_snssai_t sNssai;
 
@@ -103,6 +106,28 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
     if (!_pcf_app_session_get_notif_url(sess)) {
         ogs_error("No notification server can be created for the application session");
         return NULL;
+    }
+
+    /*
+     * QoS monitoring of a request is made before anything else is built, so that a request that is not valid is refused with nothing to release. It
+     * replaces the QOS_MONITORING event of the mask, and it is not mixed with the QoS monitoring of a subscription that the caller made itself.
+     */
+    if (options->qos_monitoring) {
+        char what[96];
+
+        if (pcf_qos_monitoring_given(options->events_subscription)) {
+            ogs_error("The QoS monitoring of the request and that of the events subscription cannot both be given");
+            return NULL;
+        }
+        memset(&qm, 0, sizeof(qm));
+        qm.events = OpenAPI_list_create();
+        ogs_assert(qm.events);
+        if (!pcf_qos_monitoring_build(options->qos_monitoring, &qm, what, sizeof(what))) {
+            ogs_error("The QoS monitoring request is not valid: %s", what);
+            pcf_qos_monitoring_release(&qm);
+            return NULL;
+        }
+        qm_built = true;
     }
 
     memset(&message, 0, sizeof(message));
@@ -149,12 +174,15 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
         const OpenAPI_events_subsc_req_data_t *extra = options->events_subscription;
         OpenAPI_lnode_t *node = NULL, *next = NULL, *node2 = NULL;
 
+        int made = evSubsc.events->count;     /* the entries made from the mask: only these are replaced */
+        int n;
+
         OpenAPI_list_for_each(extra->events, node) {
-            OpenAPI_af_event_subscription_t *copy = NULL, *given = node->data;
+            OpenAPI_af_event_subscription_t *given = node->data;
 
             if (!given)
                 continue;
-            OpenAPI_list_for_each(evSubsc.events, node2) {
+            for (node2 = evSubsc.events->first, n = 0; node2 && n < made; node2 = node2->next, n++) {
                 OpenAPI_af_event_subscription_t *held = node2->data;
 
                 if (held && held->event == given->event) {
@@ -162,6 +190,12 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
                     node2->data = NULL;
                 }
             }
+        }
+        OpenAPI_list_for_each(extra->events, node) {
+            OpenAPI_af_event_subscription_t *copy = NULL, *given = node->data;
+
+            if (!given)
+                continue;
             copy = ogs_calloc(1, sizeof(*copy));
             ogs_assert(copy);
             *copy = *given;
@@ -190,6 +224,36 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
         evSubsc.direct_notif_ind = extra->direct_notif_ind;
         evSubsc.is_avrg_wndw = extra->is_avrg_wndw;
         evSubsc.avrg_wndw = extra->avrg_wndw;
+    }
+
+    if (qm_built) {
+        OpenAPI_lnode_t *node = NULL, *next = NULL;
+
+        /* the events of QoS monitoring of the request take the place of the one made from the mask */
+        OpenAPI_list_for_each(evSubsc.events, node) {
+            OpenAPI_af_event_subscription_t *held = node->data;
+
+            if (held && held->event == OpenAPI_npcf_af_event_QOS_MONITORING) {
+                ogs_free(held);
+                node->data = NULL;
+            }
+        }
+        for (node = evSubsc.events->first; node; node = next) {
+            next = node->next;
+            if (!node->data)
+                OpenAPI_list_remove(evSubsc.events, node);
+        }
+        OpenAPI_list_for_each(qm.events, node) {
+            OpenAPI_af_event_subscription_t *copy = ogs_calloc(1, sizeof(*copy));
+
+            ogs_assert(copy);
+            *copy = *(OpenAPI_af_event_subscription_t *)node->data;
+            OpenAPI_list_add(evSubsc.events, copy);
+        }
+        evSubsc.req_qos_mon_params = qm.req_qos_mon_params;
+        evSubsc.qos_mon = qm.qos_mon;
+        evSubsc.qos_mon_dat_rate = qm.qos_mon_dat_rate;
+        evSubsc.congest_mon = qm.congest_mon;
     }
 
     ensure_companion_events(evSubsc.events, media_component);
@@ -258,6 +322,8 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
         ogs_free(AscReqData.supp_feat);
     if (evSubsc.events)
         events_free(evSubsc.events);
+    if (qm_built)
+        pcf_qos_monitoring_release(&qm);
 
     if(evSubsc.notif_uri)
         ogs_free(evSubsc.notif_uri);	    
