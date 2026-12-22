@@ -218,6 +218,13 @@ void _nmbsmf_mbs_session_patch_response(_priv_mbs_session_t *sess, ogs_sbi_messa
     _mbs_session_do_updated_callback(sess);
 }
 
+ogs_sbi_response_t *_nmbsmf_mbs_session_status_notify_response(ogs_sbi_message_t *message)
+{
+    /* The notification receiver acknowledges a StatusNotify POST with 204 No Content, not 200 OK.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.5.2.3.1, Table 6.2.5.2.3.1-2. */
+    return ogs_sbi_build_response(message, OGS_SBI_HTTP_STATUS_NO_CONTENT);
+}
+
 int _nmbsmf_mbs_session_subscription_report_list_handler(_priv_mbs_status_subscription_t *subsc,
                                                          OpenAPI_list_t *event_report_list)
 {

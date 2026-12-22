@@ -56,5 +56,38 @@ OpenAPI_status_subscribe_rsp_data_t *OpenAPI_status_subscribe_rsp_data_parseFrom
     return NULL;
 }
 
+/*
+ * The AF receives the StatusNotify of the MB-SMF on its callback URI and has to answer 204.
+ * Basis: TS 29.532 V19.3.0 clause 6.2.5.2.3.1 Table 6.2.5.2.3.1-2.
+ */
+#include <string.h>
+
+#include "unit-test.h"
+
+static bool test_status_notify_is_answered_with_204_no_content(unit_test_ctx *ctx)
+{
+    /* TS 29.532 V19.3.0 Table 6.2.5.2.3.1-2: "n/a |  |  | 204 No Content | Successful response" */
+    ogs_sbi_message_t message;
+    memset(&message, 0, sizeof(message));
+
+    ogs_sbi_response_t *response = _nmbsmf_mbs_session_status_notify_response(&message);
+
+    UT_PTR_NOT_NULL(response);
+    UT_INT_EQUAL(response->status, OGS_SBI_HTTP_STATUS_NO_CONTENT);
+    ogs_sbi_response_free(response);
+    return true;
+}
+
+static const unit_test_t test_status_notify_204_desc = {
+    .name = "nmbsmf-mbssession: a StatusNotify is answered with 204 No Content",
+    .fn = test_status_notify_is_answered_with_204_no_content
+};
+
+__attribute__ ((constructor))
+static void _init_status_notify_tests()
+{
+    register_unit_test(&test_status_notify_204_desc);
+}
+
 /* vim:ts=8:sts=4:sw=4:expandtab:
  */
