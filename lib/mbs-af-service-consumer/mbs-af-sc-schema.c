@@ -81,6 +81,20 @@ static bool check_number(check_ctx_t *ctx, const mbs_af_sc_node_t *node, const c
     return true;
 }
 
+/* Does an alternative of attribute names hold an attribute that is write-only (and so is not in a response)? */
+static bool group_has_write_only(const mbs_af_sc_node_t *node, const mbs_af_sc_req_group_t *g)
+{
+    const char *const *n;
+    const mbs_af_sc_prop_t *p;
+
+    for (n = g->names; *n; n++) {
+        for (p = node->props; p && p->name; p++) {
+            if (p->write_only && !strcmp(p->name, *n)) return true;
+        }
+    }
+    return false;
+}
+
 static bool check_object(check_ctx_t *ctx, const mbs_af_sc_node_t *node, const cJSON *json, int depth)
 {
     const mbs_af_sc_prop_t *p;
@@ -93,7 +107,9 @@ static bool check_object(check_ctx_t *ctx, const mbs_af_sc_node_t *node, const c
 
     if (node->props && !ctx->merge_patch) {
         for (p = node->props; p->name; p++) {
-            if (p->required && !cJSON_GetObjectItemCaseSensitive((cJSON*)json, p->name)) {
+            /* a write-only attribute is not in a response, so it cannot be mandatory there */
+            if (p->required && !(p->write_only && !ctx->strict) &&
+                !cJSON_GetObjectItemCaseSensitive((cJSON*)json, p->name)) {
                 snprintf(ctx->path + plen, sizeof(ctx->path) - plen, "%s%s", plen ? "." : "", p->name);
                 fail(ctx, "mandatory attribute is missing");
                 ctx->path[plen] = '\0';
@@ -109,6 +125,13 @@ static bool check_object(check_ctx_t *ctx, const mbs_af_sc_node_t *node, const c
             for (p = node->props; p->name; p++) {
                 if (child->string && !strcmp(p->name, child->string)) {
                     cn = p->node;
+                    /* a read-only attribute is set by the server: the AF does not send it */
+                    if (ctx->strict && p->read_only) {
+                        snprintf(ctx->path + plen, sizeof(ctx->path) - plen, "%s%s", plen ? "." : "", child->string);
+                        fail(ctx, "attribute is read-only and not part of a request");
+                        ctx->path[plen] = '\0';
+                        return false;
+                    }
                     break;
                 }
             }
@@ -136,18 +159,22 @@ static bool check_object(check_ctx_t *ctx, const mbs_af_sc_node_t *node, const c
     if (node->one_of && !ctx->merge_patch) {
         const mbs_af_sc_req_group_t *g;
         int present = 0;
+        bool skip = false;
         for (g = node->one_of; g->names; g++) {
             if (group_present(g, json)) present++;
+            else if (!ctx->strict && group_has_write_only(node, g)) skip = true;
         }
-        if (present != 1) return fail(ctx, "exactly one of the alternative attribute sets shall be present");
+        if (present != 1 && !skip) return fail(ctx, "exactly one of the alternative attribute sets shall be present");
     }
     if (node->any_of && !ctx->merge_patch) {
         const mbs_af_sc_req_group_t *g;
         int present = 0;
+        bool skip = false;
         for (g = node->any_of; g->names; g++) {
             if (group_present(g, json)) present++;
+            else if (!ctx->strict && group_has_write_only(node, g)) skip = true;
         }
-        if (!present) return fail(ctx, "at least one of the alternative attribute sets shall be present");
+        if (!present && !skip) return fail(ctx, "at least one of the alternative attribute sets shall be present");
     }
     return true;
 }

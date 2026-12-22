@@ -78,6 +78,13 @@ MBS_AF_SC_API bool mbs_af_sc_request_set_bearer(ogs_sbi_request_t *request, cons
 MBS_AF_SC_API char *mbs_af_sc_resource_uri(mbs_af_sc_op_id_t creating_op, const char *api_root, const char *resource_id);
 
 /*
+ * The URI of the Individual MBS Session Subscription that was created together with an MBS session: the URI of the
+ * Individual MBS Session resource (the Location of the creation response) with /subscriptions/{subscriptionId}
+ * appended. The returned string is freed with ogs_free.
+ */
+MBS_AF_SC_API char *mbs_af_sc_session_subscription_uri(const char *session_uri, const char *subscription_id);
+
+/*
  * Check a response to the request of an operation, and take it apart. The body of the request that the response
  * answers is given (it may be NULL), because what the response has to contain can depend on what was asked. The result
  * is freed with mbs_af_sc_result_free.

@@ -13,10 +13,12 @@
 
 #include "mbs-af-sc-rules.h"
 
-/* Supported feature numbers (TS 29.522 V19.7.0 tables 5.19.6-1, 5.20.8-1 and TS 29.537 V19.4.0 table 6.2.8-1) */
+/* Supported feature numbers (TS 29.522 V19.7.0 tables 5.19.6-1 and 5.20.6-1, TS 29.537 V19.4.0 table 6.2.8-1) */
 #define TMGI_FEATURE_NOTIFICATION_WEBSOCKET 1
 #define TMGI_FEATURE_NOTIFICATION_TEST_EVENT 2
 #define POLICY_AUTH_FEATURE_AREA_SESS_POLICY 1
+#define SESSION_FEATURE_5MBS2 1
+#define SESSION_FEATURE_ENNB1 3
 
 static const cJSON *attr(const cJSON *obj, const char *name)
 {
@@ -155,6 +157,149 @@ static void check_tmgi_allocate_response(const cJSON *request_body, mbs_af_sc_re
     }
 }
 
+/* ---- Nnef_MBSSession */
+
+static bool attr_is(const cJSON *obj, const char *name, const char *value)
+{
+    const char *v = attr_str(obj, name);
+
+    return v && !strcmp(v, value);
+}
+
+static bool check_session_create(const cJSON *body, char *err, size_t err_len)
+{
+    const cJSON *session = attr(body, "mbsSession");
+    const char *supp = attr_str(body, "suppFeat");
+
+    /* A TMGI allocation is requested for a session whose identifier does not hold a TMGI already. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 4.4.29.3.2. */
+    if (cJSON_IsTrue(attr(session, "tmgiAllocReq")) && attr(attr(session, "mbsSessionId"), "tmgi")) {
+        return fail_msg(err, err_len, "tmgiAllocReq is for a session whose mbsSessionId has no TMGI");
+    }
+    /* The activity status and the any UE indication are of a multicast session, the FSA list of a broadcast one. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 4.4.29.3.2. */
+    if (attr_is(session, "serviceType", "BROADCAST") &&
+        (attr(session, "activityStatus") || attr(session, "anyUeInd"))) {
+        return fail_msg(err, err_len, "activityStatus and anyUeInd are for a multicast MBS session");
+    }
+    if (attr_is(session, "serviceType", "MULTICAST") && attr(session, "mbsFsaIdList")) {
+        return fail_msg(err, err_len, "mbsFsaIdList is for a broadcast MBS session");
+    }
+    /* The associated session and the RedCap information belong to the 5MBS2 feature. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clauses 4.4.29.3.2 and 5.20.6. */
+    if ((attr(session, "associatedSessionId") || attr(session, "nrRedCapUeInfo")) &&
+        !mbs_af_sc_feature_supported(supp, SESSION_FEATURE_5MBS2)) {
+        return fail_msg(err, err_len, "associatedSessionId and nrRedCapUeInfo need the 5MBS2 feature in suppFeat");
+    }
+    return true;
+}
+
+static bool check_session_update(const cJSON *body, char *err, size_t err_len)
+{
+    static const char *const modifiable[] = {"/mbsServiceArea", "/extMbsServiceArea", "/mbsServInfo",
+                                             "/activityStatus", "/mbsFsaIdList", NULL};
+    const cJSON *item;
+
+    /* Only these attributes of an MBS session can be modified. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 4.4.29.3.3. */
+    cJSON_ArrayForEach(item, body) {
+        const char *path = attr_str(item, "path");
+        const char *const *m;
+        bool allowed = false;
+
+        for (m = modifiable; path && *m; m++) {
+            size_t n = strlen(*m);
+            if (!strncmp(path, *m, n) && (path[n] == '\0' || path[n] == '/')) allowed = true;
+        }
+        if (!allowed) {
+            return fail_msg(err, err_len, "only mbsServiceArea, mbsServInfo, activityStatus and mbsFsaIdList of an "
+                                          "MBS session can be modified");
+        }
+    }
+    return true;
+}
+
+static bool check_session_subsc_create(const cJSON *body, char *err, size_t err_len)
+{
+    /* The subscription made on its own names the MBS session; only one made within the creation of a session does not. */
+    /* Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.7. */
+    if (!attr(attr(body, "subscription"), "mbsSessionId")) {
+        return fail_msg(err, err_len, "the subscription has to name the MBS session in mbsSessionId");
+    }
+    return true;
+}
+
+static bool check_mbs_pp(const cJSON *body, char *err, size_t err_len)
+{
+    const char *supp = attr_str(body, "suppFeat");
+
+    /* The provisioning is of authorization data or of assistance information. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clauses 4.4.29.4.2 and 4.4.29.4.3. */
+    if (!attr(body, "mbsSessAuthData") && !attr(body, "mbsSessAssistInfo")) {
+        return fail_msg(err, err_len, "mbsSessAuthData or mbsSessAssistInfo has to be given");
+    }
+    /* The assistance information needs the 5MBS2 feature and the MTC provider the enNB1 feature, announced by the AF. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clauses 4.4.29.4.3, 5.20.5.2.6 and 5.20.6. */
+    if (attr(body, "mbsSessAssistInfo") && !mbs_af_sc_feature_supported(supp, SESSION_FEATURE_5MBS2)) {
+        return fail_msg(err, err_len, "mbsSessAssistInfo needs the 5MBS2 feature in suppFeat");
+    }
+    if (attr(body, "mtcProviderId") && !mbs_af_sc_feature_supported(supp, SESSION_FEATURE_ENNB1)) {
+        return fail_msg(err, err_len, "mtcProviderId needs the enNB1 feature in suppFeat");
+    }
+    return true;
+}
+
+static void check_session_create_response(const cJSON *request_body, mbs_af_sc_result_t *res)
+{
+    const cJSON *rq = attr(request_body, "mbsSession");
+    const cJSON *rs = attr(res->body, "mbsSession");
+    const char *req_feat = attr_str(request_body, "suppFeat");
+    const char *rsp_feat = attr_str(res->body, "suppFeat");
+    const char *missing = NULL;
+
+    /* What the NEF returns follows from what the AF asked for. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 4.4.29.3.2; TS 29.571 V19.8.0, clause 5.9.4.6. */
+    if (cJSON_IsTrue(attr(rq, "tmgiAllocReq")) && !attr(rs, "tmgi")) missing = "tmgi";
+    else if (cJSON_IsTrue(attr(rq, "tmgiAllocReq")) && !attr(rs, "expirationTime")) missing = "expirationTime";
+    else if (cJSON_IsTrue(attr(rq, "locationDependent")) && !attr(rs, "areaSessionId")) missing = "areaSessionId";
+    else if (cJSON_IsTrue(attr(rq, "ingressTunAddrReq")) && !attr(rs, "ingressTunAddr")) missing = "ingressTunAddr";
+    else if (attr(rq, "mbsSessionSubsc") && !attr(rs, "mbsSessionSubsc")) missing = "mbsSessionSubsc";
+    if (missing) {
+        snprintf(res->error, sizeof(res->error), "the response lacks %s that the request asked for", missing);
+    } else if (rsp_feat && !features_subset(rsp_feat, req_feat)) {
+        snprintf(res->error, sizeof(res->error), "suppFeat of the response announces features that the request did not");
+    }
+}
+
+static void check_mbs_pp_response(const cJSON *request_body, mbs_af_sc_result_t *res)
+{
+    const char *req_feat = attr_str(request_body, "suppFeat");
+    const char *rsp_feat = attr_str(res->body, "suppFeat");
+
+    /* The features of the response are those that both the AF and the NEF support. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 5.20.5.2.6. */
+    if (rsp_feat && !features_subset(rsp_feat, req_feat)) {
+        snprintf(res->error, sizeof(res->error), "suppFeat of the response announces features that the request did not");
+    }
+}
+
+static bool check_session_status_notification(const cJSON *body, char *err, size_t err_len)
+{
+    const cJSON *report;
+
+    /* An event report carries the information that belongs to its type. */
+    /* Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.10. */
+    cJSON_ArrayForEach(report, attr(attr(body, "eventList"), "eventReportList")) {
+        if (attr_is(report, "eventType", "INGRESS_TUNNEL_ADD_CHANGE") && !attr(report, "ingressTunAddrInfo")) {
+            return fail_msg(err, err_len, "an INGRESS_TUNNEL_ADD_CHANGE event has ingressTunAddrInfo");
+        }
+        if (attr_is(report, "eventType", "BROADCAST_DELIVERY_STATUS") && !attr(report, "broadcastDelStatus")) {
+            return fail_msg(err, err_len, "a BROADCAST_DELIVERY_STATUS event has broadcastDelStatus");
+        }
+    }
+    return true;
+}
+
 /* ------------------------------------------------------------------------------------------------------------- */
 
 bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body, char *err, size_t err_len)
@@ -164,8 +309,25 @@ bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body,
         return check_policy_auth_create(body, err, err_len);
     case MBS_AF_SC_OP_TMGI_ALLOCATE_TMGI:
         return check_tmgi_allocate(body, err, err_len);
+    case MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION:
+        return check_session_create(body, err, err_len);
+    case MBS_AF_SC_OP_SESSION_MODIFY_IND_MBS_SESSION:
+        return check_session_update(body, err, err_len);
+    case MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSIONS_SUBSC:
+        return check_session_subsc_create(body, err, err_len);
+    case MBS_AF_SC_OP_SESSION_CREATE_MBS_PARAMS_PROVISIONING:
+    case MBS_AF_SC_OP_SESSION_UPDATE_IND_MBS_PARAMS_PROVISIONING:
+        return check_mbs_pp(body, err, err_len);
     default:
         break;
+    }
+    return true;
+}
+
+bool _mbs_af_sc_rules_check_notification(const mbs_af_sc_callback_t *cb, const cJSON *body, char *err, size_t err_len)
+{
+    if (cb->id == MBS_AF_SC_CB_SESSION_MBS_SESSION_STATUS_NOTIFICATION) {
+        return check_session_status_notification(body, err, err_len);
     }
     return true;
 }
@@ -182,6 +344,12 @@ void _mbs_af_sc_rules_check_response(const mbs_af_sc_op_t *op, const cJSON *requ
         break;
     case MBS_AF_SC_OP_TMGI_ALLOCATE_TMGI:
         check_tmgi_allocate_response(request_body, result);
+        break;
+    case MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION:
+        check_session_create_response(request_body, result);
+        break;
+    case MBS_AF_SC_OP_SESSION_CREATE_MBS_PARAMS_PROVISIONING:
+        check_mbs_pp_response(request_body, result);
         break;
     default:
         break;

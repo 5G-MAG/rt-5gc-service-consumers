@@ -253,15 +253,19 @@ class Gen:
                 rows = []
                 for pn, (pf, ps) in fl["properties"].items():
                     child = self.emit_inline(pf, ps, "%s.%s" % (label, pn))
-                    rows.append("    {%s, &%s, %s}," % (c_str(pn), child, "true" if pn in fl["required"] else "false"))
-                rows.append("    {NULL, NULL, false}")
+                    def flag(key):
+                        return "true" if ps.get(key) or any(m.get(key) for m in ps.get("allOf", [])
+                                                            if isinstance(m, dict)) else "false"
+                    rows.append("    {%s, &%s, %s, %s, %s}," % (c_str(pn), child, "true" if pn in fl["required"] else "false",
+                                                                flag("readOnly"), flag("writeOnly")))
+                rows.append("    {NULL, NULL, false, false, false}")
                 pre.append("static const mbs_af_sc_prop_t %s[] = {\n%s\n};" % (pname, "\n".join(rows)))
                 fields["props"] = pname
             elif fl["required"]:
                 # required names without a property list: keep the names checked
                 pname = "p_" + cid
-                rows = ["    {%s, NULL, true}," % c_str(n) for n in fl["required"]]
-                rows.append("    {NULL, NULL, false}")
+                rows = ["    {%s, NULL, true, false, false}," % c_str(n) for n in fl["required"]]
+                rows.append("    {NULL, NULL, false, false, false}")
                 pre.append("static const mbs_af_sc_prop_t %s[] = {\n%s\n};" % (pname, "\n".join(rows)))
                 fields["props"] = pname
         for tag, field in (("oneOf_req", "one_of"), ("anyOf_req", "any_of")):

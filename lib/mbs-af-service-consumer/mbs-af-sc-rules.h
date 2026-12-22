@@ -22,6 +22,7 @@ extern "C" {
 
 /* Library Internals */
 bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body, char *err, size_t err_len);
+bool _mbs_af_sc_rules_check_notification(const mbs_af_sc_callback_t *cb, const cJSON *body, char *err, size_t err_len);
 void _mbs_af_sc_rules_check_response(const mbs_af_sc_op_t *op, const cJSON *request_body, mbs_af_sc_result_t *result);
 
 #ifdef __cplusplus

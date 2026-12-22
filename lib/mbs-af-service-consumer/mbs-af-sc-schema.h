@@ -44,6 +44,8 @@ typedef struct mbs_af_sc_prop_s {
     const char *name;
     const mbs_af_sc_node_t *node;
     bool required;
+    bool read_only;     /* readOnly in the OpenAPI file: a request does not carry it */
+    bool write_only;    /* writeOnly in the OpenAPI file: a response does not carry it */
 } mbs_af_sc_prop_t;
 
 /* A group of attribute names of which all are present (used for oneOf and anyOf constraints of an object) */
@@ -122,7 +124,8 @@ MBS_AF_SC_SCHEMA_API bool mbs_af_sc_schema_check(const mbs_af_sc_node_t *node, c
 MBS_AF_SC_SCHEMA_API bool mbs_af_sc_schema_check_merge_patch(const mbs_af_sc_node_t *node, const cJSON *json, char *err, size_t err_len);
 
 #define MBS_AF_SC_CHECK_MERGE_PATCH 0x01u   /* application/merge-patch+json body: null is accepted, nothing is mandatory */
-#define MBS_AF_SC_CHECK_STRICT      0x02u   /* an attribute that the data type does not define is refused (requests built by the AF) */
+#define MBS_AF_SC_CHECK_STRICT      0x02u   /* requests built by the AF: an attribute that the data type does not define,
+                                           or that is read-only, is refused */
 
 MBS_AF_SC_SCHEMA_API bool mbs_af_sc_schema_check_flags(const mbs_af_sc_node_t *node, const cJSON *json, unsigned flags, char *err, size_t err_len);
 

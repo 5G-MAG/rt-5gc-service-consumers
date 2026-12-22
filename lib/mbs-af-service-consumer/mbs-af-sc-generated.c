@@ -564,9 +564,9 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Mnc = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_PlmnId[] = {
-    {"mcc", &n_TS29571_CommonData_Mcc, true},
-    {"mnc", &n_TS29571_CommonData_Mnc, true},
-    {NULL, NULL, false}
+    {"mcc", &n_TS29571_CommonData_Mcc, true, false, false},
+    {"mnc", &n_TS29571_CommonData_Mnc, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_PlmnId = {
     .name = "TS29571_CommonData.yaml#PlmnId",
@@ -575,9 +575,9 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_PlmnId = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Tmgi[] = {
-    {"mbsServiceId", &n_anon_4, true},
-    {"plmnId", &n_TS29571_CommonData_PlmnId, true},
-    {NULL, NULL, false}
+    {"mbsServiceId", &n_anon_4, true, false, false},
+    {"plmnId", &n_TS29571_CommonData_PlmnId, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Tmgi = {
     .name = "TS29571_CommonData.yaml#Tmgi",
@@ -593,9 +593,9 @@ static const mbs_af_sc_node_t n_anon_3 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29532_Nmbsmf_TMGI_TmgiAllocate[] = {
-    {"tmgiNumber", &n_anon_2, false},
-    {"tmgiList", &n_anon_3, false},
-    {NULL, NULL, false}
+    {"tmgiNumber", &n_anon_2, false, false, false},
+    {"tmgiList", &n_anon_3, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29532_Nmbsmf_TMGI_TmgiAllocate = {
     .name = "TS29532_Nmbsmf_TMGI.yaml#TmgiAllocate",
@@ -621,10 +621,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Nid = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Tai[] = {
-    {"plmnId", &n_TS29571_CommonData_PlmnId, true},
-    {"tac", &n_TS29571_CommonData_Tac, true},
-    {"nid", &n_TS29571_CommonData_Nid, false},
-    {NULL, NULL, false}
+    {"plmnId", &n_TS29571_CommonData_PlmnId, true, false, false},
+    {"tac", &n_TS29571_CommonData_Tac, true, false, false},
+    {"nid", &n_TS29571_CommonData_Nid, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Tai = {
     .name = "TS29571_CommonData.yaml#Tai",
@@ -639,10 +639,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_NrCellId = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Ncgi[] = {
-    {"plmnId", &n_TS29571_CommonData_PlmnId, true},
-    {"nrCellId", &n_TS29571_CommonData_NrCellId, true},
-    {"nid", &n_TS29571_CommonData_Nid, false},
-    {NULL, NULL, false}
+    {"plmnId", &n_TS29571_CommonData_PlmnId, true, false, false},
+    {"nrCellId", &n_TS29571_CommonData_NrCellId, true, false, false},
+    {"nid", &n_TS29571_CommonData_Nid, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Ncgi = {
     .name = "TS29571_CommonData.yaml#Ncgi",
@@ -658,9 +658,9 @@ static const mbs_af_sc_node_t n_anon_6 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_NcgiTai[] = {
-    {"tai", &n_TS29571_CommonData_Tai, true},
-    {"cellList", &n_anon_6, true},
-    {NULL, NULL, false}
+    {"tai", &n_TS29571_CommonData_Tai, true, false, false},
+    {"cellList", &n_anon_6, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_NcgiTai = {
     .name = "TS29571_CommonData.yaml#NcgiTai",
@@ -695,10 +695,10 @@ static const mbs_af_sc_node_t n_anon_8 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsServiceArea[] = {
-    {"ncgiList", &n_anon_5, false},
-    {"taiList", &n_anon_7, false},
-    {"intendedServAreaList", &n_anon_8, false},
-    {NULL, NULL, false}
+    {"ncgiList", &n_anon_5, false, false, false},
+    {"taiList", &n_anon_7, false, false, false},
+    {"intendedServAreaList", &n_anon_8, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_MbsServiceArea_any_of_0[] = {"ncgiList", NULL};
 static const char *const g_n_TS29571_CommonData_MbsServiceArea_any_of_1[] = {"taiList", NULL};
@@ -749,9 +749,9 @@ static const mbs_af_sc_node_t n_anon_13 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_GeographicalCoordinates[] = {
-    {"lon", &n_anon_12, true},
-    {"lat", &n_anon_13, true},
-    {NULL, NULL, false}
+    {"lon", &n_anon_12, true, false, false},
+    {"lat", &n_anon_13, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_GeographicalCoordinates = {
     .name = "TS29572_Nlmf_Location.yaml#GeographicalCoordinates",
@@ -760,9 +760,9 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_GeographicalCoordinates = 
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_Point[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Point = {
     .name = "TS29572_Nlmf_Location.yaml#Point",
@@ -778,10 +778,10 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Uncertainty = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_PointUncertaintyCircle[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {"uncertainty", &n_TS29572_Nlmf_Location_Uncertainty, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {"uncertainty", &n_TS29572_Nlmf_Location_Uncertainty, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointUncertaintyCircle = {
     .name = "TS29572_Nlmf_Location.yaml#PointUncertaintyCircle",
@@ -799,10 +799,10 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Orientation = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_UncertaintyEllipse[] = {
-    {"semiMajor", &n_TS29572_Nlmf_Location_Uncertainty, true},
-    {"semiMinor", &n_TS29572_Nlmf_Location_Uncertainty, true},
-    {"orientationMajor", &n_TS29572_Nlmf_Location_Orientation, true},
-    {NULL, NULL, false}
+    {"semiMajor", &n_TS29572_Nlmf_Location_Uncertainty, true, false, false},
+    {"semiMinor", &n_TS29572_Nlmf_Location_Uncertainty, true, false, false},
+    {"orientationMajor", &n_TS29572_Nlmf_Location_Orientation, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_UncertaintyEllipse = {
     .name = "TS29572_Nlmf_Location.yaml#UncertaintyEllipse",
@@ -820,11 +820,11 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Confidence = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_PointUncertaintyEllipse[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {"uncertaintyEllipse", &n_TS29572_Nlmf_Location_UncertaintyEllipse, true},
-    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {"uncertaintyEllipse", &n_TS29572_Nlmf_Location_UncertaintyEllipse, true, false, false},
+    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointUncertaintyEllipse = {
     .name = "TS29572_Nlmf_Location.yaml#PointUncertaintyEllipse",
@@ -841,9 +841,9 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointList = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_Polygon[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"pointList", &n_TS29572_Nlmf_Location_PointList, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"pointList", &n_TS29572_Nlmf_Location_PointList, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Polygon = {
     .name = "TS29572_Nlmf_Location.yaml#Polygon",
@@ -861,10 +861,10 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Altitude = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_PointAltitude[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {"altitude", &n_TS29572_Nlmf_Location_Altitude, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {"altitude", &n_TS29572_Nlmf_Location_Altitude, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointAltitude = {
     .name = "TS29572_Nlmf_Location.yaml#PointAltitude",
@@ -873,14 +873,14 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointAltitude = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_PointAltitudeUncertainty[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {"altitude", &n_TS29572_Nlmf_Location_Altitude, true},
-    {"uncertaintyEllipse", &n_TS29572_Nlmf_Location_UncertaintyEllipse, true},
-    {"uncertaintyAltitude", &n_TS29572_Nlmf_Location_Uncertainty, true},
-    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true},
-    {"vConfidence", &n_TS29572_Nlmf_Location_Confidence, false},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {"altitude", &n_TS29572_Nlmf_Location_Altitude, true, false, false},
+    {"uncertaintyEllipse", &n_TS29572_Nlmf_Location_UncertaintyEllipse, true, false, false},
+    {"uncertaintyAltitude", &n_TS29572_Nlmf_Location_Uncertainty, true, false, false},
+    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true, false, false},
+    {"vConfidence", &n_TS29572_Nlmf_Location_Confidence, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_PointAltitudeUncertainty = {
     .name = "TS29572_Nlmf_Location.yaml#PointAltitudeUncertainty",
@@ -907,14 +907,14 @@ static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_Angle = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_EllipsoidArc[] = {
-    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true},
-    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true},
-    {"innerRadius", &n_TS29572_Nlmf_Location_InnerRadius, true},
-    {"uncertaintyRadius", &n_TS29572_Nlmf_Location_Uncertainty, true},
-    {"offsetAngle", &n_TS29572_Nlmf_Location_Angle, true},
-    {"includedAngle", &n_TS29572_Nlmf_Location_Angle, true},
-    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true},
-    {NULL, NULL, false}
+    {"shape", &n_TS29572_Nlmf_Location_SupportedGADShapes, true, false, false},
+    {"point", &n_TS29572_Nlmf_Location_GeographicalCoordinates, true, false, false},
+    {"innerRadius", &n_TS29572_Nlmf_Location_InnerRadius, true, false, false},
+    {"uncertaintyRadius", &n_TS29572_Nlmf_Location_Uncertainty, true, false, false},
+    {"offsetAngle", &n_TS29572_Nlmf_Location_Angle, true, false, false},
+    {"includedAngle", &n_TS29572_Nlmf_Location_Angle, true, false, false},
+    {"confidence", &n_TS29572_Nlmf_Location_Confidence, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_EllipsoidArc = {
     .name = "TS29572_Nlmf_Location.yaml#EllipsoidArc",
@@ -1108,41 +1108,41 @@ static const mbs_af_sc_node_t n_anon_48 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29572_Nlmf_Location_CivicAddress[] = {
-    {"country", &n_anon_15, false},
-    {"A1", &n_anon_16, false},
-    {"A2", &n_anon_17, false},
-    {"A3", &n_anon_18, false},
-    {"A4", &n_anon_19, false},
-    {"A5", &n_anon_20, false},
-    {"A6", &n_anon_21, false},
-    {"PRD", &n_anon_22, false},
-    {"POD", &n_anon_23, false},
-    {"STS", &n_anon_24, false},
-    {"HNO", &n_anon_25, false},
-    {"HNS", &n_anon_26, false},
-    {"LMK", &n_anon_27, false},
-    {"LOC", &n_anon_28, false},
-    {"NAM", &n_anon_29, false},
-    {"PC", &n_anon_30, false},
-    {"BLD", &n_anon_31, false},
-    {"UNIT", &n_anon_32, false},
-    {"FLR", &n_anon_33, false},
-    {"ROOM", &n_anon_34, false},
-    {"PLC", &n_anon_35, false},
-    {"PCN", &n_anon_36, false},
-    {"POBOX", &n_anon_37, false},
-    {"ADDCODE", &n_anon_38, false},
-    {"SEAT", &n_anon_39, false},
-    {"RD", &n_anon_40, false},
-    {"RDSEC", &n_anon_41, false},
-    {"RDBR", &n_anon_42, false},
-    {"RDSUBBR", &n_anon_43, false},
-    {"PRM", &n_anon_44, false},
-    {"POM", &n_anon_45, false},
-    {"usageRules", &n_anon_46, false},
-    {"method", &n_anon_47, false},
-    {"providedBy", &n_anon_48, false},
-    {NULL, NULL, false}
+    {"country", &n_anon_15, false, false, false},
+    {"A1", &n_anon_16, false, false, false},
+    {"A2", &n_anon_17, false, false, false},
+    {"A3", &n_anon_18, false, false, false},
+    {"A4", &n_anon_19, false, false, false},
+    {"A5", &n_anon_20, false, false, false},
+    {"A6", &n_anon_21, false, false, false},
+    {"PRD", &n_anon_22, false, false, false},
+    {"POD", &n_anon_23, false, false, false},
+    {"STS", &n_anon_24, false, false, false},
+    {"HNO", &n_anon_25, false, false, false},
+    {"HNS", &n_anon_26, false, false, false},
+    {"LMK", &n_anon_27, false, false, false},
+    {"LOC", &n_anon_28, false, false, false},
+    {"NAM", &n_anon_29, false, false, false},
+    {"PC", &n_anon_30, false, false, false},
+    {"BLD", &n_anon_31, false, false, false},
+    {"UNIT", &n_anon_32, false, false, false},
+    {"FLR", &n_anon_33, false, false, false},
+    {"ROOM", &n_anon_34, false, false, false},
+    {"PLC", &n_anon_35, false, false, false},
+    {"PCN", &n_anon_36, false, false, false},
+    {"POBOX", &n_anon_37, false, false, false},
+    {"ADDCODE", &n_anon_38, false, false, false},
+    {"SEAT", &n_anon_39, false, false, false},
+    {"RD", &n_anon_40, false, false, false},
+    {"RDSEC", &n_anon_41, false, false, false},
+    {"RDBR", &n_anon_42, false, false, false},
+    {"RDSUBBR", &n_anon_43, false, false, false},
+    {"PRM", &n_anon_44, false, false, false},
+    {"POM", &n_anon_45, false, false, false},
+    {"usageRules", &n_anon_46, false, false, false},
+    {"method", &n_anon_47, false, false, false},
+    {"providedBy", &n_anon_48, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29572_Nlmf_Location_CivicAddress = {
     .name = "TS29572_Nlmf_Location.yaml#CivicAddress",
@@ -1158,9 +1158,9 @@ static const mbs_af_sc_node_t n_anon_14 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_ExternalMbsServiceArea[] = {
-    {"geographicAreaList", &n_anon_9, false},
-    {"civicAddressList", &n_anon_14, false},
-    {NULL, NULL, false}
+    {"geographicAreaList", &n_anon_9, false, false, false},
+    {"civicAddressList", &n_anon_14, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_ExternalMbsServiceArea_one_of_0[] = {"geographicAreaList", NULL};
 static const char *const g_n_TS29571_CommonData_ExternalMbsServiceArea_one_of_1[] = {"civicAddressList", NULL};
@@ -1188,9 +1188,9 @@ static const mbs_af_sc_node_t n_anon_50 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29122_CommonData_WebsockNotifConfig[] = {
-    {"websocketUri", &n_TS29122_CommonData_Link, false},
-    {"requestWebsocketUri", &n_anon_50, false},
-    {NULL, NULL, false}
+    {"websocketUri", &n_TS29122_CommonData_Link, false, false, false},
+    {"requestWebsocketUri", &n_anon_50, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29122_CommonData_WebsockNotifConfig = {
     .name = "TS29122_CommonData.yaml#WebsockNotifConfig",
@@ -1205,15 +1205,15 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_SupportedFeatures = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_TmgiAllocRequest[] = {
-    {"afId", &n_anon_1, true},
-    {"tmgiParams", &n_TS29532_Nmbsmf_TMGI_TmgiAllocate, true},
-    {"notificationUri", &n_TS29122_CommonData_Uri, false},
-    {"mbsServiceArea", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"extMbsServiceArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {"requestTestNotification", &n_anon_49, false},
-    {"websockNotifConfig", &n_TS29122_CommonData_WebsockNotifConfig, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"afId", &n_anon_1, true, false, false},
+    {"tmgiParams", &n_TS29532_Nmbsmf_TMGI_TmgiAllocate, true, false, false},
+    {"notificationUri", &n_TS29122_CommonData_Uri, false, false, false},
+    {"mbsServiceArea", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"extMbsServiceArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {"requestTestNotification", &n_anon_49, false, false, false},
+    {"websockNotifConfig", &n_TS29122_CommonData_WebsockNotifConfig, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSTMGI_TmgiAllocRequest = {
     .name = "TS29522_MBSTMGI.yaml#TmgiAllocRequest",
@@ -1234,10 +1234,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_DateTime = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29532_Nmbsmf_TMGI_TmgiAllocated[] = {
-    {"tmgiList", &n_anon_51, true},
-    {"expirationTime", &n_TS29571_CommonData_DateTime, true},
-    {"nid", &n_TS29571_CommonData_Nid, false},
-    {NULL, NULL, false}
+    {"tmgiList", &n_anon_51, true, false, false},
+    {"expirationTime", &n_TS29571_CommonData_DateTime, true, false, false},
+    {"nid", &n_TS29571_CommonData_Nid, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29532_Nmbsmf_TMGI_TmgiAllocated = {
     .name = "TS29532_Nmbsmf_TMGI.yaml#TmgiAllocated",
@@ -1246,9 +1246,9 @@ static const mbs_af_sc_node_t n_TS29532_Nmbsmf_TMGI_TmgiAllocated = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_TmgiAllocResponse[] = {
-    {"tmgiInfo", &n_TS29532_Nmbsmf_TMGI_TmgiAllocated, true},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"tmgiInfo", &n_TS29532_Nmbsmf_TMGI_TmgiAllocated, true, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSTMGI_TmgiAllocResponse = {
     .name = "TS29522_MBSTMGI.yaml#TmgiAllocResponse",
@@ -1287,9 +1287,9 @@ static const mbs_af_sc_node_t n_anon_58 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29122_CommonData_InvalidParam[] = {
-    {"param", &n_anon_57, true},
-    {"reason", &n_anon_58, false},
-    {NULL, NULL, false}
+    {"param", &n_anon_57, true, false, false},
+    {"reason", &n_anon_58, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29122_CommonData_InvalidParam = {
     .name = "TS29122_CommonData.yaml#InvalidParam",
@@ -1305,15 +1305,15 @@ static const mbs_af_sc_node_t n_anon_56 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29122_CommonData_ProblemDetails[] = {
-    {"type", &n_TS29122_CommonData_Uri, false},
-    {"title", &n_anon_52, false},
-    {"status", &n_anon_53, false},
-    {"detail", &n_anon_54, false},
-    {"instance", &n_TS29122_CommonData_Uri, false},
-    {"cause", &n_anon_55, false},
-    {"invalidParams", &n_anon_56, false},
-    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"type", &n_TS29122_CommonData_Uri, false, false, false},
+    {"title", &n_anon_52, false, false, false},
+    {"status", &n_anon_53, false, false, false},
+    {"detail", &n_anon_54, false, false, false},
+    {"instance", &n_TS29122_CommonData_Uri, false, false, false},
+    {"cause", &n_anon_55, false, false, false},
+    {"invalidParams", &n_anon_56, false, false, false},
+    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29122_CommonData_ProblemDetails = {
     .name = "TS29122_CommonData.yaml#ProblemDetails",
@@ -1363,19 +1363,19 @@ static const mbs_af_sc_node_t n_anon_65 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_ProblemDetailsTmgiAlloc[] = {
-    {"type", &n_TS29122_CommonData_Uri, false},
-    {"title", &n_anon_59, false},
-    {"status", &n_anon_60, false},
-    {"detail", &n_anon_61, false},
-    {"instance", &n_TS29122_CommonData_Uri, false},
-    {"cause", &n_anon_62, false},
-    {"invalidParams", &n_anon_63, false},
-    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false},
-    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {"reducedMbsServAreas", &n_anon_64, false},
-    {"reducedExtMbsServAreas", &n_anon_65, false},
-    {NULL, NULL, false}
+    {"type", &n_TS29122_CommonData_Uri, false, false, false},
+    {"title", &n_anon_59, false, false, false},
+    {"status", &n_anon_60, false, false, false},
+    {"detail", &n_anon_61, false, false, false},
+    {"instance", &n_TS29122_CommonData_Uri, false, false, false},
+    {"cause", &n_anon_62, false, false, false},
+    {"invalidParams", &n_anon_63, false, false, false},
+    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {"reducedMbsServAreas", &n_anon_64, false, false, false},
+    {"reducedExtMbsServAreas", &n_anon_65, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29522_MBSTMGI_ProblemDetailsTmgiAlloc_one_of_0[] = {"reducedMbsServArea", NULL};
 static const char *const g_n_TS29522_MBSTMGI_ProblemDetailsTmgiAlloc_one_of_1[] = {"reducedExtMbsServArea", NULL};
@@ -1395,8 +1395,8 @@ static const mbs_af_sc_node_t n_anon_66 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_ExpiryNotif[] = {
-    {"tmgis", &n_anon_66, true},
-    {NULL, NULL, false}
+    {"tmgis", &n_anon_66, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSTMGI_ExpiryNotif = {
     .name = "TS29522_MBSTMGI.yaml#ExpiryNotif",
@@ -1417,9 +1417,9 @@ static const mbs_af_sc_node_t n_anon_68 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_TmgiDeallocRequest[] = {
-    {"afId", &n_anon_67, true},
-    {"tmgis", &n_anon_68, true},
-    {NULL, NULL, false}
+    {"afId", &n_anon_67, true, false, false},
+    {"tmgis", &n_anon_68, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSTMGI_TmgiDeallocRequest = {
     .name = "TS29522_MBSTMGI.yaml#TmgiDeallocRequest",
@@ -1451,10 +1451,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Ipv6Prefix = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_IpAddr[] = {
-    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false},
-    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false},
-    {"ipv6Prefix", &n_TS29571_CommonData_Ipv6Prefix, false},
-    {NULL, NULL, false}
+    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"ipv6Prefix", &n_TS29571_CommonData_Ipv6Prefix, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_IpAddr_one_of_0[] = {"ipv4Addr", NULL};
 static const char *const g_n_TS29571_CommonData_IpAddr_one_of_1[] = {"ipv6Addr", NULL};
@@ -1468,9 +1468,9 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_IpAddr = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Ssm[] = {
-    {"sourceIpAddr", &n_TS29571_CommonData_IpAddr, true},
-    {"destIpAddr", &n_TS29571_CommonData_IpAddr, true},
-    {NULL, NULL, false}
+    {"sourceIpAddr", &n_TS29571_CommonData_IpAddr, true, false, false},
+    {"destIpAddr", &n_TS29571_CommonData_IpAddr, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Ssm = {
     .name = "TS29571_CommonData.yaml#Ssm",
@@ -1479,10 +1479,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Ssm = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSessionId[] = {
-    {"tmgi", &n_TS29571_CommonData_Tmgi, false},
-    {"ssm", &n_TS29571_CommonData_Ssm, false},
-    {"nid", &n_TS29571_CommonData_Nid, false},
-    {NULL, NULL, false}
+    {"tmgi", &n_TS29571_CommonData_Tmgi, false, false, false},
+    {"ssm", &n_TS29571_CommonData_Ssm, false, false, false},
+    {"nid", &n_TS29571_CommonData_Nid, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_MbsSessionId_any_of_0[] = {"tmgi", NULL};
 static const char *const g_n_TS29571_CommonData_MbsSessionId_any_of_1[] = {"ssm", NULL};
@@ -1506,9 +1506,9 @@ static const mbs_af_sc_node_t n_anon_72 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_71[] = {
-    {"mbsServiceId", &n_anon_72, true},
-    {"plmnId", &n_TS29571_CommonData_PlmnId, true},
-    {NULL, NULL, false}
+    {"mbsServiceId", &n_anon_72, true, false, false},
+    {"plmnId", &n_TS29571_CommonData_PlmnId, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_71 = {
     .name = "TS29571_CommonData.yaml#MbsSession.tmgi",
@@ -1568,10 +1568,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Uinteger = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_TunnelAddress[] = {
-    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false},
-    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false},
-    {"portNumber", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"portNumber", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_TunnelAddress_any_of_0[] = {"ipv4Addr", NULL};
 static const char *const g_n_TS29571_CommonData_TunnelAddress_any_of_1[] = {"ipv6Addr", NULL};
@@ -1591,9 +1591,9 @@ static const mbs_af_sc_node_t n_anon_80 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_81[] = {
-    {"sourceIpAddr", &n_TS29571_CommonData_IpAddr, true},
-    {"destIpAddr", &n_TS29571_CommonData_IpAddr, true},
-    {NULL, NULL, false}
+    {"sourceIpAddr", &n_TS29571_CommonData_IpAddr, true, false, false},
+    {"destIpAddr", &n_TS29571_CommonData_IpAddr, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_81 = {
     .name = "TS29571_CommonData.yaml#MbsSession.ssm",
@@ -1623,10 +1623,10 @@ static const mbs_af_sc_node_t n_anon_85 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_82[] = {
-    {"ncgiList", &n_anon_83, false},
-    {"taiList", &n_anon_84, false},
-    {"intendedServAreaList", &n_anon_85, false},
-    {NULL, NULL, false}
+    {"ncgiList", &n_anon_83, false, false, false},
+    {"taiList", &n_anon_84, false, false, false},
+    {"intendedServAreaList", &n_anon_85, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_82_any_of_0[] = {"ncgiList", NULL};
 static const char *const g_n_anon_82_any_of_1[] = {"taiList", NULL};
@@ -1653,9 +1653,9 @@ static const mbs_af_sc_node_t n_anon_88 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_86[] = {
-    {"geographicAreaList", &n_anon_87, false},
-    {"civicAddressList", &n_anon_88, false},
-    {NULL, NULL, false}
+    {"geographicAreaList", &n_anon_87, false, false, false},
+    {"civicAddressList", &n_anon_88, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_86_one_of_0[] = {"geographicAreaList", NULL};
 static const char *const g_n_anon_86_one_of_1[] = {"civicAddressList", NULL};
@@ -1689,10 +1689,10 @@ static const mbs_af_sc_node_t n_anon_92 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_89[] = {
-    {"ncgiList", &n_anon_90, false},
-    {"taiList", &n_anon_91, false},
-    {"intendedServAreaList", &n_anon_92, false},
-    {NULL, NULL, false}
+    {"ncgiList", &n_anon_90, false, false, false},
+    {"taiList", &n_anon_91, false, false, false},
+    {"intendedServAreaList", &n_anon_92, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_89_any_of_0[] = {"ncgiList", NULL};
 static const char *const g_n_anon_89_any_of_1[] = {"taiList", NULL};
@@ -1719,9 +1719,9 @@ static const mbs_af_sc_node_t n_anon_95 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_93[] = {
-    {"geographicAreaList", &n_anon_94, false},
-    {"civicAddressList", &n_anon_95, false},
-    {NULL, NULL, false}
+    {"geographicAreaList", &n_anon_94, false, false, false},
+    {"civicAddressList", &n_anon_95, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_93_one_of_0[] = {"geographicAreaList", NULL};
 static const char *const g_n_anon_93_one_of_1[] = {"civicAddressList", NULL};
@@ -1754,9 +1754,9 @@ static const mbs_af_sc_node_t n_anon_99 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_97[] = {
-    {"sst", &n_anon_98, true},
-    {"sd", &n_anon_99, false},
-    {NULL, NULL, false}
+    {"sst", &n_anon_98, true, false, false},
+    {"sd", &n_anon_99, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_97 = {
     .name = "TS29571_CommonData.yaml#MbsSession.snssai",
@@ -1846,11 +1846,11 @@ static const mbs_af_sc_node_t n_anon_108 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsMediaInfo[] = {
-    {"mbsMedType", &n_TS29514_Npcf_PolicyAuthorization_MediaType, false},
-    {"maxReqMbsBwDl", &n_TS29571_CommonData_BitRate, false},
-    {"minReqMbsBwDl", &n_TS29571_CommonData_BitRate, false},
-    {"codecs", &n_anon_108, false},
-    {NULL, NULL, false}
+    {"mbsMedType", &n_TS29514_Npcf_PolicyAuthorization_MediaType, false, false, false},
+    {"maxReqMbsBwDl", &n_TS29571_CommonData_BitRate, false, false, false},
+    {"minReqMbsBwDl", &n_TS29571_CommonData_BitRate, false, false, false},
+    {"codecs", &n_anon_108, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsMediaInfo = {
     .name = "TS29571_CommonData.yaml#MbsMediaInfo",
@@ -1932,10 +1932,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_PreemptionVulnerability = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Arp[] = {
-    {"priorityLevel", &n_TS29571_CommonData_ArpPriorityLevel, true},
-    {"preemptCap", &n_TS29571_CommonData_PreemptionCapability, true},
-    {"preemptVuln", &n_TS29571_CommonData_PreemptionVulnerability, true},
-    {NULL, NULL, false}
+    {"priorityLevel", &n_TS29571_CommonData_ArpPriorityLevel, true, false, false},
+    {"preemptCap", &n_TS29571_CommonData_PreemptionCapability, true, false, false},
+    {"preemptVuln", &n_TS29571_CommonData_PreemptionVulnerability, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Arp = {
     .name = "TS29571_CommonData.yaml#Arp",
@@ -1944,12 +1944,12 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Arp = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsQoSReq[] = {
-    {"5qi", &n_TS29571_CommonData_5Qi, true},
-    {"guarBitRate", &n_TS29571_CommonData_BitRate, false},
-    {"maxBitRate", &n_TS29571_CommonData_BitRate, false},
-    {"averWindow", &n_TS29571_CommonData_AverWindow, false},
-    {"reqMbsArp", &n_TS29571_CommonData_Arp, false},
-    {NULL, NULL, false}
+    {"5qi", &n_TS29571_CommonData_5Qi, true, false, false},
+    {"guarBitRate", &n_TS29571_CommonData_BitRate, false, false, false},
+    {"maxBitRate", &n_TS29571_CommonData_BitRate, false, false, false},
+    {"averWindow", &n_TS29571_CommonData_AverWindow, false, false, false},
+    {"reqMbsArp", &n_TS29571_CommonData_Arp, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsQoSReq = {
     .name = "TS29571_CommonData.yaml#MbsQoSReq",
@@ -1958,13 +1958,13 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_MbsQoSReq = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsMediaComp[] = {
-    {"mbsMedCompNum", &n_anon_102, true},
-    {"mbsFlowDescs", &n_anon_103, false},
-    {"mbsSdfResPrio", &n_TS29514_Npcf_PolicyAuthorization_ReservPriority, false},
-    {"mbsMediaInfo", &n_TS29571_CommonData_MbsMediaInfo, false},
-    {"qosRef", &n_anon_109, false},
-    {"mbsQoSReq", &n_TS29571_CommonData_MbsQoSReq, false},
-    {NULL, NULL, false}
+    {"mbsMedCompNum", &n_anon_102, true, false, false},
+    {"mbsFlowDescs", &n_anon_103, false, false, false},
+    {"mbsSdfResPrio", &n_TS29514_Npcf_PolicyAuthorization_ReservPriority, false, false, false},
+    {"mbsMediaInfo", &n_TS29571_CommonData_MbsMediaInfo, false, false, false},
+    {"qosRef", &n_anon_109, false, false, false},
+    {"mbsQoSReq", &n_TS29571_CommonData_MbsQoSReq, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsMediaComp = {
     .name = "TS29571_CommonData.yaml#MbsMediaComp",
@@ -1998,11 +1998,11 @@ static const mbs_af_sc_node_t n_TS29514_Npcf_PolicyAuthorization_AfAppId = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsServiceInfo[] = {
-    {"mbsMediaComps", &n_anon_101, true},
-    {"mbsSdfResPrio", &n_TS29514_Npcf_PolicyAuthorization_ReservPriority, false},
-    {"afAppId", &n_TS29514_Npcf_PolicyAuthorization_AfAppId, false},
-    {"mbsSessionAmbr", &n_TS29571_CommonData_BitRate, false},
-    {NULL, NULL, false}
+    {"mbsMediaComps", &n_anon_101, true, false, false},
+    {"mbsSdfResPrio", &n_TS29514_Npcf_PolicyAuthorization_ReservPriority, false, false, false},
+    {"afAppId", &n_TS29514_Npcf_PolicyAuthorization_AfAppId, false, false, false},
+    {"mbsSessionAmbr", &n_TS29571_CommonData_BitRate, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsServiceInfo = {
     .name = "TS29571_CommonData.yaml#MbsServiceInfo",
@@ -2040,8 +2040,8 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionEventType = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSessionEvent[] = {
-    {"eventType", &n_TS29571_CommonData_MbsSessionEventType, true},
-    {NULL, NULL, false}
+    {"eventType", &n_TS29571_CommonData_MbsSessionEventType, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionEvent = {
     .name = "TS29571_CommonData.yaml#MbsSessionEvent",
@@ -2077,15 +2077,15 @@ static const mbs_af_sc_node_t n_anon_118 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSessionSubscription[] = {
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false},
-    {"areaSessionId", &n_TS29571_CommonData_AreaSessionId, false},
-    {"eventList", &n_anon_114, true},
-    {"notifyUri", &n_TS29571_CommonData_Uri, true},
-    {"notifyCorrelationId", &n_anon_117, false},
-    {"expiryTime", &n_TS29571_CommonData_DateTime, false},
-    {"nfcInstanceId", &n_TS29571_CommonData_NfInstanceId, false},
-    {"mbsSessionSubscUri", &n_anon_118, false},
-    {NULL, NULL, false}
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false, false, false},
+    {"areaSessionId", &n_TS29571_CommonData_AreaSessionId, false, false, false},
+    {"eventList", &n_anon_114, true, false, false},
+    {"notifyUri", &n_TS29571_CommonData_Uri, true, false, false},
+    {"notifyCorrelationId", &n_anon_117, false, false, false},
+    {"expiryTime", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"nfcInstanceId", &n_TS29571_CommonData_NfInstanceId, false, false, false},
+    {"mbsSessionSubscUri", &n_anon_118, false, true, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionSubscription = {
     .name = "TS29571_CommonData.yaml#MbsSessionSubscription",
@@ -2165,33 +2165,33 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_NrRedCapUeInfo = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSession[] = {
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false},
-    {"tmgiAllocReq", &n_anon_70, false},
-    {"tmgi", &n_anon_71, false},
-    {"expirationTime", &n_anon_73, false},
-    {"serviceType", &n_anon_74, true},
-    {"locationDependent", &n_anon_77, false},
-    {"areaSessionId", &n_anon_78, false},
-    {"ingressTunAddrReq", &n_anon_79, false},
-    {"ingressTunAddr", &n_anon_80, false},
-    {"ssm", &n_anon_81, false},
-    {"mbsServiceArea", &n_anon_82, false},
-    {"extMbsServiceArea", &n_anon_86, false},
-    {"redMbsServArea", &n_anon_89, false},
-    {"extRedMbsServArea", &n_anon_93, false},
-    {"dnn", &n_anon_96, false},
-    {"snssai", &n_anon_97, false},
-    {"activationTime", &n_anon_100, false},
-    {"startTime", &n_TS29571_CommonData_DateTime, false},
-    {"terminationTime", &n_TS29571_CommonData_DateTime, false},
-    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false},
-    {"mbsSessionSubsc", &n_TS29571_CommonData_MbsSessionSubscription, false},
-    {"activityStatus", &n_TS29571_CommonData_MbsSessionActivityStatus, false},
-    {"anyUeInd", &n_anon_121, false},
-    {"mbsFsaIdList", &n_anon_122, false},
-    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false},
-    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {NULL, NULL, false}
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false, false, false},
+    {"tmgiAllocReq", &n_anon_70, false, false, true},
+    {"tmgi", &n_anon_71, false, true, false},
+    {"expirationTime", &n_anon_73, false, true, false},
+    {"serviceType", &n_anon_74, true, false, true},
+    {"locationDependent", &n_anon_77, false, false, false},
+    {"areaSessionId", &n_anon_78, false, true, false},
+    {"ingressTunAddrReq", &n_anon_79, false, false, true},
+    {"ingressTunAddr", &n_anon_80, false, true, false},
+    {"ssm", &n_anon_81, false, false, true},
+    {"mbsServiceArea", &n_anon_82, false, false, true},
+    {"extMbsServiceArea", &n_anon_86, false, false, true},
+    {"redMbsServArea", &n_anon_89, false, true, false},
+    {"extRedMbsServArea", &n_anon_93, false, true, false},
+    {"dnn", &n_anon_96, false, false, true},
+    {"snssai", &n_anon_97, false, false, true},
+    {"activationTime", &n_anon_100, false, false, false},
+    {"startTime", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"terminationTime", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false, false, false},
+    {"mbsSessionSubsc", &n_TS29571_CommonData_MbsSessionSubscription, false, false, false},
+    {"activityStatus", &n_TS29571_CommonData_MbsSessionActivityStatus, false, false, false},
+    {"anyUeInd", &n_anon_121, false, false, true},
+    {"mbsFsaIdList", &n_anon_122, false, false, false},
+    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false, false, false},
+    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29571_CommonData_MbsSession_any_of_0[] = {"mbsSessionId", NULL};
 static const char *const g_n_TS29571_CommonData_MbsSession_any_of_1[] = {"tmgiAllocReq", NULL};
@@ -2204,10 +2204,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSession = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessionCreateReq[] = {
-    {"afId", &n_anon_69, true},
-    {"mbsSession", &n_TS29571_CommonData_MbsSession, true},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"afId", &n_anon_69, true, false, false},
+    {"mbsSession", &n_TS29571_CommonData_MbsSession, true, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessionCreateReq = {
     .name = "TS29522_MBSSession.yaml#MbsSessionCreateReq",
@@ -2223,8 +2223,8 @@ static const mbs_af_sc_node_t n_anon_127 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_IngressTunAddrInfo[] = {
-    {"ingressTunAddr", &n_anon_127, true},
-    {NULL, NULL, false}
+    {"ingressTunAddr", &n_anon_127, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_IngressTunAddrInfo = {
     .name = "TS29571_CommonData.yaml#IngressTunAddrInfo",
@@ -2253,11 +2253,11 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_BroadcastDeliveryStatus = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSessionEventReport[] = {
-    {"eventType", &n_TS29571_CommonData_MbsSessionEventType, true},
-    {"timeStamp", &n_TS29571_CommonData_DateTime, false},
-    {"ingressTunAddrInfo", &n_TS29571_CommonData_IngressTunAddrInfo, false},
-    {"broadcastDelStatus", &n_TS29571_CommonData_BroadcastDeliveryStatus, false},
-    {NULL, NULL, false}
+    {"eventType", &n_TS29571_CommonData_MbsSessionEventType, true, false, false},
+    {"timeStamp", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"ingressTunAddrInfo", &n_TS29571_CommonData_IngressTunAddrInfo, false, false, false},
+    {"broadcastDelStatus", &n_TS29571_CommonData_BroadcastDeliveryStatus, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionEventReport = {
     .name = "TS29571_CommonData.yaml#MbsSessionEventReport",
@@ -2278,9 +2278,9 @@ static const mbs_af_sc_node_t n_anon_130 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_MbsSessionEventReportList[] = {
-    {"eventReportList", &n_anon_126, true},
-    {"notifyCorrelationId", &n_anon_130, false},
-    {NULL, NULL, false}
+    {"eventReportList", &n_anon_126, true, false, false},
+    {"notifyCorrelationId", &n_anon_130, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionEventReportList = {
     .name = "TS29571_CommonData.yaml#MbsSessionEventReportList",
@@ -2289,10 +2289,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_MbsSessionEventReportList = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessionCreateRsp[] = {
-    {"mbsSession", &n_TS29571_CommonData_MbsSession, true},
-    {"eventList", &n_TS29571_CommonData_MbsSessionEventReportList, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"mbsSession", &n_TS29571_CommonData_MbsSession, true, false, false},
+    {"eventList", &n_TS29571_CommonData_MbsSessionEventReportList, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessionCreateRsp = {
     .name = "TS29522_MBSSession.yaml#MbsSessionCreateRsp",
@@ -2336,11 +2336,11 @@ static const mbs_af_sc_node_t n_anon_136 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_PatchItem[] = {
-    {"op", &n_TS29571_CommonData_PatchOperation, true},
-    {"path", &n_anon_134, true},
-    {"from", &n_anon_135, false},
-    {"value", &n_anon_136, false},
-    {NULL, NULL, false}
+    {"op", &n_TS29571_CommonData_PatchOperation, true, false, false},
+    {"path", &n_anon_134, true, false, false},
+    {"from", &n_anon_135, false, false, false},
+    {"value", &n_anon_136, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_PatchItem = {
     .name = "TS29571_CommonData.yaml#PatchItem",
@@ -2356,9 +2356,9 @@ static const mbs_af_sc_node_t n_anon_131 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessionUpdateResp[] = {
-    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {NULL, NULL, false}
+    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessionUpdateResp = {
     .name = "TS29522_MBSSession.yaml#MbsSessionUpdateResp",
@@ -2377,10 +2377,10 @@ static const mbs_af_sc_node_t n_anon_139 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessionSubsc[] = {
-    {"afId", &n_anon_138, true},
-    {"subscription", &n_TS29571_CommonData_MbsSessionSubscription, true},
-    {"subscriptionId", &n_anon_139, false},
-    {NULL, NULL, false}
+    {"afId", &n_anon_138, true, false, false},
+    {"subscription", &n_TS29571_CommonData_MbsSessionSubscription, true, false, false},
+    {"subscriptionId", &n_anon_139, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessionSubsc = {
     .name = "TS29522_MBSSession.yaml#MbsSessionSubsc",
@@ -2395,8 +2395,8 @@ static const mbs_af_sc_node_t n_anon_137 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessionStatusNotif[] = {
-    {"eventList", &n_TS29571_CommonData_MbsSessionEventReportList, true},
-    {NULL, NULL, false}
+    {"eventList", &n_TS29571_CommonData_MbsSessionEventReportList, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessionStatusNotif = {
     .name = "TS29522_MBSSession.yaml#MbsSessionStatusNotif",
@@ -2440,8 +2440,8 @@ static const mbs_af_sc_node_t n_anon_143 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29503_Nudm_PP_5MbsAuthorizationInfo[] = {
-    {"5mbsSessionIds", &n_anon_143, false},
-    {NULL, NULL, false}
+    {"5mbsSessionIds", &n_anon_143, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29503_Nudm_PP_5MbsAuthorizationInfo = {
     .name = "TS29503_Nudm_PP.yaml#5MbsAuthorizationInfo",
@@ -2451,10 +2451,10 @@ static const mbs_af_sc_node_t n_TS29503_Nudm_PP_5MbsAuthorizationInfo = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessAuthData[] = {
-    {"extGroupId", &n_TS29122_CommonData_ExternalGroupId, true},
-    {"gpsisList", &n_anon_142, false},
-    {"mbsSessionIdList", &n_TS29503_Nudm_PP_5MbsAuthorizationInfo, true},
-    {NULL, NULL, false}
+    {"extGroupId", &n_TS29122_CommonData_ExternalGroupId, true, false, false},
+    {"gpsisList", &n_anon_142, false, false, false},
+    {"mbsSessionIdList", &n_TS29503_Nudm_PP_5MbsAuthorizationInfo, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessAuthData = {
     .name = "TS29522_MBSSession.yaml#MbsSessAuthData",
@@ -2470,9 +2470,9 @@ static const mbs_af_sc_node_t n_anon_145 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29503_Nudm_PP_MbsAssistanceInfo[] = {
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, true},
-    {"assistanceInfo", &n_anon_145, false},
-    {NULL, NULL, false}
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, true, false, false},
+    {"assistanceInfo", &n_anon_145, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29503_Nudm_PP_MbsAssistanceInfo = {
     .name = "TS29503_Nudm_PP.yaml#MbsAssistanceInfo",
@@ -2488,8 +2488,8 @@ static const mbs_af_sc_node_t n_anon_144 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsSessAssistInfo[] = {
-    {"mbsSessAssistData", &n_anon_144, true},
-    {NULL, NULL, false}
+    {"mbsSessAssistData", &n_anon_144, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessAssistInfo = {
     .name = "TS29522_MBSSession.yaml#MbsSessAssistInfo",
@@ -2498,12 +2498,12 @@ static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsSessAssistInfo = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsPpData[] = {
-    {"afId", &n_anon_141, true},
-    {"mtcProviderId", &n_TS29571_CommonData_MtcProviderInformation, false},
-    {"mbsSessAuthData", &n_TS29522_MBSSession_MbsSessAuthData, false},
-    {"mbsSessAssistInfo", &n_TS29522_MBSSession_MbsSessAssistInfo, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"afId", &n_anon_141, true, false, false},
+    {"mtcProviderId", &n_TS29571_CommonData_MtcProviderInformation, false, false, false},
+    {"mbsSessAuthData", &n_TS29522_MBSSession_MbsSessAuthData, false, false, false},
+    {"mbsSessAssistInfo", &n_TS29522_MBSSession_MbsSessAssistInfo, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsPpData = {
     .name = "TS29522_MBSSession.yaml#MbsPpData",
@@ -2519,9 +2519,9 @@ static const mbs_af_sc_node_t n_anon_140 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSSession_MbsPpDataPatch[] = {
-    {"mbsSessAuthData", &n_TS29522_MBSSession_MbsSessAuthData, false},
-    {"mbsSessAssistInfo", &n_TS29522_MBSSession_MbsSessAssistInfo, false},
-    {NULL, NULL, false}
+    {"mbsSessAuthData", &n_TS29522_MBSSession_MbsSessAuthData, false, false, false},
+    {"mbsSessAssistInfo", &n_TS29522_MBSSession_MbsSessAssistInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSSession_MbsPpDataPatch = {
     .name = "TS29522_MBSSession.yaml#MbsPpDataPatch",
@@ -2599,10 +2599,10 @@ static const mbs_af_sc_node_t n_anon_156 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserService_ServiceNameDescription[] = {
-    {"servName", &n_anon_154, false},
-    {"servDescrip", &n_anon_155, false},
-    {"language", &n_anon_156, true},
-    {NULL, NULL, false}
+    {"servName", &n_anon_154, false, false, false},
+    {"servDescrip", &n_anon_155, false, false, false},
+    {"language", &n_anon_156, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29580_Nmbsf_MBSUserService_ServiceNameDescription_any_of_0[] = {"servName", NULL};
 static const char *const g_n_TS29580_Nmbsf_MBSUserService_ServiceNameDescription_any_of_1[] = {"servDescrip", NULL};
@@ -2627,14 +2627,14 @@ static const mbs_af_sc_node_t n_anon_157 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserService_MBSUserService[] = {
-    {"extServiceIds", &n_anon_147, true},
-    {"servType", &n_TS29571_CommonData_MbsServiceType, true},
-    {"servClass", &n_TS29571_CommonData_Uri, true},
-    {"servAnnModes", &n_anon_150, true},
-    {"servNameDescs", &n_anon_153, true},
-    {"mainServLang", &n_anon_157, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"extServiceIds", &n_anon_147, true, false, false},
+    {"servType", &n_TS29571_CommonData_MbsServiceType, true, false, false},
+    {"servClass", &n_TS29571_CommonData_Uri, true, false, false},
+    {"servAnnModes", &n_anon_150, true, false, false},
+    {"servNameDescs", &n_anon_153, true, false, false},
+    {"mainServLang", &n_anon_157, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserService_MBSUserService = {
     .name = "TS29580_Nmbsf_MBSUserService.yaml#MBSUserService",
@@ -2676,12 +2676,12 @@ static const mbs_af_sc_node_t n_anon_161 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserService_MBSUserServicePatch[] = {
-    {"extServiceIds", &n_anon_158, false},
-    {"servClass", &n_TS29571_CommonData_Uri, false},
-    {"servAnnModes", &n_anon_159, false},
-    {"servNameDescs", &n_anon_160, false},
-    {"mainServLang", &n_anon_161, false},
-    {NULL, NULL, false}
+    {"extServiceIds", &n_anon_158, false, false, false},
+    {"servClass", &n_TS29571_CommonData_Uri, false, false, false},
+    {"servAnnModes", &n_anon_159, false, false, false},
+    {"servNameDescs", &n_anon_160, false, false, false},
+    {"mainServLang", &n_anon_161, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserService_MBSUserServicePatch = {
     .name = "TS29580_Nmbsf_MBSUserService.yaml#MBSUserServicePatch",
@@ -2762,9 +2762,9 @@ static const mbs_af_sc_node_t n_anon_173 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_AddFecParams[] = {
-    {"paramName", &n_anon_172, true},
-    {"paramValue", &n_anon_173, true},
-    {NULL, NULL, false}
+    {"paramName", &n_anon_172, true, false, false},
+    {"paramValue", &n_anon_173, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_AddFecParams = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#AddFecParams",
@@ -2780,10 +2780,10 @@ static const mbs_af_sc_node_t n_anon_171 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig[] = {
-    {"fecScheme", &n_TS29571_CommonData_Uri, true},
-    {"fecOverHead", &n_anon_170, true},
-    {"additionalParams", &n_anon_171, false},
-    {NULL, NULL, false}
+    {"fecScheme", &n_TS29571_CommonData_Uri, true, false, false},
+    {"fecOverHead", &n_anon_170, true, false, false},
+    {"additionalParams", &n_anon_171, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#FECConfig",
@@ -2839,13 +2839,13 @@ static const mbs_af_sc_node_t n_anon_178 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo[] = {
-    {"operatingMode", &n_TS29581_Nmbstf_DistSession_ObjDistributionOperatingMode, true},
-    {"objAcqMethod", &n_TS29581_Nmbstf_DistSession_ObjAcquisitionMethod, true},
-    {"objAcqIds", &n_anon_178, true},
-    {"objIngUri", &n_TS29571_CommonData_Uri, false},
-    {"objDistrUri", &n_TS29571_CommonData_Uri, false},
-    {"objRepairUri", &n_TS29571_CommonData_Uri, false},
-    {NULL, NULL, false}
+    {"operatingMode", &n_TS29581_Nmbstf_DistSession_ObjDistributionOperatingMode, true, false, false},
+    {"objAcqMethod", &n_TS29581_Nmbstf_DistSession_ObjAcquisitionMethod, true, false, false},
+    {"objAcqIds", &n_anon_178, true, false, false},
+    {"objIngUri", &n_TS29571_CommonData_Uri, false, false, false},
+    {"objDistrUri", &n_TS29571_CommonData_Uri, false, false, false},
+    {"objRepairUri", &n_TS29571_CommonData_Uri, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#ObjectDistrMethInfo",
@@ -2894,10 +2894,10 @@ static const mbs_af_sc_node_t n_TS29581_Nmbstf_DistSession_PktIngestMethod = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_183[] = {
-    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false},
-    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false},
-    {"portNumber", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"portNumber", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_183_any_of_0[] = {"ipv4Addr", NULL};
 static const char *const g_n_anon_183_any_of_1[] = {"ipv6Addr", NULL};
@@ -2910,10 +2910,10 @@ static const mbs_af_sc_node_t n_anon_183 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_184[] = {
-    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false},
-    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false},
-    {"portNumber", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"portNumber", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_184_any_of_0[] = {"ipv4Addr", NULL};
 static const char *const g_n_anon_184_any_of_1[] = {"ipv6Addr", NULL};
@@ -2926,9 +2926,9 @@ static const mbs_af_sc_node_t n_anon_184 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_185[] = {
-    {"ssm", &n_TS29571_CommonData_Ssm, true},
-    {"portNumber", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"ssm", &n_TS29571_CommonData_Ssm, true, false, false},
+    {"portNumber", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_185 = {
     .name = "TS29581_Nmbstf_DistSession.yaml#MbStfIngestAddr.afSsm",
@@ -2937,10 +2937,10 @@ static const mbs_af_sc_node_t n_anon_185 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_186[] = {
-    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false},
-    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false},
-    {"portNumber", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"ipv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"portNumber", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_anon_186_any_of_0[] = {"ipv4Addr", NULL};
 static const char *const g_n_anon_186_any_of_1[] = {"ipv6Addr", NULL};
@@ -2953,11 +2953,11 @@ static const mbs_af_sc_node_t n_anon_186 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29581_Nmbstf_DistSession_MbStfIngestAddr[] = {
-    {"afEgressTunAddr", &n_anon_183, false},
-    {"mbStfIngressTunAddr", &n_anon_184, false},
-    {"afSsm", &n_anon_185, false},
-    {"mbStfListenAddr", &n_anon_186, false},
-    {NULL, NULL, false}
+    {"afEgressTunAddr", &n_anon_183, false, false, true},
+    {"mbStfIngressTunAddr", &n_anon_184, false, true, false},
+    {"afSsm", &n_anon_185, false, false, true},
+    {"mbStfListenAddr", &n_anon_186, false, true, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29581_Nmbstf_DistSession_MbStfIngestAddr = {
     .name = "TS29581_Nmbstf_DistSession.yaml#MbStfIngestAddr",
@@ -2966,10 +2966,10 @@ static const mbs_af_sc_node_t n_TS29581_Nmbstf_DistSession_MbStfIngestAddr = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo[] = {
-    {"operatingMode", &n_TS29581_Nmbstf_DistSession_PktDistributionOperatingMode, true},
-    {"pckIngMethod", &n_TS29581_Nmbstf_DistSession_PktIngestMethod, true},
-    {"ingEndpointAddrs", &n_TS29581_Nmbstf_DistSession_MbStfIngestAddr, true},
-    {NULL, NULL, false}
+    {"operatingMode", &n_TS29581_Nmbstf_DistSession_PktDistributionOperatingMode, true, false, false},
+    {"pckIngMethod", &n_TS29581_Nmbstf_DistSession_PktIngestMethod, true, false, false},
+    {"ingEndpointAddrs", &n_TS29581_Nmbstf_DistSession_MbStfIngestAddr, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#PacketDistrMethInfo",
@@ -2998,26 +2998,26 @@ static const mbs_af_sc_node_t n_anon_190 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSDistributionSessionInfo[] = {
-    {"mbsDistSessionId", &n_anon_165, false},
-    {"mbsDistSessState", &n_TS29581_Nmbstf_DistSession_DistSessionState, false},
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false},
-    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false},
-    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false},
-    {"maxContBitRate", &n_TS29571_CommonData_BitRate, true},
-    {"maxContDelay", &n_TS29571_CommonData_PacketDelBudget, false},
-    {"distrMethod", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistributionMethod, true},
-    {"fecConfig", &n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig, false},
-    {"objDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo, false},
-    {"pckDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo, false},
-    {"trafficMarkingInfo", &n_anon_187, false},
-    {"tgtServAreas", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"extTgtServAreas", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false},
-    {"locationDependent", &n_anon_188, false},
-    {"multiplexedServFlag", &n_anon_189, false},
-    {"restrictedFlag", &n_anon_190, false},
-    {NULL, NULL, false}
+    {"mbsDistSessionId", &n_anon_165, false, false, false},
+    {"mbsDistSessState", &n_TS29581_Nmbstf_DistSession_DistSessionState, false, false, false},
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false, false, false},
+    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false, false, false},
+    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false, false, false},
+    {"maxContBitRate", &n_TS29571_CommonData_BitRate, true, false, false},
+    {"maxContDelay", &n_TS29571_CommonData_PacketDelBudget, false, false, false},
+    {"distrMethod", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistributionMethod, true, false, false},
+    {"fecConfig", &n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig, false, false, false},
+    {"objDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo, false, false, false},
+    {"pckDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo, false, false, false},
+    {"trafficMarkingInfo", &n_anon_187, false, false, false},
+    {"tgtServAreas", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"extTgtServAreas", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false, false, false},
+    {"locationDependent", &n_anon_188, false, false, false},
+    {"multiplexedServFlag", &n_anon_189, false, false, false},
+    {"restrictedFlag", &n_anon_190, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSDistributionSessionInfo = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSDistributionSessionInfo",
@@ -3039,9 +3039,9 @@ static const mbs_af_sc_node_t n_TS29122_CommonData_DateTime = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29122_CommonData_TimeWindow[] = {
-    {"startTime", &n_TS29122_CommonData_DateTime, true},
-    {"stopTime", &n_TS29122_CommonData_DateTime, true},
-    {NULL, NULL, false}
+    {"startTime", &n_TS29122_CommonData_DateTime, true, false, false},
+    {"stopTime", &n_TS29122_CommonData_DateTime, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29122_CommonData_TimeWindow = {
     .name = "TS29122_CommonData.yaml#TimeWindow",
@@ -3062,10 +3062,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_DurationSec = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_RepetitionRule[] = {
-    {"startTime", &n_TS29571_CommonData_DateTime, true},
-    {"duration", &n_TS29571_CommonData_DurationSec, true},
-    {"repetitionInterval", &n_TS29571_CommonData_DurationSec, true},
-    {NULL, NULL, false}
+    {"startTime", &n_TS29571_CommonData_DateTime, true, false, false},
+    {"duration", &n_TS29571_CommonData_DurationSec, true, false, false},
+    {"repetitionInterval", &n_TS29571_CommonData_DurationSec, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_RepetitionRule = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#RepetitionRule",
@@ -3109,14 +3109,14 @@ static const mbs_af_sc_node_t n_anon_197 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserServAnmt[] = {
-    {"extServiceId", &n_anon_192, true},
-    {"servClass", &n_anon_194, true},
-    {"startTime", &n_TS29122_CommonData_DateTime, false},
-    {"endTime", &n_TS29122_CommonData_DateTime, false},
-    {"servNameDescs", &n_anon_195, true},
-    {"mainServLang", &n_anon_196, false},
-    {"mbsDistSessAnmt", &n_anon_197, false},
-    {NULL, NULL, false}
+    {"extServiceId", &n_anon_192, true, false, false},
+    {"servClass", &n_anon_194, true, false, false},
+    {"startTime", &n_TS29122_CommonData_DateTime, false, false, false},
+    {"endTime", &n_TS29122_CommonData_DateTime, false, false, false},
+    {"servNameDescs", &n_anon_195, true, false, false},
+    {"mainServLang", &n_anon_196, false, false, false},
+    {"mbsDistSessAnmt", &n_anon_197, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserServAnmt = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserServAnmt",
@@ -3143,9 +3143,9 @@ static const mbs_af_sc_node_t n_anon_202 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_200[] = {
-    {"name", &n_anon_201, true},
-    {"lang", &n_anon_202, true},
-    {NULL, NULL, false}
+    {"name", &n_anon_201, true, false, false},
+    {"lang", &n_anon_202, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_200 = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#UserServiceDescription.names[]",
@@ -3172,9 +3172,9 @@ static const mbs_af_sc_node_t n_anon_206 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_204[] = {
-    {"description", &n_anon_205, true},
-    {"lang", &n_anon_206, true},
-    {NULL, NULL, false}
+    {"description", &n_anon_205, true, false, false},
+    {"lang", &n_anon_206, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_204 = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#UserServiceDescription.descriptions[]",
@@ -3229,9 +3229,9 @@ static const mbs_af_sc_node_t n_anon_213 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_ApplicationServiceDescription[] = {
-    {"entryPointLocator", &n_TS29571_CommonData_Uri, true},
-    {"contentType", &n_anon_213, true},
-    {NULL, NULL, false}
+    {"entryPointLocator", &n_TS29571_CommonData_Uri, true, false, false},
+    {"contentType", &n_anon_213, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_ApplicationServiceDescription = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#ApplicationServiceDescription",
@@ -3256,9 +3256,9 @@ static const mbs_af_sc_node_t n_TS26510_CommonData_Percentage = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_BackOffParameters[] = {
-    {"offsetTime", &n_TS29571_CommonData_DurationSec, false},
-    {"randomTimePeriod", &n_TS29571_CommonData_DurationSec, false},
-    {NULL, NULL, false}
+    {"offsetTime", &n_TS29571_CommonData_DurationSec, false, false, false},
+    {"randomTimePeriod", &n_TS29571_CommonData_DurationSec, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_BackOffParameters_any_of_0[] = {"offsetTime", NULL};
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_BackOffParameters_any_of_1[] = {"randomTimePeriod", NULL};
@@ -3276,11 +3276,11 @@ static const mbs_af_sc_node_t n_TS26510_CommonData_AbsoluteUrl = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters[] = {
-    {"repairLimitPercentage", &n_TS26510_CommonData_Percentage, false},
-    {"backOffParameters", &n_TS26517_MBSUserServiceAnnouncement_BackOffParameters, false},
-    {"objectDistributionBaseLocator", &n_TS29571_CommonData_Uri, false},
-    {"objectRepairBaseLocator", &n_TS26510_CommonData_AbsoluteUrl, false},
-    {NULL, NULL, false}
+    {"repairLimitPercentage", &n_TS26510_CommonData_Percentage, false, false, false},
+    {"backOffParameters", &n_TS26517_MBSUserServiceAnnouncement_BackOffParameters, false, false, false},
+    {"objectDistributionBaseLocator", &n_TS29571_CommonData_Uri, false, false, false},
+    {"objectRepairBaseLocator", &n_TS26510_CommonData_AbsoluteUrl, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#ObjectRepairParameters",
@@ -3325,10 +3325,10 @@ static const mbs_af_sc_node_t n_anon_219 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_TargetServiceArea[] = {
-    {"ncgiList", &n_anon_217, false},
-    {"taiList", &n_anon_218, false},
-    {"geographicAreaList", &n_anon_219, false},
-    {NULL, NULL, false}
+    {"ncgiList", &n_anon_217, false, false, false},
+    {"taiList", &n_anon_218, false, false, false},
+    {"geographicAreaList", &n_anon_219, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_TargetServiceArea_one_of_0[] = {"ncgiList", NULL};
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_TargetServiceArea_one_of_1[] = {"taiList", NULL};
@@ -3349,9 +3349,9 @@ static const mbs_af_sc_node_t n_anon_216 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_NrParameterSet[] = {
-    {"freqBandIndicator", &n_TS29571_CommonData_Uinteger, true},
-    {"aRFCNValue", &n_TS29571_CommonData_Uinteger, true},
-    {NULL, NULL, false}
+    {"freqBandIndicator", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {"aRFCNValue", &n_TS29571_CommonData_Uinteger, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_NrParameterSet = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#NrParameterSet",
@@ -3367,12 +3367,12 @@ static const mbs_af_sc_node_t n_anon_221 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_AvailabilityInformation[] = {
-    {"mbsServiceAreas", &n_anon_215, false},
-    {"targetServiceAreas", &n_anon_216, false},
-    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false},
-    {"nrParameters", &n_anon_221, false},
-    {"nrRedCapUEInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {NULL, NULL, false}
+    {"mbsServiceAreas", &n_anon_215, false, false, false},
+    {"targetServiceAreas", &n_anon_216, false, false, false},
+    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false, false, false},
+    {"nrParameters", &n_anon_221, false, false, false},
+    {"nrRedCapUEInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_AvailabilityInformation = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#AvailabilityInformation",
@@ -3405,9 +3405,9 @@ static const mbs_af_sc_node_t n_anon_225 = {
 };
 
 static const mbs_af_sc_prop_t p_n_anon_223[] = {
-    {"mBSId", &n_anon_224, true},
-    {"mBSDomainId", &n_anon_225, true},
-    {NULL, NULL, false}
+    {"mBSId", &n_anon_224, true, false, false},
+    {"mBSDomainId", &n_anon_225, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_anon_223 = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#SecurityDescription.mBSServiceKeyInfo",
@@ -3426,12 +3426,12 @@ static const mbs_af_sc_node_t n_anon_227 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_SecurityDescription[] = {
-    {"mBSSFAddresses", &n_anon_222, true},
-    {"mBSServiceKeyInfo", &n_anon_223, false},
-    {"uICCKeyManagement", &n_anon_226, false},
-    {"2GGBAallowed", &n_anon_227, false},
-    {"backOffParameters", &n_TS26517_MBSUserServiceAnnouncement_BackOffParameters, false},
-    {NULL, NULL, false}
+    {"mBSSFAddresses", &n_anon_222, true, false, false},
+    {"mBSServiceKeyInfo", &n_anon_223, false, false, false},
+    {"uICCKeyManagement", &n_anon_226, false, false, false},
+    {"2GGBAallowed", &n_anon_227, false, false, false},
+    {"backOffParameters", &n_TS26517_MBSUserServiceAnnouncement_BackOffParameters, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_SecurityDescription = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#SecurityDescription",
@@ -3462,10 +3462,10 @@ static const mbs_af_sc_node_t n_anon_232 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_TimeServiceEndpointParameters[] = {
-    {"protocolScheme", &n_anon_230, true},
-    {"endpoint", &n_anon_231, true},
-    {"accuracy", &n_anon_232, false},
-    {NULL, NULL, false}
+    {"protocolScheme", &n_anon_230, true, false, false},
+    {"endpoint", &n_anon_231, true, false, false},
+    {"accuracy", &n_anon_232, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_TimeServiceEndpointParameters = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#TimeServiceEndpointParameters",
@@ -3481,9 +3481,9 @@ static const mbs_af_sc_node_t n_anon_229 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_TimeSynchronizationParameters[] = {
-    {"ranTimeTransmitted", &n_anon_228, false},
-    {"timeServiceEndpoints", &n_anon_229, false},
-    {NULL, NULL, false}
+    {"ranTimeTransmitted", &n_anon_228, false, false, false},
+    {"timeServiceEndpoints", &n_anon_229, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_TimeSynchronizationParameters = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#TimeSynchronizationParameters",
@@ -3492,16 +3492,16 @@ static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_TimeSynchroni
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_DistributionSessionDescription[] = {
-    {"distributionMethod", &n_TS26517_MBSUserServiceAnnouncement_DistributionMethod, true},
-    {"conformanceProfiles", &n_anon_211, false},
-    {"sessionDescriptionLocator", &n_TS29571_CommonData_Uri, true},
-    {"applicationServiceDescriptions", &n_anon_212, false},
-    {"inSessionObjectRepairParameters", &n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters, false},
-    {"postSessionObjectRepairParameters", &n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters, false},
-    {"availabilityInfos", &n_anon_214, false},
-    {"securityDescription", &n_TS26517_MBSUserServiceAnnouncement_SecurityDescription, false},
-    {"timeSynchronizationParameters", &n_TS26517_MBSUserServiceAnnouncement_TimeSynchronizationParameters, false},
-    {NULL, NULL, false}
+    {"distributionMethod", &n_TS26517_MBSUserServiceAnnouncement_DistributionMethod, true, false, false},
+    {"conformanceProfiles", &n_anon_211, false, false, false},
+    {"sessionDescriptionLocator", &n_TS29571_CommonData_Uri, true, false, false},
+    {"applicationServiceDescriptions", &n_anon_212, false, false, false},
+    {"inSessionObjectRepairParameters", &n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters, false, false, false},
+    {"postSessionObjectRepairParameters", &n_TS26517_MBSUserServiceAnnouncement_ObjectRepairParameters, false, false, false},
+    {"availabilityInfos", &n_anon_214, false, false, false},
+    {"securityDescription", &n_TS26517_MBSUserServiceAnnouncement_SecurityDescription, false, false, false},
+    {"timeSynchronizationParameters", &n_TS26517_MBSUserServiceAnnouncement_TimeSynchronizationParameters, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_DistributionSessionDescription = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#DistributionSessionDescription",
@@ -3534,13 +3534,13 @@ static const mbs_af_sc_node_t n_anon_236 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_ServiceScheduleDescription[] = {
-    {"id", &n_anon_234, true},
-    {"version", &n_anon_235, true},
-    {"start", &n_TS29571_CommonData_DateTime, false},
-    {"stop", &n_TS29571_CommonData_DateTime, false},
-    {"repetitionRule", &n_TS26517_MBSUserServiceAnnouncement_RepetitionRule, false},
-    {"cancelled", &n_anon_236, false},
-    {NULL, NULL, false}
+    {"id", &n_anon_234, true, false, false},
+    {"version", &n_anon_235, true, false, false},
+    {"start", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"stop", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"repetitionRule", &n_TS26517_MBSUserServiceAnnouncement_RepetitionRule, false, false, false},
+    {"cancelled", &n_anon_236, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_ServiceScheduleDescription_one_of_0[] = {"start", "stop", NULL};
 static const char *const g_n_TS26517_MBSUserServiceAnnouncement_ServiceScheduleDescription_one_of_1[] = {"repetitionRule", NULL};
@@ -3560,14 +3560,14 @@ static const mbs_af_sc_node_t n_anon_233 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription[] = {
-    {"serviceIds", &n_anon_198, true},
-    {"class", &n_TS29571_CommonData_Uri, true},
-    {"names", &n_anon_199, false},
-    {"descriptions", &n_anon_203, false},
-    {"serviceLanguage", &n_anon_207, false},
-    {"distributionSessionDescriptions", &n_anon_208, true},
-    {"serviceScheduleDescriptions", &n_anon_233, false},
-    {NULL, NULL, false}
+    {"serviceIds", &n_anon_198, true, false, false},
+    {"class", &n_TS29571_CommonData_Uri, true, false, false},
+    {"names", &n_anon_199, false, false, false},
+    {"descriptions", &n_anon_203, false, false, false},
+    {"serviceLanguage", &n_anon_207, false, false, false},
+    {"distributionSessionDescriptions", &n_anon_208, true, false, false},
+    {"serviceScheduleDescriptions", &n_anon_233, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription = {
     .name = "TS26517_MBSUserServiceAnnouncement.yaml#UserServiceDescription",
@@ -3610,11 +3610,11 @@ static const mbs_af_sc_node_t n_anon_241 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSTMGI_ReducedMbsServArea[] = {
-    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {"reducedMbsServAreas", &n_anon_240, false},
-    {"reducedExtMbsServAreas", &n_anon_241, false},
-    {NULL, NULL, false}
+    {"reducedMbsServArea", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"reducedExtMbsServArea", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {"reducedMbsServAreas", &n_anon_240, false, false, false},
+    {"reducedExtMbsServAreas", &n_anon_241, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29522_MBSTMGI_ReducedMbsServArea_one_of_0[] = {"reducedMbsServArea", NULL};
 static const char *const g_n_TS29522_MBSTMGI_ReducedMbsServArea_one_of_1[] = {"reducedExtMbsServArea", NULL};
@@ -3627,9 +3627,9 @@ static const mbs_af_sc_node_t n_TS29522_MBSTMGI_ReducedMbsServArea = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailure[] = {
-    {"cause", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistSessionFailure, true},
-    {"redMbsServArea", &n_TS29522_MBSTMGI_ReducedMbsServArea, false},
-    {NULL, NULL, false}
+    {"cause", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistSessionFailure, true, false, false},
+    {"redMbsServArea", &n_TS29522_MBSTMGI_ReducedMbsServArea, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailure = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MbsDistSessFailure",
@@ -3645,8 +3645,8 @@ static const mbs_af_sc_node_t n_anon_237 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailureSets[] = {
-    {"causes", &n_anon_237, true},
-    {NULL, NULL, false}
+    {"causes", &n_anon_237, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailureSets = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MbsDistSessFailureSets",
@@ -3662,17 +3662,17 @@ static const mbs_af_sc_node_t n_anon_242 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession[] = {
-    {"mbsUserServId", &n_anon_163, true},
-    {"mbsDisSessInfos", &n_anon_164, true},
-    {"actPeriods", &n_anon_191, false},
-    {"actPeriodsRepRule", &n_TS26517_MBSUserServiceAnnouncement_RepetitionRule, false},
-    {"mbsUserServAnmt", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserServAnmt, false},
-    {"mbsUserServiceAnmt", &n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription, false},
-    {"mbsUserServiceAnmtUrl", &n_TS29571_CommonData_Uri, false},
-    {"failedDistSessions", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailureSets, false},
-    {"redMbsServAreaInfo", &n_anon_242, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"mbsUserServId", &n_anon_163, true, false, false},
+    {"mbsDisSessInfos", &n_anon_164, true, false, false},
+    {"actPeriods", &n_anon_191, false, false, false},
+    {"actPeriodsRepRule", &n_TS26517_MBSUserServiceAnnouncement_RepetitionRule, false, false, false},
+    {"mbsUserServAnmt", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserServAnmt, false, false, false},
+    {"mbsUserServiceAnmt", &n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription, false, false, false},
+    {"mbsUserServiceAnmtUrl", &n_TS29571_CommonData_Uri, false, false, false},
+    {"failedDistSessions", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MbsDistSessFailureSets, false, false, false},
+    {"redMbsServAreaInfo", &n_anon_242, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngSession",
@@ -3722,16 +3722,16 @@ static const mbs_af_sc_node_t n_anon_248 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS[] = {
-    {"type", &n_TS29122_CommonData_Uri, false},
-    {"title", &n_anon_243, false},
-    {"status", &n_anon_244, false},
-    {"detail", &n_anon_245, false},
-    {"instance", &n_TS29122_CommonData_Uri, false},
-    {"cause", &n_anon_246, false},
-    {"invalidParams", &n_anon_247, false},
-    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false},
-    {"causes", &n_anon_248, true},
-    {NULL, NULL, false}
+    {"type", &n_TS29122_CommonData_Uri, false, false, false},
+    {"title", &n_anon_243, false, false, false},
+    {"status", &n_anon_244, false, false, false},
+    {"detail", &n_anon_245, false, false, false},
+    {"instance", &n_TS29122_CommonData_Uri, false, false, false},
+    {"cause", &n_anon_246, false, false, false},
+    {"invalidParams", &n_anon_247, false, false, false},
+    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {"causes", &n_anon_248, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#ProblemDetailsMBS",
@@ -3748,10 +3748,10 @@ static const mbs_af_sc_node_t n_anon_250 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm[] = {
-    {"startTime", &n_TS29571_CommonData_DateTime, true},
-    {"duration", &n_TS29571_CommonData_DurationSec, true},
-    {"repetitionInterval", &n_TS29571_CommonData_DurationSec, true},
-    {NULL, NULL, false}
+    {"startTime", &n_TS29571_CommonData_DateTime, true, false, false},
+    {"duration", &n_TS29571_CommonData_DurationSec, true, false, false},
+    {"repetitionInterval", &n_TS29571_CommonData_DurationSec, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#RepetitionRuleRm",
@@ -3769,10 +3769,10 @@ static const mbs_af_sc_node_t n_anon_251 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatch[] = {
-    {"actPeriods", &n_anon_250, false},
-    {"actPeriodsRepRule", &n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm, false},
-    {"mbsDisSessInfos", &n_anon_251, false},
-    {NULL, NULL, false}
+    {"actPeriods", &n_anon_250, false, false, false},
+    {"actPeriodsRepRule", &n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm, false, false, false},
+    {"mbsDisSessInfos", &n_anon_251, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatch = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngSessionPatch",
@@ -3814,26 +3814,26 @@ static const mbs_af_sc_node_t n_anon_258 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSDistributionSessionInfoRm[] = {
-    {"mbsDistSessionId", &n_anon_254, false},
-    {"mbsDistSessState", &n_TS29581_Nmbstf_DistSession_DistSessionState, false},
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false},
-    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false},
-    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false},
-    {"maxContBitRate", &n_TS29571_CommonData_BitRate, true},
-    {"maxContDelay", &n_TS29571_CommonData_PacketDelBudget, false},
-    {"distrMethod", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistributionMethod, true},
-    {"fecConfig", &n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig, false},
-    {"objDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo, false},
-    {"pckDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo, false},
-    {"trafficMarkingInfo", &n_anon_255, false},
-    {"tgtServAreas", &n_TS29571_CommonData_MbsServiceArea, false},
-    {"extTgtServAreas", &n_TS29571_CommonData_ExternalMbsServiceArea, false},
-    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false},
-    {"locationDependent", &n_anon_256, false},
-    {"multiplexedServFlag", &n_anon_257, false},
-    {"restrictedFlag", &n_anon_258, false},
-    {NULL, NULL, false}
+    {"mbsDistSessionId", &n_anon_254, false, false, false},
+    {"mbsDistSessState", &n_TS29581_Nmbstf_DistSession_DistSessionState, false, false, false},
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false, false, false},
+    {"associatedSessionId", &n_TS29571_CommonData_AssociatedSessionId, false, false, false},
+    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false, false, false},
+    {"maxContBitRate", &n_TS29571_CommonData_BitRate, true, false, false},
+    {"maxContDelay", &n_TS29571_CommonData_PacketDelBudget, false, false, false},
+    {"distrMethod", &n_TS29580_Nmbsf_MBSUserDataIngestSession_DistributionMethod, true, false, false},
+    {"fecConfig", &n_TS29580_Nmbsf_MBSUserDataIngestSession_FECConfig, false, false, false},
+    {"objDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ObjectDistrMethInfo, false, false, false},
+    {"pckDistrInfo", &n_TS29580_Nmbsf_MBSUserDataIngestSession_PacketDistrMethInfo, false, false, false},
+    {"trafficMarkingInfo", &n_anon_255, false, false, false},
+    {"tgtServAreas", &n_TS29571_CommonData_MbsServiceArea, false, false, false},
+    {"extTgtServAreas", &n_TS29571_CommonData_ExternalMbsServiceArea, false, false, false},
+    {"mbsFSAId", &n_TS29571_CommonData_MbsFsaId, false, false, false},
+    {"locationDependent", &n_anon_256, false, false, false},
+    {"multiplexedServFlag", &n_anon_257, false, false, false},
+    {"restrictedFlag", &n_anon_258, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSDistributionSessionInfoRm = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSDistributionSessionInfoRm",
@@ -3850,10 +3850,10 @@ static const mbs_af_sc_node_t n_anon_253 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatchEnh[] = {
-    {"actPeriods", &n_anon_252, false},
-    {"actPeriodsRepRule", &n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm, false},
-    {"mbsDisSessInfos", &n_anon_253, false},
-    {NULL, NULL, false}
+    {"actPeriods", &n_anon_252, false, false, false},
+    {"actPeriodsRepRule", &n_TS29580_Nmbsf_MBSUserDataIngestSession_RepetitionRuleRm, false, false, false},
+    {"mbsDisSessInfos", &n_anon_253, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatchEnh = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngSessionPatchEnh",
@@ -3900,9 +3900,9 @@ static const mbs_af_sc_node_t n_anon_264 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_SubscribedEvent[] = {
-    {"statusEvent", &n_TS29580_Nmbsf_MBSUserDataIngestSession_Event, true},
-    {"mbsDistSessionId", &n_anon_264, false},
-    {NULL, NULL, false}
+    {"statusEvent", &n_TS29580_Nmbsf_MBSUserDataIngestSession_Event, true, false, false},
+    {"mbsDistSessionId", &n_anon_264, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_SubscribedEvent = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#SubscribedEvent",
@@ -3918,10 +3918,10 @@ static const mbs_af_sc_node_t n_anon_261 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc[] = {
-    {"mbsIngSessionId", &n_anon_260, true},
-    {"eventSubscs", &n_anon_261, true},
-    {"notifUri", &n_TS29571_CommonData_Uri, true},
-    {NULL, NULL, false}
+    {"mbsIngSessionId", &n_anon_260, true, false, false},
+    {"eventSubscs", &n_anon_261, true, false, false},
+    {"notifUri", &n_TS29571_CommonData_Uri, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngStatSubsc",
@@ -3952,12 +3952,12 @@ static const mbs_af_sc_node_t n_anon_268 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_EventNotification[] = {
-    {"statusEvent", &n_TS29580_Nmbsf_MBSUserDataIngestSession_Event, true},
-    {"mbsDisSessionId", &n_anon_267, false},
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false},
-    {"statusAddInfo", &n_anon_268, false},
-    {"timeStamp", &n_TS29122_CommonData_DateTime, true},
-    {NULL, NULL, false}
+    {"statusEvent", &n_TS29580_Nmbsf_MBSUserDataIngestSession_Event, true, false, false},
+    {"mbsDisSessionId", &n_anon_267, false, false, false},
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, false, false, false},
+    {"statusAddInfo", &n_anon_268, false, false, false},
+    {"timeStamp", &n_TS29122_CommonData_DateTime, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_EventNotification = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#EventNotification",
@@ -3973,9 +3973,9 @@ static const mbs_af_sc_node_t n_anon_266 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatNotif[] = {
-    {"mbsIngSessionId", &n_anon_265, true},
-    {"eventNotifs", &n_anon_266, true},
-    {NULL, NULL, false}
+    {"mbsIngSessionId", &n_anon_265, true, false, false},
+    {"eventNotifs", &n_anon_266, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatNotif = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngStatNotif",
@@ -3991,9 +3991,9 @@ static const mbs_af_sc_node_t n_anon_269 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubscPatch[] = {
-    {"eventSubscs", &n_anon_269, false},
-    {"notifUri", &n_TS29571_CommonData_Uri, false},
-    {NULL, NULL, false}
+    {"eventSubscs", &n_anon_269, false, false, false},
+    {"notifUri", &n_TS29571_CommonData_Uri, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubscPatch = {
     .name = "TS29580_Nmbsf_MBSUserDataIngestSession.yaml#MBSUserDataIngStatSubscPatch",
@@ -4025,19 +4025,19 @@ static const mbs_af_sc_node_t n_anon_272 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDel[] = {
-    {"afId", &n_anon_271, false},
-    {"extGroupId", &n_TS29122_CommonData_ExternalGroupId, true},
-    {"payload", &n_TS29122_CommonData_Bytes, true},
-    {"mbsServArea", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, true},
-    {"startTime", &n_TS29122_CommonData_DateTime, true},
-    {"endTime", &n_TS29122_CommonData_DateTime, true},
-    {"notifUri", &n_TS29122_CommonData_Uri, true},
-    {"delStatus", &n_anon_272, false},
-    {"mbsUserServAnmt", &n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription, false},
-    {"servAreaWithoutMbs", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, false},
-    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"afId", &n_anon_271, false, false, false},
+    {"extGroupId", &n_TS29122_CommonData_ExternalGroupId, true, false, false},
+    {"payload", &n_TS29122_CommonData_Bytes, true, false, false},
+    {"mbsServArea", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, true, false, false},
+    {"startTime", &n_TS29122_CommonData_DateTime, true, false, false},
+    {"endTime", &n_TS29122_CommonData_DateTime, true, false, false},
+    {"notifUri", &n_TS29122_CommonData_Uri, true, false, false},
+    {"delStatus", &n_anon_272, false, false, false},
+    {"mbsUserServAnmt", &n_TS26517_MBSUserServiceAnnouncement_UserServiceDescription, false, false, false},
+    {"servAreaWithoutMbs", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, false, false, false},
+    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDel = {
     .name = "TS29522_MBSGroupMsgDelivery.yaml#MbsGroupMsgDel",
@@ -4058,8 +4058,8 @@ static const mbs_af_sc_node_t n_anon_273 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelStatusNotif[] = {
-    {"delStatus", &n_anon_273, true},
-    {NULL, NULL, false}
+    {"delStatus", &n_anon_273, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelStatusNotif = {
     .name = "TS29522_MBSGroupMsgDelivery.yaml#MbsGroupMsgDelStatusNotif",
@@ -4068,13 +4068,13 @@ static const mbs_af_sc_node_t n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelStatus
 };
 
 static const mbs_af_sc_prop_t p_n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelPatch[] = {
-    {"payload", &n_TS29122_CommonData_Bytes, false},
-    {"mbsServArea", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, false},
-    {"startTime", &n_TS29122_CommonData_DateTime, false},
-    {"endTime", &n_TS29122_CommonData_DateTime, false},
-    {"notifUri", &n_TS29122_CommonData_Uri, false},
-    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false},
-    {NULL, NULL, false}
+    {"payload", &n_TS29122_CommonData_Bytes, false, false, false},
+    {"mbsServArea", &n_TS29522_MBSGroupMsgDelivery_MbsServArea, false, false, false},
+    {"startTime", &n_TS29122_CommonData_DateTime, false, false, false},
+    {"endTime", &n_TS29122_CommonData_DateTime, false, false, false},
+    {"notifUri", &n_TS29122_CommonData_Uri, false, false, false},
+    {"nrRedCapUeInfo", &n_TS29571_CommonData_NrRedCapUeInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelPatch = {
     .name = "TS29522_MBSGroupMsgDelivery.yaml#MbsGroupMsgDelPatch",
@@ -4103,9 +4103,9 @@ static const mbs_af_sc_node_t n_anon_275 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_Snssai[] = {
-    {"sst", &n_anon_274, true},
-    {"sd", &n_anon_275, false},
-    {NULL, NULL, false}
+    {"sst", &n_anon_274, true, false, false},
+    {"sd", &n_anon_275, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_Snssai = {
     .name = "TS29571_CommonData.yaml#Snssai",
@@ -4133,15 +4133,15 @@ static const mbs_af_sc_node_t n_anon_277 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxt[] = {
-    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, true},
-    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false},
-    {"dnn", &n_TS29571_CommonData_Dnn, false},
-    {"snssai", &n_TS29571_CommonData_Snssai, false},
-    {"areaSessPolId", &n_TS29571_CommonData_AreaSessionPolicyId, false},
-    {"reqForLocDepMbs", &n_anon_276, false},
-    {"contactPcfInd", &n_anon_277, false},
-    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false},
-    {NULL, NULL, false}
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, true, false, false},
+    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false, false, false},
+    {"dnn", &n_TS29571_CommonData_Dnn, false, false, false},
+    {"snssai", &n_TS29571_CommonData_Snssai, false, false, false},
+    {"areaSessPolId", &n_TS29571_CommonData_AreaSessionPolicyId, false, false, false},
+    {"reqForLocDepMbs", &n_anon_276, false, false, false},
+    {"contactPcfInd", &n_anon_277, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxt = {
     .name = "TS29537_Npcf_MBSPolicyAuthorization.yaml#MbsAppSessionCtxt",
@@ -4180,9 +4180,9 @@ static const mbs_af_sc_node_t n_anon_284 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_InvalidParam[] = {
-    {"param", &n_anon_283, true},
-    {"reason", &n_anon_284, false},
-    {NULL, NULL, false}
+    {"param", &n_anon_283, true, false, false},
+    {"reason", &n_anon_284, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_InvalidParam = {
     .name = "TS29571_CommonData.yaml#InvalidParam",
@@ -4215,10 +4215,10 @@ static const mbs_af_sc_node_t n_anon_287 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_AccessToken_AccessTokenErr[] = {
-    {"error", &n_anon_285, true},
-    {"error_description", &n_anon_286, false},
-    {"error_uri", &n_anon_287, false},
-    {NULL, NULL, false}
+    {"error", &n_anon_285, true, false, false},
+    {"error_description", &n_anon_286, false, false, false},
+    {"error_uri", &n_anon_287, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_AccessToken_AccessTokenErr = {
     .name = "TS29510_Nnrf_AccessToken.yaml#AccessTokenErr",
@@ -4282,10 +4282,10 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_Fqdn = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_PlmnIdNid[] = {
-    {"mcc", &n_TS29571_CommonData_Mcc, true},
-    {"mnc", &n_TS29571_CommonData_Mnc, true},
-    {"nid", &n_TS29571_CommonData_Nid, false},
-    {NULL, NULL, false}
+    {"mcc", &n_TS29571_CommonData_Mcc, true, false, false},
+    {"mnc", &n_TS29571_CommonData_Mnc, true, false, false},
+    {"nid", &n_TS29571_CommonData_Nid, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_PlmnIdNid = {
     .name = "TS29571_CommonData.yaml#PlmnIdNid",
@@ -4370,9 +4370,9 @@ static const mbs_af_sc_node_t n_anon_302 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_AccessToken_MlModelInterInd[] = {
-    {"analyticsId", &n_TS29520_Nnwdaf_EventsSubscription_NwdafEvent, true},
-    {"vendorList", &n_anon_302, true},
-    {NULL, NULL, false}
+    {"analyticsId", &n_TS29520_Nnwdaf_EventsSubscription_NwdafEvent, true, false, false},
+    {"vendorList", &n_anon_302, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_AccessToken_MlModelInterInd = {
     .name = "TS29510_Nnrf_AccessToken.yaml#MlModelInterInd",
@@ -4393,31 +4393,31 @@ static const mbs_af_sc_node_t n_anon_303 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_AccessToken_AccessTokenReq[] = {
-    {"grant_type", &n_anon_288, true},
-    {"nfInstanceId", &n_TS29571_CommonData_NfInstanceId, true},
-    {"nfType", &n_TS29510_Nnrf_NFManagement_NFType, false},
-    {"targetNfType", &n_TS29510_Nnrf_NFManagement_NFType, false},
-    {"scope", &n_anon_291, true},
-    {"targetNfInstanceId", &n_TS29571_CommonData_NfInstanceId, false},
-    {"requesterPlmn", &n_TS29571_CommonData_PlmnId, false},
-    {"requesterPlmnList", &n_anon_292, false},
-    {"requesterSnssaiList", &n_anon_293, false},
-    {"requesterFqdn", &n_TS29571_CommonData_Fqdn, false},
-    {"requesterSnpnList", &n_anon_294, false},
-    {"targetPlmn", &n_TS29571_CommonData_PlmnId, false},
-    {"targetSnpn", &n_TS29571_CommonData_PlmnIdNid, false},
-    {"targetSnssaiList", &n_anon_295, false},
-    {"targetNsiList", &n_anon_296, false},
-    {"targetNfSetId", &n_TS29571_CommonData_NfSetId, false},
-    {"targetNfServiceSetId", &n_TS29571_CommonData_NfServiceSetId, false},
-    {"hnrfAccessTokenUri", &n_TS29571_CommonData_Uri, false},
-    {"sourceNfInstanceId", &n_TS29571_CommonData_NfInstanceId, false},
-    {"vendorId", &n_TS29510_Nnrf_NFManagement_VendorId, false},
-    {"analyticsIds", &n_anon_298, false},
-    {"requesterInterIndList", &n_anon_301, false},
-    {"sourceVendorId", &n_TS29510_Nnrf_NFManagement_VendorId, false},
-    {"afId", &n_anon_303, false},
-    {NULL, NULL, false}
+    {"grant_type", &n_anon_288, true, false, false},
+    {"nfInstanceId", &n_TS29571_CommonData_NfInstanceId, true, false, false},
+    {"nfType", &n_TS29510_Nnrf_NFManagement_NFType, false, false, false},
+    {"targetNfType", &n_TS29510_Nnrf_NFManagement_NFType, false, false, false},
+    {"scope", &n_anon_291, true, false, false},
+    {"targetNfInstanceId", &n_TS29571_CommonData_NfInstanceId, false, false, false},
+    {"requesterPlmn", &n_TS29571_CommonData_PlmnId, false, false, false},
+    {"requesterPlmnList", &n_anon_292, false, false, false},
+    {"requesterSnssaiList", &n_anon_293, false, false, false},
+    {"requesterFqdn", &n_TS29571_CommonData_Fqdn, false, false, false},
+    {"requesterSnpnList", &n_anon_294, false, false, false},
+    {"targetPlmn", &n_TS29571_CommonData_PlmnId, false, false, false},
+    {"targetSnpn", &n_TS29571_CommonData_PlmnIdNid, false, false, false},
+    {"targetSnssaiList", &n_anon_295, false, false, false},
+    {"targetNsiList", &n_anon_296, false, false, false},
+    {"targetNfSetId", &n_TS29571_CommonData_NfSetId, false, false, false},
+    {"targetNfServiceSetId", &n_TS29571_CommonData_NfServiceSetId, false, false, false},
+    {"hnrfAccessTokenUri", &n_TS29571_CommonData_Uri, false, false, false},
+    {"sourceNfInstanceId", &n_TS29571_CommonData_NfInstanceId, false, false, false},
+    {"vendorId", &n_TS29510_Nnrf_NFManagement_VendorId, false, false, false},
+    {"analyticsIds", &n_anon_298, false, false, false},
+    {"requesterInterIndList", &n_anon_301, false, false, false},
+    {"sourceVendorId", &n_TS29510_Nnrf_NFManagement_VendorId, false, false, false},
+    {"afId", &n_anon_303, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_AccessToken_AccessTokenReq = {
     .name = "TS29510_Nnrf_AccessToken.yaml#AccessTokenReq",
@@ -4468,9 +4468,9 @@ static const mbs_af_sc_node_t n_anon_311 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_NFDiscovery_QueryParameter[] = {
-    {"name", &n_anon_310, true},
-    {"value", &n_anon_311, true},
-    {NULL, NULL, false}
+    {"name", &n_anon_310, true, false, false},
+    {"value", &n_anon_311, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_NFDiscovery_QueryParameter = {
     .name = "TS29510_Nnrf_NFDiscovery.yaml#QueryParameter",
@@ -4486,8 +4486,8 @@ static const mbs_af_sc_node_t n_anon_309 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_NFDiscovery_QueryParamCombination[] = {
-    {"queryParams", &n_anon_309, true},
-    {NULL, NULL, false}
+    {"queryParams", &n_anon_309, true, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_NFDiscovery_QueryParamCombination = {
     .name = "TS29510_Nnrf_NFDiscovery.yaml#QueryParamCombination",
@@ -4503,9 +4503,9 @@ static const mbs_af_sc_node_t n_anon_308 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo[] = {
-    {"reason", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchReason, true},
-    {"queryParamCombinationList", &n_anon_308, false},
-    {NULL, NULL, false}
+    {"reason", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchReason, true, false, false},
+    {"queryParamCombinationList", &n_anon_308, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo = {
     .name = "TS29510_Nnrf_NFDiscovery.yaml#NoProfileMatchInfo",
@@ -4514,20 +4514,20 @@ static const mbs_af_sc_node_t n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_ProblemDetails[] = {
-    {"type", &n_TS29571_CommonData_Uri, false},
-    {"title", &n_anon_278, false},
-    {"status", &n_anon_279, false},
-    {"detail", &n_anon_280, false},
-    {"instance", &n_TS29571_CommonData_Uri, false},
-    {"cause", &n_anon_281, false},
-    {"invalidParams", &n_anon_282, false},
-    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false},
-    {"accessTokenError", &n_TS29510_Nnrf_AccessToken_AccessTokenErr, false},
-    {"accessTokenRequest", &n_TS29510_Nnrf_AccessToken_AccessTokenReq, false},
-    {"nrfId", &n_TS29571_CommonData_Fqdn, false},
-    {"supportedApiVersions", &n_anon_304, false},
-    {"noProfileMatchInfo", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo, false},
-    {NULL, NULL, false}
+    {"type", &n_TS29571_CommonData_Uri, false, false, false},
+    {"title", &n_anon_278, false, false, false},
+    {"status", &n_anon_279, false, false, false},
+    {"detail", &n_anon_280, false, false, false},
+    {"instance", &n_TS29571_CommonData_Uri, false, false, false},
+    {"cause", &n_anon_281, false, false, false},
+    {"invalidParams", &n_anon_282, false, false, false},
+    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {"accessTokenError", &n_TS29510_Nnrf_AccessToken_AccessTokenErr, false, false, false},
+    {"accessTokenRequest", &n_TS29510_Nnrf_AccessToken_AccessTokenReq, false, false, false},
+    {"nrfId", &n_TS29571_CommonData_Fqdn, false, false, false},
+    {"supportedApiVersions", &n_anon_304, false, false, false},
+    {"noProfileMatchInfo", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_ProblemDetails = {
     .name = "TS29571_CommonData.yaml#ProblemDetails",
@@ -4582,22 +4582,22 @@ static const mbs_af_sc_node_t n_anon_319 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29537_Npcf_MBSPolicyAuthorization_MbsExtProblemDetails[] = {
-    {"type", &n_TS29571_CommonData_Uri, false},
-    {"title", &n_anon_312, false},
-    {"status", &n_anon_313, false},
-    {"detail", &n_anon_314, false},
-    {"instance", &n_TS29571_CommonData_Uri, false},
-    {"cause", &n_anon_315, false},
-    {"invalidParams", &n_anon_316, false},
-    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false},
-    {"accessTokenError", &n_TS29510_Nnrf_AccessToken_AccessTokenErr, false},
-    {"accessTokenRequest", &n_TS29510_Nnrf_AccessToken_AccessTokenReq, false},
-    {"nrfId", &n_TS29571_CommonData_Fqdn, false},
-    {"supportedApiVersions", &n_anon_317, false},
-    {"noProfileMatchInfo", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo, false},
-    {"accMbsServInfo", &n_anon_319, false},
-    {"accMaxMbsBw", &n_TS29571_CommonData_BitRate, false},
-    {NULL, NULL, false}
+    {"type", &n_TS29571_CommonData_Uri, false, false, false},
+    {"title", &n_anon_312, false, false, false},
+    {"status", &n_anon_313, false, false, false},
+    {"detail", &n_anon_314, false, false, false},
+    {"instance", &n_TS29571_CommonData_Uri, false, false, false},
+    {"cause", &n_anon_315, false, false, false},
+    {"invalidParams", &n_anon_316, false, false, false},
+    {"supportedFeatures", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {"accessTokenError", &n_TS29510_Nnrf_AccessToken_AccessTokenErr, false, false, false},
+    {"accessTokenRequest", &n_TS29510_Nnrf_AccessToken_AccessTokenReq, false, false, false},
+    {"nrfId", &n_TS29571_CommonData_Fqdn, false, false, false},
+    {"supportedApiVersions", &n_anon_317, false, false, false},
+    {"noProfileMatchInfo", &n_TS29510_Nnrf_NFDiscovery_NoProfileMatchInfo, false, false, false},
+    {"accMbsServInfo", &n_anon_319, false, false, false},
+    {"accMaxMbsBw", &n_TS29571_CommonData_BitRate, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const char *const g_n_TS29537_Npcf_MBSPolicyAuthorization_MbsExtProblemDetails_one_of_0[] = {"accMbsServInfo", NULL};
 static const char *const g_n_TS29537_Npcf_MBSPolicyAuthorization_MbsExtProblemDetails_one_of_1[] = {"accMaxMbsBw", NULL};
@@ -4615,10 +4615,10 @@ static const mbs_af_sc_node_t n_anon_320 = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29571_CommonData_RedirectResponse[] = {
-    {"cause", &n_anon_320, false},
-    {"targetScp", &n_TS29571_CommonData_Uri, false},
-    {"targetSepp", &n_TS29571_CommonData_Uri, false},
-    {NULL, NULL, false}
+    {"cause", &n_anon_320, false, false, false},
+    {"targetScp", &n_TS29571_CommonData_Uri, false, false, false},
+    {"targetSepp", &n_TS29571_CommonData_Uri, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29571_CommonData_RedirectResponse = {
     .name = "TS29571_CommonData.yaml#RedirectResponse",
@@ -4627,8 +4627,8 @@ static const mbs_af_sc_node_t n_TS29571_CommonData_RedirectResponse = {
 };
 
 static const mbs_af_sc_prop_t p_n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxtPatch[] = {
-    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false},
-    {NULL, NULL, false}
+    {"mbsServInfo", &n_TS29571_CommonData_MbsServiceInfo, false, false, false},
+    {NULL, NULL, false, false, false}
 };
 static const mbs_af_sc_node_t n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxtPatch = {
     .name = "TS29537_Npcf_MBSPolicyAuthorization.yaml#MbsAppSessionCtxtPatch",

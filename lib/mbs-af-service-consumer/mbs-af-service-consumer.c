@@ -220,6 +220,18 @@ static const mbs_af_sc_response_t *find_response(const mbs_af_sc_op_t *op, int s
     return def;
 }
 
+char *mbs_af_sc_session_subscription_uri(const char *session_uri, const char *subscription_id)
+{
+    size_t n;
+
+    if (!session_uri || !*session_uri || !subscription_id || !*subscription_id) return NULL;
+    n = strlen(session_uri);
+    while (n > 0 && session_uri[n - 1] == '/') n--;
+    /* The AF builds the URI of the subscription made with the session from the URI of the session. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 4.4.29.3.2. */
+    return ogs_msprintf("%.*s/subscriptions/%s", (int)n, session_uri, subscription_id);
+}
+
 mbs_af_sc_result_t *mbs_af_sc_response_handle(mbs_af_sc_op_id_t id, const cJSON *request_body,
                                               const ogs_sbi_response_t *response)
 {
@@ -346,6 +358,10 @@ ogs_sbi_response_t *mbs_af_sc_notification_receive(mbs_af_sc_cb_id_t id, const o
         return notification_error(400, "Bad Request", "the notification body is not JSON", "INVALID_MSG_FORMAT");
     }
     if (cb->body && !mbs_af_sc_schema_check(cb->body, json, check_err, sizeof(check_err))) {
+        cJSON_Delete(json);
+        return notification_error(400, "Bad Request", check_err, "INVALID_MSG_FORMAT");
+    }
+    if (!_mbs_af_sc_rules_check_notification(cb, json, check_err, sizeof(check_err))) {
         cJSON_Delete(json);
         return notification_error(400, "Bad Request", check_err, "INVALID_MSG_FORMAT");
     }
