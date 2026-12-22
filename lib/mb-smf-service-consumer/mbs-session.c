@@ -463,8 +463,14 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
     /* copy contact PCF on update flag */
     dst->contact_pcf_ind = src->contact_pcf_ind;
 
-    /* copy area session id */
-    dst->area_session_id = src->area_session_id;
+    /* copy area session id (each copy owns its own, both are freed with the session) */
+    if (src->area_session_id) {
+        if (!dst->area_session_id) dst->area_session_id = ogs_calloc(1, sizeof(*dst->area_session_id));
+        *dst->area_session_id = *src->area_session_id;
+    } else if (dst->area_session_id) {
+        ogs_free(dst->area_session_id);
+        dst->area_session_id = NULL;
+    }
 
     /* copy mbs service area lists */
     _mbs_service_area_copy(&dst->mbs_service_area, src->mbs_service_area);

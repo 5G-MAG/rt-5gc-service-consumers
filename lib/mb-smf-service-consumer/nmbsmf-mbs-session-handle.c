@@ -9,6 +9,7 @@
  */
 #define _DEFAULT_SOURCE     /* See feature_test_macros(7) */
 #define _XOPEN_SOURCE       /* See feature_test_macros(7) */
+#include <stdint.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netdb.h>
@@ -117,6 +118,20 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
         _tmgi_replace_sbi_object(tmgi, sess->sbi_object);
 
         sess->session.tmgi = _priv_tmgi_to_public(tmgi);
+    }
+
+    /* The MB-SMF answers with the Area Session ID of a location dependent session: it names that part of the session later.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    if (sess->session.location_dependent) {
+        if (!mbs_session->is_area_session_id || mbs_session->area_session_id < 0 ||
+                mbs_session->area_session_id > UINT16_MAX) {
+            ogs_error("Location dependent MBS Session created but no valid areaSessionId in the response from the MB-SMF");
+            return OGS_ERROR;
+        }
+        if (!sess->session.area_session_id) {
+            sess->session.area_session_id = ogs_calloc(1, sizeof(*sess->session.area_session_id));
+        }
+        *sess->session.area_session_id = (uint16_t)mbs_session->area_session_id;
     }
 
     if (mbs_session->mbs_session_id->ssm && mbs_session->mbs_session_id->ssm->source_ip_addr &&
