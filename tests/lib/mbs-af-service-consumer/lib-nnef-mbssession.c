@@ -66,11 +66,14 @@ static bool test_create_is_a_post_of_the_create_request_on_the_sessions_collecti
 
 /*
  * What an MBS session creation carries follows from the type of the session
+ * Cases: c8ac258382a8 1c40e1a2750b
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- within the "tmgiAllocReq" attribute, the TMGI allocation request indication, if the "mbsSessionId" attribute is either absent or does not contain a TMGI; and”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- within the "activityStatus" attribute, the MBS session activity status (i.e. active or inactive); and”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- within the " mbsFsaIdList" attribute, the list of MBS frequency selection area Identifiers (i.e. FSA IDs); and”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- when the "5MBS2" feature is supported:”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- within the "nrRedCapUeInfo" attribute, the NR RedCap UE Information.”
+ * TS 23.247 V19.3.0 clause 7.1.1.2: “For broadcast communication, the AF may include the information that the broadcast MBS session is intended for NR (e)RedCap UEs only, or UEs that are neither NR RedCap UEs nor NR eRedCap UEs, or any kind of UEs in the "NR RedCap UE Information" parameter (as defined in clause 6.19).”
+ * TS 23.247 V19.3.0 clause 6.1.2: “For a Multicast MBS session, it is required that the 5GC authorizes the UE based on the MBS subscription data and whether the Multicast MBS session is "open to any UEs", which are preconfigured, or provided by the AF (see clause 7.2.9).”
  */
 static bool test_create_follows_the_rules_of_the_session_attributes(unit_test_ctx *ctx)
 {
@@ -191,9 +194,12 @@ static bool test_update_is_a_patch_of_the_individual_session_resource(unit_test_
 
 /*
  * Only some attributes of an MBS session are modified
+ * Cases: a869e35f6333 9adf5412176c
  * TS 29.522 V19.7.0 clause 4.4.29.3.3: “For a multicast or a broadcast MBS session, only the "mbsServiceArea" attribute, and/or the "mbsServInfo" attribute may be modified.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.3: “For a multicast MBS session, the "activityStatus" attribute may also be modified.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.3: “For a broadcast MBS session, the "mbsFsaIdList" attribute may also be modified.”
+ * TS 23.247 V19.3.0 clause 7.1.1.6: "1. AF of content provider initiates MBS Session Update to a NEF/MBSF, e.g. to update MBS service area and/or update MBS Service Information (as defined in clause 6.14), or to activate or deactivate an MBS session. AF may provide updated information for an MBS session (identified by MBS session ID) by sending an Nnef_MBSSession_Update Request (MBS Session ID, [MBS Service Information], [MBS service area], [MBS session state (active/inactive)], [NR RedCap UE Information])."
+ * TS 23.247 V19.3.0 clause 7.3.3: "1. The AF starts MBS session update procedure by sending Nnef_MBSSession_Update Request to the NEF/MBSF with TMGI (steps 1-6 and steps 9-10 in Figure 7.1.1.6-1, or steps 1-12 and steps 15-16 in Figure 7.1.1.7-1). The AF may adjust service requirement and/or broadcast area. The service requirements adjustment may lead to addition of new MBS QoS Flow(s), removal of existing MBS QoS Flow(s) or update of existing MBS QoS Flow(s)."
  */
 static bool test_only_the_modifiable_attributes_of_a_session_are_patched(unit_test_ctx *ctx)
 {
@@ -349,7 +355,7 @@ static bool test_status_notification_is_acknowledged_with_204(unit_test_ctx *ctx
 
 /*
  * The provisioning of MBS session authorization information is a POST of an MbsPpData on the MBS Parameters Provisionings collection
- * Cases: 257ebf957a94 c2b930c78771 2d7eaec2b456 35edbe4450cc ef9a517d1e1e 694cbe4e533e a359b74c6dd9 ef1fd9931f21 7d697d3e8fcc 18d1d6cd8c5f ddaa31146e77 f5243a0a8db2 83019679c33a e0509e129a66 07932f11ac75
+ * Cases: 257ebf957a94 c2b930c78771 2d7eaec2b456 35edbe4450cc ef9a517d1e1e 694cbe4e533e a359b74c6dd9 ef1fd9931f21 7d697d3e8fcc 18d1d6cd8c5f ddaa31146e77 f5243a0a8db2 83019679c33a e0509e129a66 07932f11ac75 c6fcbd36f8d2 f845d7cdd386
  * TS 29.522 V19.7.0 clause 5.20.2.6.3.2: "This method enables an AF to request the creation of a new MBS Parameters Provisioning at the NEF."
  * TS 29.522 V19.7.0 clause 5.20.2.6.3.2: "This method shall support the URI query parameters specified in table 5.20.2.6.3.2-1."
  * TS 29.522 V19.7.0 clause 5.20.2.6.3.2: "This method shall support the request data structures specified in table 5.20.2.6.3.2-2 and the response data structures and response codes specified in table 5.20.2.6.3.2-3."
@@ -364,6 +370,8 @@ static bool test_status_notification_is_acknowledged_with_204(unit_test_ctx *ctx
  * TS 29.522 V19.7.0 clause 4.4.29.4.2: “- within the "gpsisList" attribute, the list of the GPSI(s) of the member UE(s) constituting the multicast MBS group, if the multicast MBS group has not yet been created or the list of its member(s) needs to be updated; and”
  * TS 29.522 V19.7.0 clause 4.4.29.4.2: “- within the "mbsSessionIdList" attribute, the identifier(s) of the multicast MBS Session(s) that the multicast MBS group is authorized to join;”
  * TS 29.522 V19.7.0 clause 4.4.29.4.2: “- within the "suppFeat" attribute, the features supported by the AF, if applicable (i.e. feature negociation needs to take place).”
+ * TS 23.247 V19.3.0 clause 7.2.9: "- The AF may provision the MBS Session Authorization information to the 5GC. The MBS Session Authorization information is associated with a group of UEs."
+ * TS 23.247 V19.3.0 clause 7.2.9: "- The AF may support multicast MBS group membership management and provide parameters as described in Table 7.2.9-2."
  */
 static bool test_parameters_provisioning_is_a_post_on_the_mbs_pp_collection(unit_test_ctx *ctx)
 {
@@ -393,13 +401,14 @@ static bool test_parameters_provisioning_is_a_post_on_the_mbs_pp_collection(unit
 
 /*
  * The provisioning of MBS session assistance information announces the 5MBS2 feature
- * Cases: 7a86cfb87447 5aad0c223693 f8ab904bea75 5153f1673b53 b6ba19f18dbb bc38deb727ce
+ * Cases: 7a86cfb87447 5aad0c223693 f8ab904bea75 5153f1673b53 b6ba19f18dbb bc38deb727ce 276171f495a4 b8f83efc7b56
  * TS 29.522 V19.7.0 clause 4.4.29.4.3: “When the "5MBS2" feature is supported, this procedure is used by an AF to request the creation/update/deletion of an MBS Session Assistance information provisioning for multicast MBS sessions.”
  * TS 29.522 V19.7.0 clause 4.4.29.4.3: “In order to request the creation of an MBS Parameters Provisioning for the purpose of MBS Session Assistance information provisioning for multicast MBS sessions, an AF shall trigger the Nnef_MBSSession API by sending an HTTP POST request to the NEF targeting the "MBS Parameters Provisionings" colle”
  * TS 29.522 V19.7.0 clause 4.4.29.4.1: "The procedures described in the clauses below are used by an AF to perform MBS parameters provisioning, in order to carry out one or more of the following procedures:"
  * TS 29.522 V19.7.0 clause 4.4.29.4.3: “- within the "afId" attribute, the identifier of the AF that is sending the request;”
  * TS 29.522 V19.7.0 clause 4.4.29.4.3: “- within the "mbsSessAssistInfo" attribute, the MBS Session Assistance information to be provisioned; and”
  * TS 29.522 V19.7.0 clause 4.4.29.4.3: “- within the "suppFeat" attribute, the features supported by the AF, which shall include the support of the "5MBS2" feature.”
+ * TS 23.247 V19.3.0 clause 7.2.9: "After the AF obtains the MBS Session ID of a multicast MBS Session as specified in clauses 7.1.1.2 and 7.1.1.3, the AF may provision the MBS Session assistance information for the UE(s) via NEF to UDM using the procedure of external parameter provisioning as specified clause 4.15.6.2 of TS 23.502 [6] with the following enhancements:"
  */
 static bool test_assistance_information_provisioning_needs_the_5mbs2_feature(unit_test_ctx *ctx)
 {
@@ -477,13 +486,13 @@ static bool test_parameters_provisioning_is_deleted_with_a_delete(unit_test_ctx 
 static const unit_test_t nnef_mbssession_tests[] = {
     { .name = "nnef-mbssession: create is a post of the create request on the sessions collection [c93e16e16f7d 9d2ca84c1cbb]",
       .fn = test_create_is_a_post_of_the_create_request_on_the_sessions_collection },
-    { .name = "nnef-mbssession: the creation follows the rules of the session attributes",
+    { .name = "nnef-mbssession: the creation follows the rules of the session attributes [c8ac258382a8 1c40e1a2750b]",
       .fn = test_create_follows_the_rules_of_the_session_attributes },
     { .name = "nnef-mbssession: the creation response has what the request asked for",
       .fn = test_create_response_has_what_the_request_asked_for },
     { .name = "nnef-mbssession: update is a patch of the individual session resource [56a44cea9397 fe53d865b0b7]",
       .fn = test_update_is_a_patch_of_the_individual_session_resource },
-    { .name = "nnef-mbssession: only the modifiable attributes of a session are patched",
+    { .name = "nnef-mbssession: only the modifiable attributes of a session are patched [a869e35f6333 9adf5412176c]",
       .fn = test_only_the_modifiable_attributes_of_a_session_are_patched },
     { .name = "nnef-mbssession: delete is a delete of the individual session resource [2568a0b06722 6ba5cd3b88db]",
       .fn = test_delete_is_a_delete_of_the_individual_session_resource },
