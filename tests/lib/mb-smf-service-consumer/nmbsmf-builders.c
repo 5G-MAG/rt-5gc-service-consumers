@@ -248,7 +248,7 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         PATCH_FIELD(contact_pcf_ind, "contactPcfInd", cJSON_CreateBool);
         /* area_session_id is read-only */
         APPEND_PATCH_LIST(mbs_service_area, "mbsServiceArea", _mbs_service_area_patch_list);
-        APPEND_PATCH_LIST(ext_mbs_service_area, "extMbsServiceArea", _ext_mbs_service_area_patch_list);
+        FIELD_STRUCT_NOT_UPDATEABLE(ext_mbs_service_area, "external MBS service area", _ext_mbs_service_area_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(dnn, "DNN", __string_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(snssai, "S-NSSAI", __snssai_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(start_time, "start time", __ogs_time_equal);
@@ -649,6 +649,41 @@ static bool test_create_sess(unit_test_ctx *ctx)
     return true;
 }
 
+/* The external MBS service area is not sent to the MB-SMF over Nmbsmf */
+static bool test_create_sess_external_area_not_sent(unit_test_ctx *ctx)
+{
+    /* TS 29.571 V19.8.0 clause 5.9.4.6: "This IE may be present only over the N33 interface; it shall not be present over other interfaces." */
+    /* TS 26.502 V19.6.0 clause 4.5.9: "External-facing target service area identification at reference point N33 is translated by the NEF into the appropriate form(s) as required." */
+    mb_smf_sc_ext_mbs_service_area_t ext_mbs_service_area = {};
+    mb_smf_sc_civic_address_t addr1 = { .country = (char*)"UK" };
+    ogs_list_add(&ext_mbs_service_area.civic_addresses, &addr1);
+
+    /* a session that holds an external area is refused: nothing is sent, and the area is not silently dropped */
+    _priv_mbs_session_t session = {
+        .session.service_type = MBS_SERVICE_TYPE_BROADCAST,
+        .session.ext_mbs_service_area = &ext_mbs_service_area
+    };
+    ogs_sbi_request_t *req = _nmbsmf_mbs_session_build_create((void*)&session, NULL);
+    UT_PTR_NULL(req);
+
+    /* an external area without any area in it is no external area: the request is built and carries none */
+    mb_smf_sc_ext_mbs_service_area_t empty_area = {};
+    session.session.ext_mbs_service_area = &empty_area;
+    req = _nmbsmf_mbs_session_build_create((void*)&session, NULL);
+    UT_PTR_NOT_NULL(req);
+    cJSON *json = cJSON_Parse(req->http.content);
+    UT_PTR_NOT_NULL(json);
+    OpenAPI_create_req_data_t *create_req_data = OpenAPI_create_req_data_parseFromJSON(json);
+    cJSON_Delete(json);
+    UT_PTR_NOT_NULL(create_req_data);
+    UT_PTR_NOT_NULL(create_req_data->mbs_session);
+    UT_PTR_NULL(create_req_data->mbs_session->ext_mbs_service_area);
+    OpenAPI_create_req_data_free(create_req_data);
+    ogs_sbi_request_free(req);
+
+    return true;
+}
+
 /* The Associated Session Id (TS 29.571 AssociatedSessionId: an Ssm or a string) of a session reaches the Nmbsmf Create request */
 static bool __associated_id_in_create(const char *string, bool ssm, cJSON **out_assoc)
 {
@@ -885,7 +920,7 @@ static bool test_create_sess_all_fields(unit_test_ctx *ctx)
         .session.contact_pcf_ind = true,
         .session.area_session_id = NULL, /* read-only */
         .session.mbs_service_area = &mbs_service_area,
-        .session.ext_mbs_service_area = &ext_mbs_service_area,
+        .session.ext_mbs_service_area = NULL, /* never sent to the MB-SMF, see test_create_sess_external_area_not_sent() */
         .session.dnn = dnn,
         .session.snssai = &snssai,
         .session.start_time = &start_time,
@@ -983,13 +1018,17 @@ static bool test_create_sess_all_fields(unit_test_ctx *ctx)
     UT_STR_EQUAL(tai_item->tac, "654321");
     UT_STR_EQUAL(tai_item->nid, "456789ABCDE");
 
-    UT_PTR_NOT_NULL(create_req_data->mbs_session->ext_mbs_service_area);
-    UT_PTR_NULL(create_req_data->mbs_session->ext_mbs_service_area->geographic_area_list);
-    UT_PTR_NOT_NULL(create_req_data->mbs_session->ext_mbs_service_area->civic_address_list);
-    UT_JSON_LIST_SIZE(create_req_data->mbs_session->ext_mbs_service_area->civic_address_list, 1);
-    UT_PTR_NOT_NULL(create_req_data->mbs_session->ext_mbs_service_area->civic_address_list->first->data);
+    /* The external service area is not part of the Create request (Nmbsmf is not N33), so the conversion of its
+       civic address is checked on its own. */
+    UT_PTR_NULL(create_req_data->mbs_session->ext_mbs_service_area);
+    OpenAPI_external_mbs_service_area_t *api_ext = _ext_mbs_service_area_to_openapi(&ext_mbs_service_area);
+    UT_PTR_NOT_NULL(api_ext);
+    UT_PTR_NULL(api_ext->geographic_area_list);
+    UT_PTR_NOT_NULL(api_ext->civic_address_list);
+    UT_JSON_LIST_SIZE(api_ext->civic_address_list, 1);
+    UT_PTR_NOT_NULL(api_ext->civic_address_list->first->data);
     OpenAPI_civic_address_t *api_civic_addr =
-                    (OpenAPI_civic_address_t*)create_req_data->mbs_session->ext_mbs_service_area->civic_address_list->first->data;
+                    (OpenAPI_civic_address_t*)api_ext->civic_address_list->first->data;
     UT_STR_EQUAL(api_civic_addr->country, "UK");
     UT_STR_EQUAL(api_civic_addr->a1, "State/County");
     UT_STR_EQUAL(api_civic_addr->a2, "Province");
@@ -1510,6 +1549,11 @@ static const unit_test_t test_create_sess_desc = {
     .fn = test_create_sess
 };
 
+static const unit_test_t test_create_sess_external_area_not_sent_desc = {
+    .name = "nmbsmf-mbs-session: an external MBS service area is not sent to the MB-SMF over Nmbsmf",
+    .fn = test_create_sess_external_area_not_sent
+};
+
 static const unit_test_t test_create_sess_associated_session_id_desc = {
     .name = "nmbsmf-mbs-session: the Associated Session Id of a session is sent in the Create request",
     .fn = test_create_sess_associated_session_id
@@ -1558,6 +1602,7 @@ static void _init_fn()
     register_unit_test(&test_delete_tmgi_desc);
 
     register_unit_test(&test_create_sess_desc);
+    register_unit_test(&test_create_sess_external_area_not_sent_desc);
     register_unit_test(&test_create_sess_associated_session_id_desc);
     register_unit_test(&test_create_sess_with_subsc_desc);
     register_unit_test(&test_create_sess_all_fields_desc);

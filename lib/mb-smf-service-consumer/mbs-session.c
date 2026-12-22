@@ -648,7 +648,9 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         PATCH_FIELD(contact_pcf_ind, "contactPcfInd", cJSON_CreateBool);
         /* area_session_id is read-only */
         APPEND_PATCH_LIST(mbs_service_area, "mbsServiceArea", _mbs_service_area_patch_list);
-        APPEND_PATCH_LIST(ext_mbs_service_area, "extMbsServiceArea", _ext_mbs_service_area_patch_list);
+        /* extMbsServiceArea is for N33 only, so no patch is made for it over Nmbsmf.
+         * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6. */
+        FIELD_STRUCT_NOT_UPDATEABLE(ext_mbs_service_area, "external MBS service area", _ext_mbs_service_area_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(dnn, "DNN", __string_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(snssai, "S-NSSAI", __snssai_equal);
         FIELD_STRUCT_NOT_UPDATEABLE(start_time, "start time", __ogs_time_equal);
