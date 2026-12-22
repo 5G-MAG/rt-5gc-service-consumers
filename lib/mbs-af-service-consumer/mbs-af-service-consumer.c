@@ -92,13 +92,102 @@ char *mbs_af_sc_resource_uri(mbs_af_sc_op_id_t creating_op, const char *api_root
     return uri;
 }
 
+/* The value of a query parameter, percent-encoded: all but the unreserved characters of IETF RFC 3986 */
+static char *query_value_encode(const char *text)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    char *out = ogs_malloc(strlen(text) * 3 + 1), *o = out;
+    const unsigned char *t;
+
+    if (!out) return NULL;
+    for (t = (const unsigned char*)text; *t; t++) {
+        if ((*t >= 'A' && *t <= 'Z') || (*t >= 'a' && *t <= 'z') || (*t >= '0' && *t <= '9') ||
+            *t == '-' || *t == '.' || *t == '_' || *t == '~') {
+            *o++ = (char)*t;
+        } else {
+            *o++ = '%';
+            *o++ = hex[*t >> 4];
+            *o++ = hex[*t & 15];
+        }
+    }
+    *o = '\0';
+    return out;
+}
+
+/* The query string of the request (without the question mark, NULL if there is none), from the parameters given */
+static bool query_string_build(const mbs_af_sc_op_t *op, const cJSON *query, char **out, char *err, size_t err_len)
+{
+    const mbs_af_sc_param_t *p;
+    const cJSON *item;
+    char check_err[MBS_AF_SC_ERR_LEN];
+    char *q = NULL;
+
+    *out = NULL;
+    if (query && !cJSON_IsObject(query)) {
+        set_err(err, err_len, "%s: the query parameters are not an object%s", op->operation_id, NULL);
+        return false;
+    }
+    cJSON_ArrayForEach(item, query) {
+        for (p = op->query_params; p && p->name; p++) {
+            if (item->string && !strcmp(p->name, item->string)) break;
+        }
+        if (!p || !p->name) {
+            set_err(err, err_len, "%s: the operation has no query parameter %s", op->operation_id, item->string);
+            return false;
+        }
+    }
+    for (p = op->query_params; p && p->name; p++) {
+        const cJSON *value = query ? cJSON_GetObjectItemCaseSensitive((cJSON*)query, p->name) : NULL;
+        char *text, *enc, *joined;
+
+        if (!value) {
+            if (p->required) {
+                set_err(err, err_len, "%s: the query parameter %s is mandatory", op->operation_id, p->name);
+                if (q) ogs_free(q);
+                return false;
+            }
+            continue;
+        }
+        if (p->node && !mbs_af_sc_schema_check_flags(p->node, value, MBS_AF_SC_CHECK_STRICT, check_err, sizeof(check_err))) {
+            if (err && err_len) snprintf(err, err_len, "%s: the query parameter %s: %s", op->operation_id, p->name, check_err);
+            if (q) ogs_free(q);
+            return false;
+        }
+        /* a parameter that carries content is the JSON text of its value, the other ones are plain */
+        if (!p->node && cJSON_IsString(value)) text = ogs_strdup(value->valuestring);
+        else text = cJSON_PrintUnformatted((cJSON*)value);
+        enc = text ? query_value_encode(text) : NULL;
+        if (text) {
+            if (p->node) cJSON_free(text);
+            else ogs_free(text);
+        }
+        if (!enc) {
+            if (q) ogs_free(q);
+            return false;
+        }
+        joined = ogs_msprintf("%s%s%s=%s", q ? q : "", q ? "&" : "", p->name, enc);
+        ogs_free(enc);
+        if (q) ogs_free(q);
+        q = joined;
+    }
+    *out = q;
+    return true;
+}
+
 ogs_sbi_request_t *mbs_af_sc_request_build(mbs_af_sc_op_id_t id, const char *target, const cJSON *body,
                                            char *err, size_t err_len)
+{
+    return mbs_af_sc_request_build_query(id, target, body, NULL, err, err_len);
+}
+
+ogs_sbi_request_t *mbs_af_sc_request_build_query(mbs_af_sc_op_id_t id, const char *target, const cJSON *body,
+                                                 const cJSON *query, char *err, size_t err_len)
 {
     const mbs_af_sc_op_t *op = mbs_af_sc_op_get(id);
     ogs_sbi_message_t msg;
     ogs_sbi_request_t *req;
     char *uri = NULL;
+    char *query_string = NULL;
     char *content = NULL;
     char check_err[MBS_AF_SC_ERR_LEN];
     bool is_resource;
@@ -140,6 +229,8 @@ ogs_sbi_request_t *mbs_af_sc_request_build(mbs_af_sc_op_id_t id, const char *tar
         return NULL;
     }
 
+    if (!query_string_build(op, query, &query_string, err, err_len)) return NULL;
+
     is_resource = strchr(op->path, '{') != NULL;
     if (is_resource) {
         if (strncmp(target, "http://", 7) && strncmp(target, "https://", 8)) {
@@ -150,6 +241,13 @@ ogs_sbi_request_t *mbs_af_sc_request_build(mbs_af_sc_op_id_t id, const char *tar
     } else {
         uri = api_collection_uri(op, target);
     }
+    if (uri && query_string) {
+        char *with_query = ogs_msprintf("%s?%s", uri, query_string);
+
+        ogs_free(uri);
+        uri = with_query;
+    }
+    if (query_string) ogs_free(query_string);
     if (!uri) return NULL;
 
     memset(&msg, 0, sizeof(msg));

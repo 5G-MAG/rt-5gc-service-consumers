@@ -68,6 +68,15 @@ MBS_AF_SC_API const mbs_af_sc_callback_t *mbs_af_sc_callback_get(mbs_af_sc_cb_id
 MBS_AF_SC_API ogs_sbi_request_t *mbs_af_sc_request_build(mbs_af_sc_op_id_t id, const char *target, const cJSON *body,
                                            char *err, size_t err_len);
 
+/*
+ * The same for an operation with query parameters: the object holds the parameters that are given, each under its
+ * name. The value of a parameter that carries content (e.g. the MBS session identifier of the Nbsf_Management
+ * Discovery request) is checked against the data type that the API gives it, and is sent as its percent-encoded JSON
+ * text.
+ */
+MBS_AF_SC_API ogs_sbi_request_t *mbs_af_sc_request_build_query(mbs_af_sc_op_id_t id, const char *target,
+                                           const cJSON *body, const cJSON *query, char *err, size_t err_len);
+
 /* Does the string of supported features (hexadecimal, TS 29.571 clause 5.2.2) indicate support of the feature n? */
 MBS_AF_SC_API bool mbs_af_sc_feature_supported(const char *supp_feat, int feature_number);
 

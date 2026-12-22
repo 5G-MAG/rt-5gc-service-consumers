@@ -35,6 +35,12 @@ TAGS = {
     "IPTVConfiguration": "IPTV",
     "Nmbsf_MBSUserService": "MBSF_USER_SERVICE",
     "Nmbsf_MBSUserDataIngestSession": "MBSF_UD_INGEST",
+    "Nbsf_Management": "BSF",
+}
+
+# The operations of an API that the library carries, when it is not all of them
+ONLY_OPS = {
+    "Nbsf_Management": {"GetPCFMbsBinding"},
 }
 
 ROOTS = [
@@ -48,6 +54,7 @@ ROOTS = [
     ("IPTVConfiguration", "TS29522_IPTVConfiguration.yaml", "29.522", "Rel-19", "19.7.0"),
     ("Nmbsf_MBSUserService", "TS29580_Nmbsf_MBSUserService.yaml", "29.580", "Rel-19", "19.6.0"),
     ("Nmbsf_MBSUserDataIngestSession", "TS29580_Nmbsf_MBSUserDataIngestSession.yaml", "29.580", "Rel-19", "19.6.0"),
+    ("Nbsf_Management", "TS29521_Nbsf_Management.yaml", "29.521", "Rel-19", "19.7.0"),
 ]
 
 SPEC_RE = re.compile(r"^TS(\d\d)(\d\d\d)_")
@@ -328,6 +335,18 @@ class Gen:
             for method, op in item.items():
                 if method == "parameters":
                     continue
+                if api in ONLY_OPS and op["operationId"] not in ONLY_OPS[api]:
+                    continue
+                query = []
+                for prm in op.get("parameters") or []:
+                    if prm.get("in") != "query":
+                        continue
+                    node = None
+                    if "content" in prm:
+                        for _, body in prm["content"].items():
+                            node = self.emit_inline(fname, body["schema"], "%s query %s" % (op["operationId"], prm["name"]))
+                            break
+                    query.append((prm["name"], bool(prm.get("required")), node))
                 rb = op.get("requestBody")
                 req_ct, req_node, req_required = None, None, False
                 if rb:
@@ -343,7 +362,7 @@ class Gen:
                     resps.append((status, ctype, node, loc))
                 ops.append(dict(api=api, api_name=api_name, api_ver=api_ver, op_id=op["operationId"],
                                 method=method.upper(), path=path, req_ct=req_ct, req_node=req_node,
-                                req_required=req_required, resps=resps))
+                                req_required=req_required, resps=resps, query=query))
                 for cbn, cb in (op.get("callbacks") or {}).items():
                     for expr, citem in cb.items():
                         for cm, cop in citem.items():
@@ -427,6 +446,11 @@ def main():
 
     for i, o in enumerate(all_ops):
         c.append("static const mbs_af_sc_response_t r_op%d[] = {\n%s\n};" % (i, "\n".join(resp_table(o))))
+        if o["query"]:
+            rows = ["    {%s, %s, %s}," % (c_str(n), "true" if rq else "false", "&" + nd if nd else "NULL")
+                    for n, rq, nd in o["query"]]
+            rows.append("    {NULL, false, NULL}")
+            c.append("static const mbs_af_sc_param_t q_op%d[] = {\n%s\n};" % (i, "\n".join(rows)))
     c.append("")
     c.append("const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {")
     for i, o in enumerate(all_ops):
@@ -436,7 +460,8 @@ def main():
         c.append("     .method = %s, .path = %s, .request_content_type = %s, .request_body = %s,"
                  % (c_str(o["method"]), c_str(o["path"]), c_str(o["req_ct"]) if o["req_ct"] else "NULL",
                     "&" + o["req_node"] if o["req_node"] else "NULL"))
-        c.append("     .request_body_required = %s, .responses = r_op%d}," % ("true" if o["req_required"] else "false", i))
+        c.append("     .request_body_required = %s, .responses = r_op%d, .query_params = %s}," %
+                 ("true" if o["req_required"] else "false", i, "q_op%d" % i if o["query"] else "NULL"))
     c.append("};")
     c.append("")
     for i, cb in enumerate(all_cbs):

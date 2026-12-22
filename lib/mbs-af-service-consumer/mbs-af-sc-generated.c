@@ -9,6 +9,7 @@
  *   TS 29.522 V19.7.0: TS29522_IPTVConfiguration.yaml
  *   TS 29.580 V19.6.0: TS29580_Nmbsf_MBSUserService.yaml
  *   TS 29.580 V19.6.0: TS29580_Nmbsf_MBSUserDataIngestSession.yaml
+ *   TS 29.521 V19.7.0: TS29521_Nbsf_Management.yaml
  *   referenced: TS26510_CommonData.yaml (Rel-19/TS_26.510/19.2.0/TS26510_CommonData.yaml)
  *   referenced: TS26517_MBSUserServiceAnnouncement.yaml (Rel-19/TS_26.517/19.3.0/TS26517_MBSUserServiceAnnouncement.yaml)
  *   referenced: TS29122_CommonData.yaml (open5gs support/standard)
@@ -545,6 +546,17 @@ static const mbs_af_sc_node_t n_anon_327;
 static const mbs_af_sc_node_t n_anon_328;
 static const mbs_af_sc_node_t n_anon_329;
 static const mbs_af_sc_node_t n_anon_330;
+static const mbs_af_sc_node_t n_anon_331;
+static const mbs_af_sc_node_t n_TS29521_Nbsf_Management_PcfMbsBinding;
+static const mbs_af_sc_node_t n_anon_332;
+static const mbs_af_sc_node_t n_TS29510_Nnrf_NFManagement_IpEndPoint;
+static const mbs_af_sc_node_t n_TS29510_Nnrf_NFManagement_TransportProtocol;
+static const mbs_af_sc_node_t n_anon_333;
+static const mbs_af_sc_node_t n_anon_334;
+static const mbs_af_sc_node_t n_anon_335;
+static const mbs_af_sc_node_t n_TS29521_Nbsf_Management_BindingLevel;
+static const mbs_af_sc_node_t n_anon_336;
+static const mbs_af_sc_node_t n_anon_337;
 
 static const mbs_af_sc_node_t n_anon_1 = {
     .name = "TS29522_MBSTMGI.yaml#TmgiAllocRequest.afId",
@@ -4768,6 +4780,103 @@ static const mbs_af_sc_node_t n_anon_330 = {
     .items = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc
 };
 
+static const char *const e_n_anon_333[] = {"TCP", NULL};
+static const mbs_af_sc_node_t n_anon_333 = {
+    .name = "TS29510_Nnrf_NFManagement.yaml#TransportProtocol|0",
+    .kind = MBS_AF_SC_KIND_STRING,
+    .enum_values = e_n_anon_333
+};
+
+static const mbs_af_sc_node_t n_anon_334 = {
+    .name = "TS29510_Nnrf_NFManagement.yaml#TransportProtocol|1",
+    .kind = MBS_AF_SC_KIND_STRING
+};
+
+static const mbs_af_sc_node_t *const a_n_TS29510_Nnrf_NFManagement_TransportProtocol[] = {&n_anon_333, &n_anon_334, NULL};
+static const mbs_af_sc_node_t n_TS29510_Nnrf_NFManagement_TransportProtocol = {
+    .name = "TS29510_Nnrf_NFManagement.yaml#TransportProtocol",
+    .kind = MBS_AF_SC_KIND_ALT,
+    .alts = a_n_TS29510_Nnrf_NFManagement_TransportProtocol,
+    .alt_exactly_one = false
+};
+
+static const mbs_af_sc_node_t n_anon_335 = {
+    .name = "TS29510_Nnrf_NFManagement.yaml#IpEndPoint.port",
+    .kind = MBS_AF_SC_KIND_INTEGER,
+    .minimum = 0.0,
+    .has_min = true,
+    .maximum = 65535.0,
+    .has_max = true
+};
+
+static const mbs_af_sc_prop_t p_n_TS29510_Nnrf_NFManagement_IpEndPoint[] = {
+    {"ipv4Address", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"ipv6Address", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"transport", &n_TS29510_Nnrf_NFManagement_TransportProtocol, false, false, false},
+    {"port", &n_anon_335, false, false, false},
+    {NULL, NULL, false, false, false}
+};
+static const mbs_af_sc_node_t n_TS29510_Nnrf_NFManagement_IpEndPoint = {
+    .name = "TS29510_Nnrf_NFManagement.yaml#IpEndPoint",
+    .kind = MBS_AF_SC_KIND_OBJECT,
+    .props = p_n_TS29510_Nnrf_NFManagement_IpEndPoint
+};
+
+static const mbs_af_sc_node_t n_anon_332 = {
+    .name = "TS29521_Nbsf_Management.yaml#PcfMbsBinding.pcfIpEndPoints",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 1,
+    .items = &n_TS29510_Nnrf_NFManagement_IpEndPoint
+};
+
+static const char *const e_n_anon_336[] = {"NF_SET", "NF_INSTANCE", NULL};
+static const mbs_af_sc_node_t n_anon_336 = {
+    .name = "TS29521_Nbsf_Management.yaml#BindingLevel|0",
+    .kind = MBS_AF_SC_KIND_STRING,
+    .enum_values = e_n_anon_336
+};
+
+static const mbs_af_sc_node_t n_anon_337 = {
+    .name = "TS29521_Nbsf_Management.yaml#BindingLevel|1",
+    .kind = MBS_AF_SC_KIND_STRING
+};
+
+static const mbs_af_sc_node_t *const a_n_TS29521_Nbsf_Management_BindingLevel[] = {&n_anon_336, &n_anon_337, NULL};
+static const mbs_af_sc_node_t n_TS29521_Nbsf_Management_BindingLevel = {
+    .name = "TS29521_Nbsf_Management.yaml#BindingLevel",
+    .kind = MBS_AF_SC_KIND_ALT,
+    .alts = a_n_TS29521_Nbsf_Management_BindingLevel,
+    .alt_exactly_one = false
+};
+
+static const mbs_af_sc_prop_t p_n_TS29521_Nbsf_Management_PcfMbsBinding[] = {
+    {"mbsSessionId", &n_TS29571_CommonData_MbsSessionId, true, false, false},
+    {"pcfFqdn", &n_TS29571_CommonData_Fqdn, false, false, false},
+    {"pcfIpEndPoints", &n_anon_332, false, false, false},
+    {"pcfId", &n_TS29571_CommonData_NfInstanceId, false, false, false},
+    {"pcfSetId", &n_TS29571_CommonData_NfSetId, false, false, false},
+    {"bindLevel", &n_TS29521_Nbsf_Management_BindingLevel, false, false, false},
+    {"recoveryTime", &n_TS29571_CommonData_DateTime, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, false, false, false},
+    {NULL, NULL, false, false, false}
+};
+static const char *const g_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of_0[] = {"pcfFqdn", NULL};
+static const char *const g_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of_1[] = {"pcfIpEndPoints", NULL};
+static const mbs_af_sc_req_group_t gs_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of[] = {{g_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of_0}, {g_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of_1}, {NULL}};
+static const mbs_af_sc_node_t n_TS29521_Nbsf_Management_PcfMbsBinding = {
+    .name = "TS29521_Nbsf_Management.yaml#PcfMbsBinding",
+    .kind = MBS_AF_SC_KIND_OBJECT,
+    .props = p_n_TS29521_Nbsf_Management_PcfMbsBinding,
+    .any_of = gs_n_TS29521_Nbsf_Management_PcfMbsBinding_any_of
+};
+
+static const mbs_af_sc_node_t n_anon_331 = {
+    .name = "response 200",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 0,
+    .items = &n_TS29521_Nbsf_Management_PcfMbsBinding
+};
+
 static const mbs_af_sc_response_t r_op0[] = {
     {200, "application/json", &n_TS29522_MBSTMGI_TmgiAllocResponse, false},
     {307, NULL, NULL, true},
@@ -5829,206 +5938,231 @@ static const mbs_af_sc_response_t r_op65[] = {
     {0, NULL, NULL, false},
     {-1, NULL, NULL, false}
 };
+static const mbs_af_sc_response_t r_op66[] = {
+    {200, "application/json", &n_anon_331, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {414, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_param_t q_op66[] = {
+    {"mbs-session-id", true, &n_TS29571_CommonData_MbsSessionId},
+    {"supp-feat", false, &n_TS29571_CommonData_SupportedFeatures},
+    {NULL, false, NULL}
+};
 
 const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {
     {.id = MBS_AF_SC_OP_TMGI_ALLOCATE_TMGI, .api = "MBSTMGI", .operation_id = "AllocateTmgi", .api_name = "3gpp-mbs-tmgi", .api_version = "v1",
      .method = "POST", .path = "/allocate", .request_content_type = "application/json", .request_body = &n_TS29522_MBSTMGI_TmgiAllocRequest,
-     .request_body_required = true, .responses = r_op0},
+     .request_body_required = true, .responses = r_op0, .query_params = NULL},
     {.id = MBS_AF_SC_OP_TMGI_DEALLOCATE_TMGI, .api = "MBSTMGI", .operation_id = "DeallocateTmgi", .api_name = "3gpp-mbs-tmgi", .api_version = "v1",
      .method = "POST", .path = "/deallocate", .request_content_type = "application/json", .request_body = &n_TS29522_MBSTMGI_TmgiDeallocRequest,
-     .request_body_required = true, .responses = r_op1},
+     .request_body_required = true, .responses = r_op1, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION, .api = "MBSSession", .operation_id = "CreateMBSSession", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "POST", .path = "/mbs-sessions", .request_content_type = "application/json", .request_body = &n_TS29522_MBSSession_MbsSessionCreateReq,
-     .request_body_required = true, .responses = r_op2},
+     .request_body_required = true, .responses = r_op2, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_MODIFY_IND_MBS_SESSION, .api = "MBSSession", .operation_id = "ModifyIndMBSSession", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "PATCH", .path = "/mbs-sessions/{mbsSessionRef}", .request_content_type = "application/json-patch+json", .request_body = &n_anon_131,
-     .request_body_required = true, .responses = r_op3},
+     .request_body_required = true, .responses = r_op3, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_DELETE_IND_MBS_SESSION, .api = "MBSSession", .operation_id = "DeleteIndMBSSession", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "DELETE", .path = "/mbs-sessions/{mbsSessionRef}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op4},
+     .request_body_required = false, .responses = r_op4, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_READ_MBS_SESSIONS_SUBSCS, .api = "MBSSession", .operation_id = "ReadMBSSessionsSubscs", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "GET", .path = "/mbs-sessions/subscriptions", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op5},
+     .request_body_required = false, .responses = r_op5, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSIONS_SUBSC, .api = "MBSSession", .operation_id = "CreateMBSSessionsSubsc", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "POST", .path = "/mbs-sessions/subscriptions", .request_content_type = "application/json", .request_body = &n_TS29522_MBSSession_MbsSessionSubsc,
-     .request_body_required = true, .responses = r_op6},
+     .request_body_required = true, .responses = r_op6, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_READ_IND_MBS_SESSIONS_SUBSC, .api = "MBSSession", .operation_id = "ReadIndMBSSessionsSubsc", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "GET", .path = "/mbs-sessions/subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op7},
+     .request_body_required = false, .responses = r_op7, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_DELETE_IND_MBS_SESSIONS_SUBSC, .api = "MBSSession", .operation_id = "DeleteIndMBSSessionsSubsc", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "DELETE", .path = "/mbs-sessions/subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op8},
+     .request_body_required = false, .responses = r_op8, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_GET_MBS_PARAMS_PROVISIONINGS, .api = "MBSSession", .operation_id = "GetMBSParamsProvisionings", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "GET", .path = "/mbs-pp", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op9},
+     .request_body_required = false, .responses = r_op9, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_CREATE_MBS_PARAMS_PROVISIONING, .api = "MBSSession", .operation_id = "CreateMBSParamsProvisioning", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "POST", .path = "/mbs-pp", .request_content_type = "application/json", .request_body = &n_TS29522_MBSSession_MbsPpData,
-     .request_body_required = true, .responses = r_op10},
+     .request_body_required = true, .responses = r_op10, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_GET_IND_MBS_PARAMS_PROVISIONING, .api = "MBSSession", .operation_id = "GetIndMBSParamsProvisioning", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "GET", .path = "/mbs-pp/{mbsPpId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op11},
+     .request_body_required = false, .responses = r_op11, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_UPDATE_IND_MBS_PARAMS_PROVISIONING, .api = "MBSSession", .operation_id = "UpdateIndMBSParamsProvisioning", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "PUT", .path = "/mbs-pp/{mbsPpId}", .request_content_type = "application/json", .request_body = &n_TS29522_MBSSession_MbsPpData,
-     .request_body_required = true, .responses = r_op12},
+     .request_body_required = true, .responses = r_op12, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_MODIFY_IND_MBS_PARAMS_PROVISIONING, .api = "MBSSession", .operation_id = "ModifyIndMBSParamsProvisioning", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "PATCH", .path = "/mbs-pp/{mbsPpId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29522_MBSSession_MbsPpDataPatch,
-     .request_body_required = true, .responses = r_op13},
+     .request_body_required = true, .responses = r_op13, .query_params = NULL},
     {.id = MBS_AF_SC_OP_SESSION_DELETE_IND_MBS_PARAMS_PROVISIONING, .api = "MBSSession", .operation_id = "DeleteIndMBSParamsProvisioning", .api_name = "3gpp-mbs-session", .api_version = "v1",
      .method = "DELETE", .path = "/mbs-pp/{mbsPpId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op14},
+     .request_body_required = false, .responses = r_op14, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_RETRIEVE_MBS_USER_SERVICES, .api = "MBSUserService", .operation_id = "RetrieveMBSUserServices", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "GET", .path = "/mbs-user-services", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op15},
+     .request_body_required = false, .responses = r_op15, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_CREATE_MBS_USER_SERVICE, .api = "MBSUserService", .operation_id = "CreateMBSUserService", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "POST", .path = "/mbs-user-services", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
-     .request_body_required = true, .responses = r_op16},
+     .request_body_required = true, .responses = r_op16, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_RETRIEVE_INDIV_MBS_USER_SERVICE, .api = "MBSUserService", .operation_id = "RetrieveIndivMBSUserService", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "GET", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op17},
+     .request_body_required = false, .responses = r_op17, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_UPDATE_INDIV_MBS_USER_SERVICE, .api = "MBSUserService", .operation_id = "UpdateIndivMBSUserService", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "PUT", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
-     .request_body_required = true, .responses = r_op18},
+     .request_body_required = true, .responses = r_op18, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_MODIFY_INDIV_MBS_USER_SERVICE, .api = "MBSUserService", .operation_id = "ModifyIndivMBSUserService", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "PATCH", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserServicePatch,
-     .request_body_required = true, .responses = r_op19},
+     .request_body_required = true, .responses = r_op19, .query_params = NULL},
     {.id = MBS_AF_SC_OP_USER_SERVICE_DELETE_INDIV_MBS_USER_SERVICE, .api = "MBSUserService", .operation_id = "DeleteIndivMBSUserService", .api_name = "3gpp-mbs-us", .api_version = "v1",
      .method = "DELETE", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op20},
+     .request_body_required = false, .responses = r_op20, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_RETRIEVE_MBS_USER_DATA_INGEST_SESSIONS, .api = "MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngestSessions", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/sessions", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op21},
+     .request_body_required = false, .responses = r_op21, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_CREATE_MBS_USER_DATA_INGEST_SESSION, .api = "MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngestSession", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "POST", .path = "/sessions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
-     .request_body_required = true, .responses = r_op22},
+     .request_body_required = true, .responses = r_op22, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_RETRIEVE_INDIV_MBS_USER_DATA_INGEST_SESSION, .api = "MBSUserDataIngestSession", .operation_id = "RetrieveIndivMBSUserDataIngestSession", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op23},
+     .request_body_required = false, .responses = r_op23, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_UPDATE_INDIV_MBS_USER_DATA_INGEST_SESSION, .api = "MBSUserDataIngestSession", .operation_id = "UpdateIndivMBSUserDataIngestSession", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "PUT", .path = "/sessions/{sessionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
-     .request_body_required = true, .responses = r_op24},
+     .request_body_required = true, .responses = r_op24, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_MODIFY_INDIV_MBS_USER_DATA_INGEST_SESSION, .api = "MBSUserDataIngestSession", .operation_id = "ModifyIndivMBSUserDataIngestSession", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "PATCH", .path = "/sessions/{sessionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_anon_249,
-     .request_body_required = true, .responses = r_op25},
+     .request_body_required = true, .responses = r_op25, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_DELETE_INDIV_MBS_USER_DATA_INGEST_SESSION, .api = "MBSUserDataIngestSession", .operation_id = "DeleteIndivMBSUserDataIngestSession", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "DELETE", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op26},
+     .request_body_required = false, .responses = r_op26, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_RETRIEVE_MBS_USER_DATA_ING_STAT_SUBSCS, .api = "MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngStatSubscs", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/status-subscriptions", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op27},
+     .request_body_required = false, .responses = r_op27, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_CREATE_MBS_USER_DATA_ING_STAT_SUBSC, .api = "MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngStatSubsc", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "POST", .path = "/status-subscriptions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
-     .request_body_required = true, .responses = r_op28},
+     .request_body_required = true, .responses = r_op28, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_RETRIEVE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "MBSUserDataIngestSession", .operation_id = "RetrieveIndMBSUserDataIngStatSubsc", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op29},
+     .request_body_required = false, .responses = r_op29, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "MBSUserDataIngestSession", .operation_id = "UpdateIndMBSUserDataIngStatSubsc", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "PUT", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
-     .request_body_required = true, .responses = r_op30},
+     .request_body_required = true, .responses = r_op30, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "MBSUserDataIngestSession", .operation_id = "ModifyIndMBSUserDataIngStatSubsc", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "PATCH", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubscPatch,
-     .request_body_required = true, .responses = r_op31},
+     .request_body_required = true, .responses = r_op31, .query_params = NULL},
     {.id = MBS_AF_SC_OP_UD_INGEST_DELETE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "MBSUserDataIngestSession", .operation_id = "DeleteIndMBSUserDataIngStatSubsc", .api_name = "3gpp-mbs-ud-ingest", .api_version = "v1",
      .method = "DELETE", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op32},
+     .request_body_required = false, .responses = r_op32, .query_params = NULL},
     {.id = MBS_AF_SC_OP_GROUP_MSG_GET_MBS_GROUP_MSG_DELIVERIES, .api = "MBSGroupMsgDelivery", .operation_id = "GetMbsGroupMsgDeliveries", .api_name = "3gpp-mbs-group-msg", .api_version = "v1",
      .method = "GET", .path = "/deliveries", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op33},
+     .request_body_required = false, .responses = r_op33, .query_params = NULL},
     {.id = MBS_AF_SC_OP_GROUP_MSG_CREATE_MBS_GROUP_MSG_DELIVERY, .api = "MBSGroupMsgDelivery", .operation_id = "CreateMbsGroupMsgDelivery", .api_name = "3gpp-mbs-group-msg", .api_version = "v1",
      .method = "POST", .path = "/deliveries", .request_content_type = "application/json", .request_body = &n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDel,
-     .request_body_required = true, .responses = r_op34},
+     .request_body_required = true, .responses = r_op34, .query_params = NULL},
     {.id = MBS_AF_SC_OP_GROUP_MSG_GET_MBS_GROUP_MSG_DELIVERY, .api = "MBSGroupMsgDelivery", .operation_id = "GetMbsGroupMsgDelivery", .api_name = "3gpp-mbs-group-msg", .api_version = "v1",
      .method = "GET", .path = "/deliveries/{delRef}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op35},
+     .request_body_required = false, .responses = r_op35, .query_params = NULL},
     {.id = MBS_AF_SC_OP_GROUP_MSG_MODIFY_MBS_GROUP_MSG_DELIVERY, .api = "MBSGroupMsgDelivery", .operation_id = "ModifyMbsGroupMsgDelivery", .api_name = "3gpp-mbs-group-msg", .api_version = "v1",
      .method = "PATCH", .path = "/deliveries/{delRef}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelPatch,
-     .request_body_required = true, .responses = r_op36},
+     .request_body_required = true, .responses = r_op36, .query_params = NULL},
     {.id = MBS_AF_SC_OP_GROUP_MSG_DELETE_MBS_GROUP_MSG_DELIVERY, .api = "MBSGroupMsgDelivery", .operation_id = "DeleteMbsGroupMsgDelivery", .api_name = "3gpp-mbs-group-msg", .api_version = "v1",
      .method = "DELETE", .path = "/deliveries/{delRef}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op37},
+     .request_body_required = false, .responses = r_op37, .query_params = NULL},
     {.id = MBS_AF_SC_OP_POLICY_AUTH_CREATE_MBS_APP_SESSION_CTXT, .api = "MBSPolicyAuthorization", .operation_id = "CreateMBSAppSessionCtxt", .api_name = "npcf-mbspolicyauth", .api_version = "v1",
      .method = "POST", .path = "/contexts", .request_content_type = "application/json", .request_body = &n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxt,
-     .request_body_required = true, .responses = r_op38},
+     .request_body_required = true, .responses = r_op38, .query_params = NULL},
     {.id = MBS_AF_SC_OP_POLICY_AUTH_GET_MBS_APP_SESSION_CTXT, .api = "MBSPolicyAuthorization", .operation_id = "GetMBSAppSessionCtxt", .api_name = "npcf-mbspolicyauth", .api_version = "v1",
      .method = "GET", .path = "/contexts/{contextId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op39},
+     .request_body_required = false, .responses = r_op39, .query_params = NULL},
     {.id = MBS_AF_SC_OP_POLICY_AUTH_MODIFY_MBS_APP_SESSION_CTXT, .api = "MBSPolicyAuthorization", .operation_id = "ModifyMBSAppSessionCtxt", .api_name = "npcf-mbspolicyauth", .api_version = "v1",
      .method = "PATCH", .path = "/contexts/{contextId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxtPatch,
-     .request_body_required = true, .responses = r_op40},
+     .request_body_required = true, .responses = r_op40, .query_params = NULL},
     {.id = MBS_AF_SC_OP_POLICY_AUTH_DELETE_MBS_APP_SESSION_CTXT, .api = "MBSPolicyAuthorization", .operation_id = "DeleteMBSAppSessionCtxt", .api_name = "npcf-mbspolicyauth", .api_version = "v1",
      .method = "DELETE", .path = "/contexts/{contextId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op41},
+     .request_body_required = false, .responses = r_op41, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_READ_ALL_SUBSCRIPTIONS, .api = "IPTVConfiguration", .operation_id = "ReadAllSubscriptions", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "GET", .path = "/{afId}/configurations", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op42},
+     .request_body_required = false, .responses = r_op42, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_CREATE_NEW_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "CreateNewSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "POST", .path = "/{afId}/configurations", .request_content_type = "application/json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigData,
-     .request_body_required = true, .responses = r_op43},
+     .request_body_required = true, .responses = r_op43, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_READ_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "ReadAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "GET", .path = "/{afId}/configurations/{configurationId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op44},
+     .request_body_required = false, .responses = r_op44, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_FULLY_UPDATE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "FullyUpdateAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "PUT", .path = "/{afId}/configurations/{configurationId}", .request_content_type = "application/json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigData,
-     .request_body_required = true, .responses = r_op45},
+     .request_body_required = true, .responses = r_op45, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_PARTIAL_UPDATE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "PartialUpdateAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "PATCH", .path = "/{afId}/configurations/{configurationId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigDataPatch,
-     .request_body_required = true, .responses = r_op46},
+     .request_body_required = true, .responses = r_op46, .query_params = NULL},
     {.id = MBS_AF_SC_OP_IPTV_DELETE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "DeleteAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "DELETE", .path = "/{afId}/configurations/{configurationId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op47},
+     .request_body_required = false, .responses = r_op47, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_RETRIEVE_MBS_USER_SERVICES, .api = "Nmbsf_MBSUserService", .operation_id = "RetrieveMBSUserServices", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "GET", .path = "/mbs-user-services", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op48},
+     .request_body_required = false, .responses = r_op48, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_CREATE_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "CreateMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "POST", .path = "/mbs-user-services", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
-     .request_body_required = true, .responses = r_op49},
+     .request_body_required = true, .responses = r_op49, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_RETRIEVE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "RetrieveIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "GET", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op50},
+     .request_body_required = false, .responses = r_op50, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_UPDATE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "UpdateIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "PUT", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
-     .request_body_required = true, .responses = r_op51},
+     .request_body_required = true, .responses = r_op51, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_MODIFY_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "ModifyIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "PATCH", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserServicePatch,
-     .request_body_required = true, .responses = r_op52},
+     .request_body_required = true, .responses = r_op52, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_DELETE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "DeleteIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
      .method = "DELETE", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op53},
+     .request_body_required = false, .responses = r_op53, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_MBS_USER_DATA_ING_SESSIONS, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngSessions", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/sessions", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op54},
+     .request_body_required = false, .responses = r_op54, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_CREATE_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "POST", .path = "/sessions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
-     .request_body_required = true, .responses = r_op55},
+     .request_body_required = true, .responses = r_op55, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op56},
+     .request_body_required = false, .responses = r_op56, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "UpdateIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "PUT", .path = "/sessions/{sessionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
-     .request_body_required = true, .responses = r_op57},
+     .request_body_required = true, .responses = r_op57, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "ModifyIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "PATCH", .path = "/sessions/{sessionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_anon_329,
-     .request_body_required = true, .responses = r_op58},
+     .request_body_required = true, .responses = r_op58, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_DELETE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "DeleteIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "DELETE", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op59},
+     .request_body_required = false, .responses = r_op59, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_MBS_USER_DATA_ING_STAT_SUBSCS, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngStatSubscs", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/status-subscriptions", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op60},
+     .request_body_required = false, .responses = r_op60, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_CREATE_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "POST", .path = "/status-subscriptions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
-     .request_body_required = true, .responses = r_op61},
+     .request_body_required = true, .responses = r_op61, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "GET", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op62},
+     .request_body_required = false, .responses = r_op62, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "UpdateIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "PUT", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
-     .request_body_required = true, .responses = r_op63},
+     .request_body_required = true, .responses = r_op63, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "ModifyIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "PATCH", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubscPatch,
-     .request_body_required = true, .responses = r_op64},
+     .request_body_required = true, .responses = r_op64, .query_params = NULL},
     {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_DELETE_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "DeleteMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
      .method = "DELETE", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
-     .request_body_required = false, .responses = r_op65},
+     .request_body_required = false, .responses = r_op65, .query_params = NULL},
+    {.id = MBS_AF_SC_OP_BSF_GET_PCF_MBS_BINDING, .api = "Nbsf_Management", .operation_id = "GetPCFMbsBinding", .api_name = "nbsf-management", .api_version = "v1",
+     .method = "GET", .path = "/pcf-mbs-bindings", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op66, .query_params = q_op66},
 };
 
 static const int cbcodes0[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};

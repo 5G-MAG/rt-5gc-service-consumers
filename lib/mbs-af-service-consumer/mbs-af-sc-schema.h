@@ -82,6 +82,12 @@ typedef struct mbs_af_sc_response_s {
     bool location_required;
 } mbs_af_sc_response_t;
 
+typedef struct mbs_af_sc_param_s {
+    const char *name;                       /* name of the query parameter, NULL ends the table */
+    bool required;
+    const mbs_af_sc_node_t *node;           /* the JSON value of a parameter that carries content, NULL: a plain value */
+} mbs_af_sc_param_t;
+
 typedef struct mbs_af_sc_op_s {
     int id;
     const char *api;                        /* short name of the API, e.g. MBSSession */
@@ -94,6 +100,7 @@ typedef struct mbs_af_sc_op_s {
     const mbs_af_sc_node_t *request_body;
     bool request_body_required;
     const mbs_af_sc_response_t *responses;
+    const mbs_af_sc_param_t *query_params;  /* the query parameters of the operation, NULL if it has none */
 } mbs_af_sc_op_t;
 
 typedef struct mbs_af_sc_callback_s {
