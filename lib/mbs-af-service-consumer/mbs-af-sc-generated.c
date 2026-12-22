@@ -6,6 +6,7 @@
  *   TS 29.522 V19.7.0: TS29522_MBSUserDataIngestSession.yaml
  *   TS 29.522 V19.7.0: TS29522_MBSGroupMsgDelivery.yaml
  *   TS 29.537 V19.4.0: TS29537_Npcf_MBSPolicyAuthorization.yaml
+ *   TS 29.522 V19.7.0: TS29522_IPTVConfiguration.yaml
  *   referenced: TS26510_CommonData.yaml (Rel-19/TS_26.510/19.2.0/TS26510_CommonData.yaml)
  *   referenced: TS26517_MBSUserServiceAnnouncement.yaml (Rel-19/TS_26.517/19.3.0/TS26517_MBSUserServiceAnnouncement.yaml)
  *   referenced: TS29122_CommonData.yaml (open5gs support/standard)
@@ -530,6 +531,16 @@ static const mbs_af_sc_node_t n_anon_319;
 static const mbs_af_sc_node_t n_TS29571_CommonData_RedirectResponse;
 static const mbs_af_sc_node_t n_anon_320;
 static const mbs_af_sc_node_t n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxtPatch;
+static const mbs_af_sc_node_t n_anon_321;
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigData;
+static const mbs_af_sc_node_t n_anon_322;
+static const mbs_af_sc_node_t n_anon_323;
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_MulticastAccessControl;
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_AccessRightStatus;
+static const mbs_af_sc_node_t n_anon_324;
+static const mbs_af_sc_node_t n_anon_325;
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigDataPatch;
+static const mbs_af_sc_node_t n_anon_326;
 
 static const mbs_af_sc_node_t n_anon_1 = {
     .name = "TS29522_MBSTMGI.yaml#TmgiAllocRequest.afId",
@@ -4636,6 +4647,94 @@ static const mbs_af_sc_node_t n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessio
     .props = p_n_TS29537_Npcf_MBSPolicyAuthorization_MbsAppSessionCtxtPatch
 };
 
+static const mbs_af_sc_node_t n_anon_322 = {
+    .name = "TS29522_IPTVConfiguration.yaml#IptvConfigData.afAppId",
+    .kind = MBS_AF_SC_KIND_STRING
+};
+
+static const char *const e_n_anon_324[] = {"FULLY_ALLOWED", "PREVIEW_ALLOWED", "NO_ALLOWED", NULL};
+static const mbs_af_sc_node_t n_anon_324 = {
+    .name = "TS29522_IPTVConfiguration.yaml#AccessRightStatus|0",
+    .kind = MBS_AF_SC_KIND_STRING,
+    .enum_values = e_n_anon_324
+};
+
+static const mbs_af_sc_node_t n_anon_325 = {
+    .name = "TS29522_IPTVConfiguration.yaml#AccessRightStatus|1",
+    .kind = MBS_AF_SC_KIND_STRING
+};
+
+static const mbs_af_sc_node_t *const a_n_TS29522_IPTVConfiguration_AccessRightStatus[] = {&n_anon_324, &n_anon_325, NULL};
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_AccessRightStatus = {
+    .name = "TS29522_IPTVConfiguration.yaml#AccessRightStatus",
+    .kind = MBS_AF_SC_KIND_ALT,
+    .alts = a_n_TS29522_IPTVConfiguration_AccessRightStatus,
+    .alt_exactly_one = false
+};
+
+static const mbs_af_sc_prop_t p_n_TS29522_IPTVConfiguration_MulticastAccessControl[] = {
+    {"srcIpv4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"srcIpv6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"multicastV4Addr", &n_TS29571_CommonData_Ipv4Addr, false, false, false},
+    {"multicastV6Addr", &n_TS29571_CommonData_Ipv6Addr, false, false, false},
+    {"accStatus", &n_TS29522_IPTVConfiguration_AccessRightStatus, true, false, false},
+    {NULL, NULL, false, false, false}
+};
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_MulticastAccessControl = {
+    .name = "TS29522_IPTVConfiguration.yaml#MulticastAccessControl",
+    .kind = MBS_AF_SC_KIND_OBJECT,
+    .props = p_n_TS29522_IPTVConfiguration_MulticastAccessControl
+};
+
+static const mbs_af_sc_node_t n_anon_323 = {
+    .name = "TS29522_IPTVConfiguration.yaml#IptvConfigData.multiAccCtrls",
+    .kind = MBS_AF_SC_KIND_MAP,
+    .min_items = 1,
+    .items = &n_TS29522_IPTVConfiguration_MulticastAccessControl
+};
+
+static const mbs_af_sc_prop_t p_n_TS29522_IPTVConfiguration_IptvConfigData[] = {
+    {"self", &n_TS29122_CommonData_Link, false, false, false},
+    {"gpsi", &n_TS29571_CommonData_Gpsi, false, false, false},
+    {"exterGroupId", &n_TS29122_CommonData_ExternalGroupId, false, false, false},
+    {"afAppId", &n_anon_322, true, false, false},
+    {"dnn", &n_TS29571_CommonData_Dnn, false, false, false},
+    {"snssai", &n_TS29571_CommonData_Snssai, false, false, false},
+    {"multiAccCtrls", &n_anon_323, true, false, false},
+    {"mtcProviderId", &n_TS29571_CommonData_MtcProviderInformation, false, false, false},
+    {"suppFeat", &n_TS29571_CommonData_SupportedFeatures, true, false, false},
+    {NULL, NULL, false, false, false}
+};
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigData = {
+    .name = "TS29522_IPTVConfiguration.yaml#IptvConfigData",
+    .kind = MBS_AF_SC_KIND_OBJECT,
+    .props = p_n_TS29522_IPTVConfiguration_IptvConfigData
+};
+
+static const mbs_af_sc_node_t n_anon_321 = {
+    .name = "response 200",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 0,
+    .items = &n_TS29522_IPTVConfiguration_IptvConfigData
+};
+
+static const mbs_af_sc_node_t n_anon_326 = {
+    .name = "TS29522_IPTVConfiguration.yaml#IptvConfigDataPatch.multiAccCtrls",
+    .kind = MBS_AF_SC_KIND_MAP,
+    .min_items = 1,
+    .items = &n_TS29522_IPTVConfiguration_MulticastAccessControl
+};
+
+static const mbs_af_sc_prop_t p_n_TS29522_IPTVConfiguration_IptvConfigDataPatch[] = {
+    {"multiAccCtrls", &n_anon_326, false, false, false},
+    {NULL, NULL, false, false, false}
+};
+static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigDataPatch = {
+    .name = "TS29522_IPTVConfiguration.yaml#IptvConfigDataPatch",
+    .kind = MBS_AF_SC_KIND_OBJECT,
+    .props = p_n_TS29522_IPTVConfiguration_IptvConfigDataPatch
+};
+
 static const mbs_af_sc_response_t r_op0[] = {
     {200, "application/json", &n_TS29522_MBSTMGI_TmgiAllocResponse, false},
     {307, NULL, NULL, true},
@@ -5299,6 +5398,101 @@ static const mbs_af_sc_response_t r_op41[] = {
     {0, NULL, NULL, false},
     {-1, NULL, NULL, false}
 };
+static const mbs_af_sc_response_t r_op42[] = {
+    {200, "application/json", &n_anon_321, false},
+    {307, NULL, NULL, true},
+    {308, NULL, NULL, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {406, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op43[] = {
+    {201, "application/json", &n_TS29522_IPTVConfiguration_IptvConfigData, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op44[] = {
+    {200, "application/json", &n_TS29522_IPTVConfiguration_IptvConfigData, false},
+    {307, NULL, NULL, true},
+    {308, NULL, NULL, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {406, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op45[] = {
+    {200, "application/json", &n_TS29522_IPTVConfiguration_IptvConfigData, false},
+    {204, NULL, NULL, false},
+    {307, NULL, NULL, true},
+    {308, NULL, NULL, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op46[] = {
+    {200, "application/json", &n_TS29522_IPTVConfiguration_IptvConfigData, false},
+    {204, NULL, NULL, false},
+    {307, NULL, NULL, true},
+    {308, NULL, NULL, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op47[] = {
+    {204, NULL, NULL, false},
+    {307, NULL, NULL, true},
+    {308, NULL, NULL, true},
+    {400, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29122_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
 
 const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {
     {.id = MBS_AF_SC_OP_TMGI_ALLOCATE_TMGI, .api = "MBSTMGI", .operation_id = "AllocateTmgi", .api_name = "3gpp-mbs-tmgi", .api_version = "v1",
@@ -5427,6 +5621,24 @@ const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {
     {.id = MBS_AF_SC_OP_POLICY_AUTH_DELETE_MBS_APP_SESSION_CTXT, .api = "MBSPolicyAuthorization", .operation_id = "DeleteMBSAppSessionCtxt", .api_name = "npcf-mbspolicyauth", .api_version = "v1",
      .method = "DELETE", .path = "/contexts/{contextId}", .request_content_type = NULL, .request_body = NULL,
      .request_body_required = false, .responses = r_op41},
+    {.id = MBS_AF_SC_OP_IPTV_READ_ALL_SUBSCRIPTIONS, .api = "IPTVConfiguration", .operation_id = "ReadAllSubscriptions", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "GET", .path = "/{afId}/configurations", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op42},
+    {.id = MBS_AF_SC_OP_IPTV_CREATE_NEW_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "CreateNewSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "POST", .path = "/{afId}/configurations", .request_content_type = "application/json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigData,
+     .request_body_required = true, .responses = r_op43},
+    {.id = MBS_AF_SC_OP_IPTV_READ_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "ReadAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "GET", .path = "/{afId}/configurations/{configurationId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op44},
+    {.id = MBS_AF_SC_OP_IPTV_FULLY_UPDATE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "FullyUpdateAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "PUT", .path = "/{afId}/configurations/{configurationId}", .request_content_type = "application/json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigData,
+     .request_body_required = true, .responses = r_op45},
+    {.id = MBS_AF_SC_OP_IPTV_PARTIAL_UPDATE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "PartialUpdateAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "PATCH", .path = "/{afId}/configurations/{configurationId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29522_IPTVConfiguration_IptvConfigDataPatch,
+     .request_body_required = true, .responses = r_op46},
+    {.id = MBS_AF_SC_OP_IPTV_DELETE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "DeleteAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
+     .method = "DELETE", .path = "/{afId}/configurations/{configurationId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op47},
 };
 
 static const int cbcodes0[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};

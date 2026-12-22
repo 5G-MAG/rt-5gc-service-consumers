@@ -295,6 +295,18 @@ static bool check_group_msg_create(const cJSON *body, char *err, size_t err_len)
     return true;
 }
 
+/* ---- IPTV configuration */
+
+static bool check_iptv_config(const cJSON *body, char *err, size_t err_len)
+{
+    /* The configuration applies to one UE or to one group of UEs. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clauses 4.4.18 and 5.9.2.3.2. */
+    if (!attr(body, "gpsi") == !attr(body, "exterGroupId")) {
+        return fail_msg(err, err_len, "exactly one of gpsi and exterGroupId has to be given");
+    }
+    return true;
+}
+
 static bool check_session_status_notification(const cJSON *body, char *err, size_t err_len)
 {
     const cJSON *report;
@@ -332,6 +344,9 @@ bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body,
         return check_mbs_pp(body, err, err_len);
     case MBS_AF_SC_OP_GROUP_MSG_CREATE_MBS_GROUP_MSG_DELIVERY:
         return check_group_msg_create(body, err, err_len);
+    case MBS_AF_SC_OP_IPTV_CREATE_NEW_SUBSCRIPTION:
+    case MBS_AF_SC_OP_IPTV_FULLY_UPDATE_AN_SUBSCRIPTION:
+        return check_iptv_config(body, err, err_len);
     default:
         break;
     }
