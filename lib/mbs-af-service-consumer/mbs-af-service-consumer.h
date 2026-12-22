@@ -71,6 +71,13 @@ MBS_AF_SC_API ogs_sbi_request_t *mbs_af_sc_request_build(mbs_af_sc_op_id_t id, c
 /* Does the string of supported features (hexadecimal, TS 29.571 clause 5.2.2) indicate support of the feature n? */
 MBS_AF_SC_API bool mbs_af_sc_feature_supported(const char *supp_feat, int feature_number);
 
+/*
+ * A key for a new entry of a map of the API (the MBS Distribution Sessions of an MBS User Data Ingest Session, in
+ * mbsDisSessInfos): the prefix and a number, such that no entry of the map that the AF last read has the key.
+ * The result is to be freed with ogs_free().
+ */
+MBS_AF_SC_API char *mbs_af_sc_map_new_key(const cJSON *map, const char *prefix);
+
 /* Add the access token that the NRF granted for the scope of the API (op->api_name) as an OAuth 2.0 bearer token */
 MBS_AF_SC_API bool mbs_af_sc_request_set_bearer(ogs_sbi_request_t *request, const char *access_token);
 

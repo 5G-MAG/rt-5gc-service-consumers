@@ -232,6 +232,22 @@ char *mbs_af_sc_session_subscription_uri(const char *session_uri, const char *su
     return ogs_msprintf("%.*s/subscriptions/%s", (int)n, session_uri, subscription_id);
 }
 
+char *mbs_af_sc_map_new_key(const cJSON *map, const char *prefix)
+{
+    char key[128];
+    int n, last;
+
+    if (!prefix) prefix = "";
+    last = cJSON_IsObject(map) ? cJSON_GetArraySize((cJSON*)map) : 0;
+    /* A new Distribution Session has a key that no other one of the parent session has. */
+    /* Basis: 3GPP TS 29.580 V19.6.0, clause 5.3.2.4.2. */
+    for (n = 1; n <= last + 1; n++) {
+        snprintf(key, sizeof(key), "%.100s%d", prefix, n);
+        if (!cJSON_IsObject(map) || !cJSON_GetObjectItemCaseSensitive((cJSON*)map, key)) return ogs_strdup(key);
+    }
+    return NULL;
+}
+
 mbs_af_sc_result_t *mbs_af_sc_response_handle(mbs_af_sc_op_id_t id, const cJSON *request_body,
                                               const ogs_sbi_response_t *response)
 {

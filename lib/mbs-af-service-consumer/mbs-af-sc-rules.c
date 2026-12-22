@@ -307,6 +307,43 @@ static bool check_iptv_config(const cJSON *body, char *err, size_t err_len)
     return true;
 }
 
+/* ---- MBS User Data Ingest Session (of the MBSF, and of the NEF that relays it: the data types are the same) */
+
+static bool check_distribution_session_infos(const cJSON *body, char *err, size_t err_len)
+{
+    const cJSON *infos = attr(body, "mbsDisSessInfos");
+    const cJSON *info;
+    char msg[MBS_AF_SC_ERR_LEN];
+
+    if (!cJSON_IsObject(infos)) return true;
+    cJSON_ArrayForEach(info, infos) {
+        const cJSON *obj = attr(info, "objDistrInfo");
+        const char *mode = attr_str(obj, "operatingMode"), *acq = attr_str(obj, "objAcqMethod");
+        const cJSON *ids = attr(obj, "objAcqIds");
+        int n;
+        const char *want = NULL;
+
+        /* A patch may carry some of the three only: the others are in the session already. */
+        if (!mode || !acq || !cJSON_IsArray(ids)) continue;
+        n = cJSON_GetArraySize((cJSON*)ids);
+        /* The object acquisition identifiers follow from the operating mode and the acquisition method. */
+        /* Basis: 3GPP TS 29.580 V19.6.0, clause 6.2.6.2.5 and 3GPP TS 26.502 V19.6.0, clause 6.1. */
+        if (!strcmp(mode, "SINGLE")) {
+            if (!strcmp(acq, "PUSH") && n != 0) want = "none (OBJECT_SINGLE with the push method)";
+            else if (!strcmp(acq, "PULL") && n < 1) want = "at least one (OBJECT_SINGLE with the pull method)";
+        } else if (!strcmp(mode, "COLLECTION") || !strcmp(mode, "CAROUSEL")) {
+            if (n != 1) want = "one, the object manifest (OBJECT_COLLECTION and OBJECT_CAROUSEL)";
+        } else if (!strcmp(mode, "STREAMING")) {
+            if (n < 1) want = "at least one, the Application Service Entry Point (OBJECT_STREAMING)";
+        }
+        if (want) {
+            snprintf(msg, sizeof(msg), "mbsDisSessInfos %.60s: objAcqIds has to carry %s", info->string ? info->string : "", want);
+            return fail_msg(err, err_len, msg);
+        }
+    }
+    return true;
+}
+
 static bool check_session_status_notification(const cJSON *body, char *err, size_t err_len)
 {
     const cJSON *report;
@@ -344,6 +381,13 @@ bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body,
         return check_mbs_pp(body, err, err_len);
     case MBS_AF_SC_OP_GROUP_MSG_CREATE_MBS_GROUP_MSG_DELIVERY:
         return check_group_msg_create(body, err, err_len);
+    case MBS_AF_SC_OP_UD_INGEST_CREATE_MBS_USER_DATA_INGEST_SESSION:
+    case MBS_AF_SC_OP_UD_INGEST_UPDATE_INDIV_MBS_USER_DATA_INGEST_SESSION:
+    case MBS_AF_SC_OP_UD_INGEST_MODIFY_INDIV_MBS_USER_DATA_INGEST_SESSION:
+    case MBS_AF_SC_OP_MBSF_UD_INGEST_CREATE_MBS_USER_DATA_ING_SESSION:
+    case MBS_AF_SC_OP_MBSF_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_SESSION:
+    case MBS_AF_SC_OP_MBSF_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_SESSION:
+        return check_distribution_session_infos(body, err, err_len);
     case MBS_AF_SC_OP_IPTV_CREATE_NEW_SUBSCRIPTION:
     case MBS_AF_SC_OP_IPTV_FULLY_UPDATE_AN_SUBSCRIPTION:
         return check_iptv_config(body, err, err_len);

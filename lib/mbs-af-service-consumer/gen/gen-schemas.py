@@ -33,6 +33,8 @@ TAGS = {
     "MBSGroupMsgDelivery": "GROUP_MSG",
     "MBSPolicyAuthorization": "POLICY_AUTH",
     "IPTVConfiguration": "IPTV",
+    "Nmbsf_MBSUserService": "MBSF_USER_SERVICE",
+    "Nmbsf_MBSUserDataIngestSession": "MBSF_UD_INGEST",
 }
 
 ROOTS = [
@@ -44,6 +46,8 @@ ROOTS = [
     ("MBSGroupMsgDelivery", "TS29522_MBSGroupMsgDelivery.yaml", "29.522", "Rel-19", "19.7.0"),
     ("MBSPolicyAuthorization", "TS29537_Npcf_MBSPolicyAuthorization.yaml", "29.537", "Rel-19", "19.4.0"),
     ("IPTVConfiguration", "TS29522_IPTVConfiguration.yaml", "29.522", "Rel-19", "19.7.0"),
+    ("Nmbsf_MBSUserService", "TS29580_Nmbsf_MBSUserService.yaml", "29.580", "Rel-19", "19.6.0"),
+    ("Nmbsf_MBSUserDataIngestSession", "TS29580_Nmbsf_MBSUserDataIngestSession.yaml", "29.580", "Rel-19", "19.6.0"),
 ]
 
 SPEC_RE = re.compile(r"^TS(\d\d)(\d\d\d)_")

@@ -7,10 +7,12 @@
  *   TS 29.522 V19.7.0: TS29522_MBSGroupMsgDelivery.yaml
  *   TS 29.537 V19.4.0: TS29537_Npcf_MBSPolicyAuthorization.yaml
  *   TS 29.522 V19.7.0: TS29522_IPTVConfiguration.yaml
+ *   TS 29.580 V19.6.0: TS29580_Nmbsf_MBSUserService.yaml
+ *   TS 29.580 V19.6.0: TS29580_Nmbsf_MBSUserDataIngestSession.yaml
  *   referenced: TS26510_CommonData.yaml (Rel-19/TS_26.510/19.2.0/TS26510_CommonData.yaml)
  *   referenced: TS26517_MBSUserServiceAnnouncement.yaml (Rel-19/TS_26.517/19.3.0/TS26517_MBSUserServiceAnnouncement.yaml)
  *   referenced: TS29122_CommonData.yaml (open5gs support/standard)
- *   referenced: TS29503_Nudm_PP.yaml (open5gs support/standard)
+ *   referenced: TS29503_Nudm_PP.yaml (Rel-19/TS_29.503/19.7.0/TS29503_Nudm_PP.yaml)
  *   referenced: TS29510_Nnrf_AccessToken.yaml (Rel-19/TS_29.510/19.8.0/TS29510_Nnrf_AccessToken.yaml)
  *   referenced: TS29510_Nnrf_NFDiscovery.yaml (Rel-19/TS_29.510/19.8.0/TS29510_Nnrf_NFDiscovery.yaml)
  *   referenced: TS29510_Nnrf_NFManagement.yaml (Rel-19/TS_29.510/19.8.0/TS29510_Nnrf_NFManagement.yaml)
@@ -19,8 +21,6 @@
  *   referenced: TS29532_Nmbsmf_TMGI.yaml (Rel-19/TS_29.532/19.3.0/TS29532_Nmbsmf_TMGI.yaml)
  *   referenced: TS29571_CommonData.yaml (Rel-19/TS_29.571/19.8.0/TS29571_CommonData.yaml)
  *   referenced: TS29572_Nlmf_Location.yaml (open5gs support/standard)
- *   referenced: TS29580_Nmbsf_MBSUserDataIngestSession.yaml (Rel-19/TS_29.580/19.6.0/TS29580_Nmbsf_MBSUserDataIngestSession.yaml)
- *   referenced: TS29580_Nmbsf_MBSUserService.yaml (Rel-19/TS_29.580/19.6.0/TS29580_Nmbsf_MBSUserService.yaml)
  *   referenced: TS29581_Nmbstf_DistSession.yaml (Rel-19/TS_29.581/19.3.0/TS29581_Nmbstf_DistSession.yaml)
  */
 #include "mbs-af-sc-schema.h"
@@ -541,6 +541,10 @@ static const mbs_af_sc_node_t n_anon_324;
 static const mbs_af_sc_node_t n_anon_325;
 static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigDataPatch;
 static const mbs_af_sc_node_t n_anon_326;
+static const mbs_af_sc_node_t n_anon_327;
+static const mbs_af_sc_node_t n_anon_328;
+static const mbs_af_sc_node_t n_anon_329;
+static const mbs_af_sc_node_t n_anon_330;
 
 static const mbs_af_sc_node_t n_anon_1 = {
     .name = "TS29522_MBSTMGI.yaml#TmgiAllocRequest.afId",
@@ -4735,6 +4739,35 @@ static const mbs_af_sc_node_t n_TS29522_IPTVConfiguration_IptvConfigDataPatch = 
     .props = p_n_TS29522_IPTVConfiguration_IptvConfigDataPatch
 };
 
+static const mbs_af_sc_node_t n_anon_327 = {
+    .name = "response 200",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 0,
+    .items = &n_TS29580_Nmbsf_MBSUserService_MBSUserService
+};
+
+static const mbs_af_sc_node_t n_anon_328 = {
+    .name = "response 200",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 0,
+    .items = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession
+};
+
+static const mbs_af_sc_node_t *const a_n_anon_329[] = {&n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatch, &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSessionPatchEnh, NULL};
+static const mbs_af_sc_node_t n_anon_329 = {
+    .name = "ModifyIndMBSUserDataIngSession request",
+    .kind = MBS_AF_SC_KIND_ALT,
+    .alts = a_n_anon_329,
+    .alt_exactly_one = false
+};
+
+static const mbs_af_sc_node_t n_anon_330 = {
+    .name = "response 200",
+    .kind = MBS_AF_SC_KIND_ARRAY,
+    .min_items = 0,
+    .items = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc
+};
+
 static const mbs_af_sc_response_t r_op0[] = {
     {200, "application/json", &n_TS29522_MBSTMGI_TmgiAllocResponse, false},
     {307, NULL, NULL, true},
@@ -5493,6 +5526,309 @@ static const mbs_af_sc_response_t r_op47[] = {
     {0, NULL, NULL, false},
     {-1, NULL, NULL, false}
 };
+static const mbs_af_sc_response_t r_op48[] = {
+    {200, "application/json", &n_anon_327, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op49[] = {
+    {201, "application/json", &n_TS29580_Nmbsf_MBSUserService_MBSUserService, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op50[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserService_MBSUserService, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op51[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserService_MBSUserService, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op52[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserService_MBSUserService, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op53[] = {
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op54[] = {
+    {200, "application/json", &n_anon_328, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op55[] = {
+    {201, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession, true},
+    {400, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {404, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op56[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op57[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {404, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op58[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {404, "application/problem+json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_ProblemDetailsMBS, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op59[] = {
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op60[] = {
+    {200, "application/json", &n_anon_330, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op61[] = {
+    {201, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op62[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {406, NULL, NULL, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op63[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op64[] = {
+    {200, "application/json", &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc, false},
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {411, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {413, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {415, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
+static const mbs_af_sc_response_t r_op65[] = {
+    {204, NULL, NULL, false},
+    {307, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {308, "application/json", &n_TS29571_CommonData_RedirectResponse, true},
+    {400, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {401, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {403, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {404, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {429, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {500, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {502, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {503, "application/problem+json", &n_TS29571_CommonData_ProblemDetails, false},
+    {0, NULL, NULL, false},
+    {-1, NULL, NULL, false}
+};
 
 const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {
     {.id = MBS_AF_SC_OP_TMGI_ALLOCATE_TMGI, .api = "MBSTMGI", .operation_id = "AllocateTmgi", .api_name = "3gpp-mbs-tmgi", .api_version = "v1",
@@ -5639,12 +5975,67 @@ const mbs_af_sc_op_t mbs_af_sc_ops[MBS_AF_SC_OP_COUNT] = {
     {.id = MBS_AF_SC_OP_IPTV_DELETE_AN_SUBSCRIPTION, .api = "IPTVConfiguration", .operation_id = "DeleteAnSubscription", .api_name = "3gpp-iptvconfiguration", .api_version = "v1",
      .method = "DELETE", .path = "/{afId}/configurations/{configurationId}", .request_content_type = NULL, .request_body = NULL,
      .request_body_required = false, .responses = r_op47},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_RETRIEVE_MBS_USER_SERVICES, .api = "Nmbsf_MBSUserService", .operation_id = "RetrieveMBSUserServices", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "GET", .path = "/mbs-user-services", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op48},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_CREATE_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "CreateMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "POST", .path = "/mbs-user-services", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
+     .request_body_required = true, .responses = r_op49},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_RETRIEVE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "RetrieveIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "GET", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op50},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_UPDATE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "UpdateIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "PUT", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserService,
+     .request_body_required = true, .responses = r_op51},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_MODIFY_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "ModifyIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "PATCH", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserService_MBSUserServicePatch,
+     .request_body_required = true, .responses = r_op52},
+    {.id = MBS_AF_SC_OP_MBSF_USER_SERVICE_DELETE_IND_MBS_USER_SERVICE, .api = "Nmbsf_MBSUserService", .operation_id = "DeleteIndMBSUserService", .api_name = "nmbsf-mbs-us", .api_version = "v1",
+     .method = "DELETE", .path = "/mbs-user-services/{mbsUserServId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op53},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_MBS_USER_DATA_ING_SESSIONS, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngSessions", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "GET", .path = "/sessions", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op54},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_CREATE_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "POST", .path = "/sessions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
+     .request_body_required = true, .responses = r_op55},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "GET", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op56},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "UpdateIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "PUT", .path = "/sessions/{sessionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngSession,
+     .request_body_required = true, .responses = r_op57},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "ModifyIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "PATCH", .path = "/sessions/{sessionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_anon_329,
+     .request_body_required = true, .responses = r_op58},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_DELETE_IND_MBS_USER_DATA_ING_SESSION, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "DeleteIndMBSUserDataIngSession", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "DELETE", .path = "/sessions/{sessionId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op59},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_MBS_USER_DATA_ING_STAT_SUBSCS, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveMBSUserDataIngStatSubscs", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "GET", .path = "/status-subscriptions", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op60},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_CREATE_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "CreateMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "POST", .path = "/status-subscriptions", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
+     .request_body_required = true, .responses = r_op61},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_RETRIEVE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "RetrieveIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "GET", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op62},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_UPDATE_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "UpdateIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "PUT", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubsc,
+     .request_body_required = true, .responses = r_op63},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_MODIFY_IND_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "ModifyIndMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "PATCH", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = "application/merge-patch+json", .request_body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatSubscPatch,
+     .request_body_required = true, .responses = r_op64},
+    {.id = MBS_AF_SC_OP_MBSF_UD_INGEST_DELETE_MBS_USER_DATA_ING_STAT_SUBSC, .api = "Nmbsf_MBSUserDataIngestSession", .operation_id = "DeleteMBSUserDataIngStatSubsc", .api_name = "nmbsf-mbs-ud-ingest", .api_version = "v1",
+     .method = "DELETE", .path = "/status-subscriptions/{subscriptionId}", .request_content_type = NULL, .request_body = NULL,
+     .request_body_required = false, .responses = r_op65},
 };
 
 static const int cbcodes0[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};
 static const int cbcodes1[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};
 static const int cbcodes2[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};
 static const int cbcodes3[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 503, 0, -1};
+static const int cbcodes4[] = {204, 307, 308, 400, 401, 403, 404, 411, 413, 415, 429, 500, 502, 503, 0, -1};
 const mbs_af_sc_callback_t mbs_af_sc_callbacks[MBS_AF_SC_CB_COUNT] = {
     {.id = MBS_AF_SC_CB_TMGI_TMGI_TIMER_EXPIRY_NOTIFICATION, .api = "MBSTMGI", .name = "TmgiTimerExpiryNotification", .operation_id = "AllocateTmgi", .uri_expression = "{$request.body#/notificationUri}",
      .method = "POST", .content_type = "application/json", .body = &n_TS29522_MBSTMGI_ExpiryNotif, .response_codes = cbcodes0},
@@ -5654,5 +6045,7 @@ const mbs_af_sc_callback_t mbs_af_sc_callbacks[MBS_AF_SC_CB_COUNT] = {
      .method = "POST", .content_type = "application/json", .body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatNotif, .response_codes = cbcodes2},
     {.id = MBS_AF_SC_CB_GROUP_MSG_MBS_GROUP_MSG_DEL_STATUS_NOTIF, .api = "MBSGroupMsgDelivery", .name = "MbsGroupMsgDelStatusNotif", .operation_id = "CreateMbsGroupMsgDelivery", .uri_expression = "{$request.body#/notifUri}",
      .method = "POST", .content_type = "application/json", .body = &n_TS29522_MBSGroupMsgDelivery_MbsGroupMsgDelStatusNotif, .response_codes = cbcodes3},
+    {.id = MBS_AF_SC_CB_MBSF_UD_INGEST_MBS_USER_DATA_INGEST_SESSION_STATUS_NOTIF, .api = "Nmbsf_MBSUserDataIngestSession", .name = "mbsUserDataIngestSessionStatusNotif", .operation_id = "CreateMBSUserDataIngStatSubsc", .uri_expression = "{$request.body#/notifUri}",
+     .method = "POST", .content_type = "application/json", .body = &n_TS29580_Nmbsf_MBSUserDataIngestSession_MBSUserDataIngStatNotif, .response_codes = cbcodes4},
 };
 
