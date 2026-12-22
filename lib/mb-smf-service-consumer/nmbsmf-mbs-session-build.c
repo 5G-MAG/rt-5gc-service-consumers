@@ -65,6 +65,7 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_create(void *context, void *data)
     msg.http.content_type = (char*)OGS_SBI_CONTENT_JSON_TYPE;
 
     OpenAPI_ext_mbs_session_t *ext_mbs_session = __make_ext_mbs_session(session, false);
+    if (!ext_mbs_session) return NULL;
 
     /* Add first subscription */
     _priv_mbs_status_subscription_t *subsc = NULL;
@@ -441,6 +442,19 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
 {
     OpenAPI_ext_mbs_session_t *ext_mbs_session = NULL;
 
+    /* The external MBS service area is only for N33: Nmbsmf carries the area as TAI and cell lists (the NEF translates
+     * the external one). A session holding one is refused, not sent with the area left out, because the MB-SMF would
+     * then take the session for one without a service area.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6; 3GPP TS 26.502 V19.6.0, clause 4.5.9. */
+    if (session->session.ext_mbs_service_area &&
+        ogs_list_count(&session->session.ext_mbs_service_area->geographic_areas) +
+                ogs_list_count(&session->session.ext_mbs_service_area->civic_addresses) > 0
+       ) {
+        ogs_error("The external MBS service area cannot be sent to the MB-SMF (extMbsServiceArea is for N33 only): "
+                  "give the MBS service area as TAI and cell lists");
+        return NULL;
+    }
+
     OpenAPI_ssm_t *ssm = NULL;
     OpenAPI_mbs_session_id_t *mbs_session_id = __make_mbs_session_id(session, &ssm);
     OpenAPI_associated_session_id_t *associated_session_id = _associated_session_id_to_openapi(session->session.associated_session_id);
@@ -470,7 +484,6 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
         session->session.service_type == MBS_SERVICE_TYPE_BROADCAST
             ? OpenAPI_mbs_service_type_BROADCAST : OpenAPI_mbs_service_type_MULTICAST;
     OpenAPI_mbs_service_area_t *mbs_service_area = NULL;
-    OpenAPI_external_mbs_service_area_t *ext_mbs_service_area = NULL;
     char *dnn = session->session.dnn?ogs_strdup(session->session.dnn):NULL;
     OpenAPI_snssai_t *snssai = NULL;
     char *start_time = NULL;
@@ -489,13 +502,6 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
                 ogs_list_count(&session->session.mbs_service_area->tais) > 0
        ) {
         mbs_service_area = _mbs_service_area_to_openapi(session->session.mbs_service_area);
-    }
-
-    if (session->session.ext_mbs_service_area &&
-        ogs_list_count(&session->session.ext_mbs_service_area->geographic_areas) +
-                ogs_list_count(&session->session.ext_mbs_service_area->civic_addresses) > 0
-       ) {
-        ext_mbs_service_area = _ext_mbs_service_area_to_openapi(session->session.ext_mbs_service_area);
     }
 
     if (session->session.snssai) {
@@ -544,7 +550,7 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
         ssm,                  /* ssm */
         false,                /* is_mbs_service_area_null */
         mbs_service_area,     /* mbs_service_area */
-        ext_mbs_service_area, /* ext_mbs_service_area */
+        NULL,                 /* ext_mbs_service_area: for N33 only, refused above */
         false,                /* is_red_mbs_serv_area_null */
         NULL,                 /* red_mbs_serv_area, set by the MB-SMF in its response */
         NULL,                 /* ext_red_mbs_serv_area, set by the MB-SMF in its response */
