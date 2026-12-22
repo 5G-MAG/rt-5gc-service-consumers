@@ -112,7 +112,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
         _priv_mbs_status_subscription_t *subsc = _context_find_subscription(server, request->h.uri);
         _nmbsmf_mbs_session_subscription_report_list_handler(subsc, notif_req->event_list->event_report_list);
 
-        response = ogs_sbi_build_response(&message, OGS_SBI_HTTP_STATUS_OK);
+        response = _nmbsmf_mbs_session_status_notify_response(&message);
         ogs_sbi_server_send_response(stream, response);
 
         ogs_sbi_message_free(&message);
