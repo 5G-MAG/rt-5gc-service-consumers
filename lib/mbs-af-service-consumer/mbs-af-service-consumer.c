@@ -242,6 +242,8 @@ mbs_af_sc_result_t *mbs_af_sc_response_handle(mbs_af_sc_op_id_t id, const cJSON 
     ctype = header_get(response->http.headers, OGS_SBI_CONTENT_TYPE);
     if (location) res->location = ogs_strdup(location);
     rd = find_response(op, response->status);
+    /* the default response of the API describes the errors: a successful status that is not listed is not one */
+    if (is_success && rd && rd->status == 0) rd = NULL;
 
     if (response->http.content && response->http.content_length > 0) {
         json = cJSON_Parse(response->http.content);

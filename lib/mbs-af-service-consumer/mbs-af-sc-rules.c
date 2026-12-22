@@ -149,9 +149,9 @@ static void check_tmgi_allocate_response(const cJSON *request_body, mbs_af_sc_re
     /* The features of the response are those that both the AF and the NEF support. */
     /* Basis: 3GPP TS 29.522 V19.7.0, clause 5.19.5.2.3. */
     if (rsp_feat && !features_subset(rsp_feat, req_feat)) {
-        snprintf(res->error, sizeof(res->error), "the response announces features that the request did not");
+        snprintf(res->error, sizeof(res->error), "suppFeat of the response announces features that the request did not");
     } else if (!req_feat && rsp_feat) {
-        snprintf(res->error, sizeof(res->error), "the response has suppFeat although the request had none");
+        snprintf(res->error, sizeof(res->error), "suppFeat is in the response although the request had none");
     }
 }
 
