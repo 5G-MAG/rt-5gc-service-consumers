@@ -283,6 +283,18 @@ static void check_mbs_pp_response(const cJSON *request_body, mbs_af_sc_result_t 
     }
 }
 
+/* ---- Nnef_MBSGroupMsgDelivery */
+
+static bool check_group_msg_create(const cJSON *body, char *err, size_t err_len)
+{
+    /* The status, the announcement and the area without MBS are what the NEF puts in a response. */
+    /* Basis: 3GPP TS 29.522 V19.7.0, clause 5.29.5.2.3. */
+    if (attr(body, "delStatus") || attr(body, "mbsUserServAnmt") || attr(body, "servAreaWithoutMbs")) {
+        return fail_msg(err, err_len, "delStatus, mbsUserServAnmt and servAreaWithoutMbs are in responses only");
+    }
+    return true;
+}
+
 static bool check_session_status_notification(const cJSON *body, char *err, size_t err_len)
 {
     const cJSON *report;
@@ -318,6 +330,8 @@ bool _mbs_af_sc_rules_check_request(const mbs_af_sc_op_t *op, const cJSON *body,
     case MBS_AF_SC_OP_SESSION_CREATE_MBS_PARAMS_PROVISIONING:
     case MBS_AF_SC_OP_SESSION_UPDATE_IND_MBS_PARAMS_PROVISIONING:
         return check_mbs_pp(body, err, err_len);
+    case MBS_AF_SC_OP_GROUP_MSG_CREATE_MBS_GROUP_MSG_DELIVERY:
+        return check_group_msg_create(body, err, err_len);
     default:
         break;
     }

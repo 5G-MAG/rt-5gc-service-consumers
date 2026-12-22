@@ -21,7 +21,10 @@ mbs_af_test_harness_src = files('''
 mbs_af_builders_src = files('''
     lib-mbs-af-service-consumer.c
     lib-mbs-af-sc-core.c
+    lib-nnef-mbsgroupmsg.c
     lib-nnef-mbssession.c
+    lib-nnef-mbsuserdataingest.c
+    lib-nnef-mbsuserservice.c
     lib-nnef-mbstmgi.c
     lib-npcf-mbspolicyauth.c
 '''.split())
