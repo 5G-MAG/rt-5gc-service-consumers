@@ -128,7 +128,9 @@ ogs_list_t *_mbs_qos_req_patch_list(const mb_smf_sc_mbs_qos_req_t *a, const mb_s
         ogs_list_add(patches, patch);
     } else {
         if (a->five_qi != b->five_qi) {
-            _json_patch_t *patch = _json_patch_new(OpenAPI_patch_operation_replace, "/5Qi", cJSON_CreateNumber(b->five_qi));
+            /* The JSON Patch path is the attribute name of MbsQoSReq, which is 5qi, not the type 5Qi.
+             * Basis: 3GPP TS 29.571 V19.8.0, Table 5.9.4.19-1. */
+            _json_patch_t *patch = _json_patch_new(OpenAPI_patch_operation_replace, "/5qi", cJSON_CreateNumber(b->five_qi));
             patches = (typeof(patches))ogs_calloc(1, sizeof(*patches));
             ogs_list_add(patches, patch);
         }
@@ -182,7 +184,9 @@ ogs_list_t *_mbs_qos_req_patch_list(const mb_smf_sc_mbs_qos_req_t *a, const mb_s
                 ogs_list_add(patches, patch);
             }
         }
-        patches = _json_patches_append_list(patches, _arp_patch_list(a->req_mbs_arp, b->req_mbs_arp), "/regMbsArp");
+        /* The ARP is the attribute reqMbsArp of MbsQoSReq, so its patches are addressed below /reqMbsArp.
+         * Basis: 3GPP TS 29.571 V19.8.0, Table 5.9.4.19-1. */
+        patches = _json_patches_append_list(patches, _arp_patch_list(a->req_mbs_arp, b->req_mbs_arp), "/reqMbsArp");
     }
 
     return patches;
