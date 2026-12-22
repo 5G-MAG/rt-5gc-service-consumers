@@ -48,6 +48,25 @@ typedef enum {
     MBS_SERVICE_TYPE_MULTICAST  /**< Multicast MBS Service using an SSM */
 } mb_smf_sc_mbs_service_type_e;
 
+/** NR RedCap UE information of a broadcast MBS Session
+ *
+ * Whether the broadcast MBS Session is intended only for NR (e)RedCap UEs, only for UEs that are neither NR RedCap UEs nor
+ * NR eRedCap UEs, or for any kind of UEs (the NrRedCapUeInfo of TS 29.571 clause 5.9.3.5).
+ */
+typedef enum {
+    MBS_SESSION_NR_RED_CAP_UE_INFO_NONE = 0,       /**< Not given, nothing is sent */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_REDCAP_ONLY,    /**< `NR_REDCAP_UE_ONLY` */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_BOTH,           /**< `BOTH_NR_REDCAP_UE_AND_NON_REDCAP_UE` */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_NON_REDCAP_ONLY /**< `NON_REDCAP_UE_ONLY` */
+} mb_smf_sc_nr_red_cap_ue_info_e;
+
+/** Optional features of the Nmbsmf_MBSSession API (TS 29.532 clause 6.2.8), as the bits of the supportedFeatures mask
+ */
+typedef enum {
+    MB_SMF_SC_FEATURE_MOCNS  = 0x01, /**< Feature 1, "MOCNS": the associatedSessionId attribute of broadcast MBS Sessions */
+    MB_SMF_SC_FEATURE_REDCAP = 0x02  /**< Feature 2, "REDCAP": the nrRedCapUeInfo attribute of broadcast MBS Sessions */
+} mb_smf_sc_mbs_session_feature_e;
+
 /** MBS Session activity status enumeration
  */
 typedef enum {
@@ -130,7 +149,14 @@ typedef struct mb_smf_sc_mbs_session_s {
     mb_smf_sc_mbs_service_info_t *mbs_service_info; /**< The media components and QoS parameters for the MBS Session */
     mb_smf_sc_activity_status_e activity_status; /**< The activity status of a multicast MBS Session (service_type == multicast) */
     ogs_list_t mbs_fsa_ids;            /**< The MBS FSA Ids list for a broadcast MBS Session (service_type == broadcast) */
-    mb_smf_sc_associated_session_id_t *associated_session_id; /**< The Associated Session Id (for Rel 18, currently unused) */
+    mb_smf_sc_associated_session_id_t *associated_session_id; /**< The Associated Session Id of a broadcast MBS Session (feature MOCNS) */
+    mb_smf_sc_nr_red_cap_ue_info_e nr_red_cap_ue_info; /**< The NR RedCap UE information of a broadcast MBS Session (feature
+                                                        *   REDCAP), `MBS_SESSION_NR_RED_CAP_UE_INFO_NONE` for none. It is sent
+                                                        *   in the Create request, and in an Update only where the MB-SMF has
+                                                        *   confirmed the feature in @a supported_features. */
+    uint32_t supported_features;       /**< The features of Nmbsmf_MBSSession (mb_smf_sc_mbs_session_feature_e) that the MB-SMF
+                                        *   confirmed in the Create response, 0 until then. Set by the library: setting it has
+                                        *   no effect. */
     /* mb_smf_sc_mbs_security_context_t *mbs_security_context; **< The optional MBS Security Context */
     /* uint16_t *area_session_policy_id; **< The optional Area Session Policy Id (for Rel 18, currently unused) */
 } mb_smf_sc_mbs_session_t;

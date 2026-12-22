@@ -46,6 +46,7 @@ static int __update_status_subscription(void *rec, const void *key, int klen, co
 static int __free_status_subscription(void *rec, const void *key, int klen, const void *value);
 
 static cJSON *__activity_status_to_cJSON(mb_smf_sc_activity_status_e act_status);
+static cJSON *__nr_red_cap_ue_info_to_cJSON(mb_smf_sc_nr_red_cap_ue_info_e info);
 static bool __string_equal(const char *a, const char *b);
 static bool __ogs_time_equal(const ogs_time_t *a, const ogs_time_t *b);
 static bool __snssai_equal(const ogs_s_nssai_t *a, const ogs_s_nssai_t *b);
@@ -515,6 +516,10 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
 
     /* copy associated session id */
     _associated_session_id_copy(&dst->associated_session_id, src->associated_session_id);
+
+    /* copy NR RedCap UE information and the features that the MB-SMF confirmed */
+    dst->nr_red_cap_ue_info = src->nr_red_cap_ue_info;
+    dst->supported_features = src->supported_features;
 }
 
 bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc_mbs_session_t *b)
@@ -532,6 +537,8 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (a->any_ue_ind != b->any_ue_ind) return false;
     if (a->contact_pcf_ind != b->contact_pcf_ind) return false;
     if (a->activity_status != b->activity_status) return false;
+    /* NR RedCap UE information is only an Update where the MB-SMF confirmed the feature (see the patch list) */
+    if ((b->supported_features & MB_SMF_SC_FEATURE_REDCAP) && a->nr_red_cap_ue_info != b->nr_red_cap_ue_info) return false;
 
     /* check pointers for optional fields, not equal if one set and one NULL */
     if (!a->ssm != !b->ssm) return false;
@@ -665,7 +672,16 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         if (a->service_type == MBS_SERVICE_TYPE_BROADCAST) {
             FIELD_NOT_UPDATEABLE(activity_status, "activity status");
             APPEND_INLINE_PATCH_LIST(mbs_fsa_ids, "mbsFsaIdList", _mbs_fsa_ids_patch_list);
+            /* NR RedCap UE information of a broadcast session is updated only as a feature the MB-SMF confirmed.
+             * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.3.1; 3GPP TS 29.500 V19.7.1, clause 6.6.2. */
+            if (b->supported_features & MB_SMF_SC_FEATURE_REDCAP) {
+                PATCH_NULLABLE_FIELD(nr_red_cap_ue_info, "nrRedCapUeInfo", __nr_red_cap_ue_info_to_cJSON,
+                                     MBS_SESSION_NR_RED_CAP_UE_INFO_NONE);
+            } else {
+                FIELD_NOT_UPDATEABLE(nr_red_cap_ue_info, "NR RedCap UE information (feature REDCAP not confirmed by the MB-SMF)");
+            }
         } else {
+            FIELD_NOT_UPDATEABLE(nr_red_cap_ue_info, "NR RedCap UE information (broadcast MBS Sessions only)");
             PATCH_NULLABLE_FIELD(activity_status, "activityStatus", __activity_status_to_cJSON, MBS_SESSION_ACTIVITY_STATUS_NONE);
             FIELD_INLINE_NOT_UPDATEABLE(mbs_fsa_ids, "MBS FSA Ids", _mbs_fsa_ids_equal);
         }
@@ -1139,6 +1155,13 @@ static cJSON *__activity_status_to_cJSON(mb_smf_sc_activity_status_e act_status)
         break;
     }
     return cJSON_CreateNull();
+}
+
+static cJSON *__nr_red_cap_ue_info_to_cJSON(mb_smf_sc_nr_red_cap_ue_info_e info)
+{
+    OpenAPI_nr_red_cap_ue_info_e value = _mbs_session_nr_red_cap_to_openapi(info);
+    if (value == OpenAPI_nr_red_cap_ue_info_NULL) return cJSON_CreateNull();
+    return cJSON_CreateString(OpenAPI_nr_red_cap_ue_info_ToString(value));
 }
 
 static bool __string_equal(const char *a, const char *b)

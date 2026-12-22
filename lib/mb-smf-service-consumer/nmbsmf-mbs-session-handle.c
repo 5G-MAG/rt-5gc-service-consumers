@@ -165,6 +165,20 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
         }
     }
 
+    /* Only the features that the MB-SMF confirms in its response are used afterwards.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.6.2. */
+    sess->session.supported_features = 0;
+    if (create_rsp_data->supported_features) {
+        char *end = NULL;
+        unsigned long features = strtoul(create_rsp_data->supported_features, &end, 16);
+        if (end && !*end && end != create_rsp_data->supported_features) {
+            sess->session.supported_features = (uint32_t)(features & (MB_SMF_SC_FEATURE_MOCNS | MB_SMF_SC_FEATURE_REDCAP));
+        } else {
+            ogs_warn("Create response of the MB-SMF holds a supportedFeatures that is not hexadecimal: %s",
+                     create_rsp_data->supported_features);
+        }
+    }
+
     /* TS 29.532 V18.6.0 clause 5.3.2.2.1, step 2a: where the MB-SMF cannot cover the requested MBS
      * service area it reduces it and reports the part it did create in redMbsServArea. This is kept
      * apart from the requested mbs_service_area, which stays as the consumer set it, because

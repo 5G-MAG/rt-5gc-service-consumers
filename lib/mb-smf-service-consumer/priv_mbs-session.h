@@ -77,6 +77,21 @@ static inline const _priv_mbs_session_t *_priv_mbs_session_from_public_const(con
     return NULL;
 }
 
+static inline OpenAPI_nr_red_cap_ue_info_e _mbs_session_nr_red_cap_to_openapi(mb_smf_sc_nr_red_cap_ue_info_e info)
+{
+    switch (info) {
+    case MBS_SESSION_NR_RED_CAP_UE_INFO_REDCAP_ONLY:
+        return OpenAPI_nr_red_cap_ue_info_NR_REDCAP_UE_ONLY;
+    case MBS_SESSION_NR_RED_CAP_UE_INFO_BOTH:
+        return OpenAPI_nr_red_cap_ue_info_BOTH_NR_REDCAP_UE_AND_NON_REDCAP_UE;
+    case MBS_SESSION_NR_RED_CAP_UE_INFO_NON_REDCAP_ONLY:
+        return OpenAPI_nr_red_cap_ue_info_NON_REDCAP_UE_ONLY;
+    default:
+        break;
+    }
+    return OpenAPI_nr_red_cap_ue_info_NULL;
+}
+
 _priv_mbs_session_t *_mbs_session_new();
 void _mbs_session_delete(_priv_mbs_session_t *session);
 void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session);
