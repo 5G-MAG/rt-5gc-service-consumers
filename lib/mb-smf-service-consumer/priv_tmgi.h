@@ -35,6 +35,7 @@ typedef struct _priv_tmgi_s {
         char *repr;
     } *cache;
     bool allocated; /* has this TMGI been allocated? */
+    bool release_after_deallocate; /* an MBS Session handed this TMGI over for its de-allocation: free it once the MB-SMF answered */
 } _priv_tmgi_t;
 
 /* internal library functions */

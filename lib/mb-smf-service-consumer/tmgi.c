@@ -449,8 +449,12 @@ _priv_tmgi_t *_tmgi_find_matching_openapi_type(const OpenAPI_tmgi_t *api_tmgi)
 
             if (tmgi->allocated) {
                 /* Check PLMN for match if this is an allocated TMGI */
-                if (strcmp(api_tmgi->plmn_id->mcc, ogs_plmn_id_mcc_string(&tmgi->tmgi.plmn))) continue;
-                if (strcmp(api_tmgi->plmn_id->mnc, ogs_plmn_id_mnc_string(&tmgi->tmgi.plmn))) continue;
+                char *mcc = ogs_plmn_id_mcc_string(&tmgi->tmgi.plmn);
+                char *mnc = ogs_plmn_id_mnc_string(&tmgi->tmgi.plmn);
+                bool same_plmn = !strcmp(api_tmgi->plmn_id->mcc, mcc) && !strcmp(api_tmgi->plmn_id->mnc, mnc);
+                ogs_free(mcc);
+                ogs_free(mnc);
+                if (!same_plmn) continue;
             }
 
             ret = tmgi;

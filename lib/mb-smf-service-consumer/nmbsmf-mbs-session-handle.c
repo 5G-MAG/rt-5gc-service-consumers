@@ -206,6 +206,18 @@ void _nmbsmf_mbs_session_delete_response(_priv_mbs_session_t *sess, ogs_sbi_mess
     /* Tell application that the MBS Session was deleted */
     _mbs_session_do_deleted_callback(sess);
 
+    /* An AF may follow the release of an MBS Session with the de-allocation of its TMGI, which the session asks for.
+     * Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.4; 3GPP TS 29.532 V19.3.0, clause 5.2.2.3.1. */
+    if (sess->session.deallocate_tmgi_on_delete && sess->session.tmgi && response->status >= 200 && response->status < 300) {
+        _priv_tmgi_t *tmgi = _priv_tmgi_from_public(sess->session.tmgi);
+        if (sess->session.tmgi_req) {
+            /* The session owns the TMGI and frees it with itself: the context keeps it until the MB-SMF has answered. */
+            tmgi->release_after_deallocate = true;
+            sess->session.tmgi = NULL;
+        }
+        _tmgi_send_deallocate(tmgi);
+    }
+
     /* Remove session from context */
     _context_remove_mbs_session(sess);
 }

@@ -132,6 +132,10 @@ typedef struct mb_smf_sc_mbs_session_s {
     ogs_sockaddr_t *mb_upf_udp_tunnel; /**< Tunnel address assigned by the MB-UPF for this session */
     bool tunnel_req;                   /**< Tunnel required, true to ask the MB-SMF for a UDP tunnel if mb_upf_udp_tunnel is NULL */
     bool tmgi_req;                     /**< Request a TMGI be allocated, must be false if tmgi is not `NULL` */
+    bool deallocate_tmgi_on_delete;    /**< `true` to have the TMGI of this session de-allocated at the MB-SMF once the MB-SMF has
+                                        *   released the session (the TMGI de-allocation that may follow an MBS Session Deletion).
+                                        *   Leave it `false` where the TMGI is also used by other MBS Sessions, e.g. the sessions
+                                        *   for the other MBS service areas of a location dependent service. */
     bool location_dependent;           /**< `true` if this MBS Session is location dependent */
     bool any_ue_ind;                   /**< `true` if this MBS Session is for any UE */
     bool contact_pcf_ind;              /**< `true` if the MB-SMF should contact the PCF during an update of this MBS Session */

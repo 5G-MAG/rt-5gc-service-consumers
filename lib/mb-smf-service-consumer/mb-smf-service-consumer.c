@@ -50,6 +50,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
     ogs_sbi_xact_t *xact = NULL;
     ogs_sbi_response_t *response = NULL;
     _ref_count_sbi_object_t *sbi_object = NULL;
+    _priv_tmgi_t *unanswered_tmgi = NULL; /* handed over by an MBS Session, no answer for it is to come: freed once the transaction is gone */
 
     if (!e) return false;
 
@@ -148,6 +149,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                 if (tmgi->callback) {
                     tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, NULL, tmgi->callback_data);
                 }
+                if (tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                 ogs_sbi_message_free(&message);
                 break;
             }
@@ -160,6 +162,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                     /* No MB-SMF was found, so the TMGI request was never sent; see the MBS Session case. */
                     tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, NULL, tmgi->callback_data);
                 }
+                if (xact && tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                 break;
             CASE(OGS_SBI_SERVICE_NAME_NMBSMF_TMGI)
                 /* process response to TMGI request */
@@ -326,7 +329,8 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
 
             _priv_mbs_session_t *sess = _context_sbi_object_to_session(xact->sbi_object);
             _priv_tmgi_t *tmgi = _context_sbi_object_to_tmgi(xact->sbi_object);
-            if (!sess) return false;
+            /* A TMGI request has no session: a request for a TMGI that nobody answered is ours as well */
+            if (!sess && !tmgi) return false;
 
             ogs_debug("Client response timeout for MBS Session [%p (%p)]", sess, _priv_mbs_session_to_public(sess));
 
@@ -342,9 +346,17 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                         CASE(OGS_SBI_HTTP_METHOD_POST)
                             /* Allocate/Refresh TMGIs */
                             ogs_warn("Allocate TMGI request timed out");
-                            if (tmgi->callback) {
+                            if (tmgi && tmgi->callback) {
                                 tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ETIMEDOUT, NULL, tmgi->callback_data);
                             }
+                            break;
+                        CASE(OGS_SBI_HTTP_METHOD_DELETE)
+                            /* Deallocate TMGIs */
+                            ogs_warn("Deallocate TMGI request timed out");
+                            if (tmgi && tmgi->callback) {
+                                tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ETIMEDOUT, NULL, tmgi->callback_data);
+                            }
+                            if (tmgi && tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                             break;
                         DEFAULT
                             break;
@@ -401,6 +413,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
 
     if (xact) ogs_sbi_xact_remove(xact);
     if (sbi_object) _ref_count_sbi_object_unref(sbi_object);
+    if (unanswered_tmgi) _tmgi_free(unanswered_tmgi); /* after the transaction: it names the object that this releases */
 
     return true;
 }

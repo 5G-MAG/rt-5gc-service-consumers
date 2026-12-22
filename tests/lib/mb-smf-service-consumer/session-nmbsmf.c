@@ -19,10 +19,14 @@
 #include "openapi/model/create_rsp_data.h"
 #include "openapi/model/patch_item.h"
 
+#include "context.h"
 #include "priv_associated-session-id.h"
 #include "priv_mbs-session.h"
+#include "priv_tmgi.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "nmbsmf-mbs-session-handle.h"
+#include "nmbsmf-tmgi-handle.h"
+#include "ref_count_sbi_object.h"
 
 #include "real-session-seams.h"
 #include "unit-test.h"
@@ -388,6 +392,182 @@ static bool test_update_nr_red_cap_ue_info_needs_the_feature(unit_test_ctx *ctx)
     return true;
 }
 
+/* What the library holds in memory: a TMGI that the library has to free must not stay behind. */
+static int __blocks_in_use(void)
+{
+    return (int)talloc_total_blocks(__ogs_talloc_core);
+}
+
+/* An MBS Session in the context of the library, which holds a TMGI that the MB-SMF allocated (UT_DEALLOC_SERVICE_ID). */
+#define UT_DEALLOC_SERVICE_ID "000042"
+
+static int __tmgi_results[4];
+static size_t __num_tmgi_results = 0;
+
+static void __tmgi_result(mb_smf_sc_tmgi_t *tmgi, int result, const OpenAPI_problem_details_t *problem_details, void *data)
+{
+    (void)tmgi;
+    (void)problem_details;
+    (void)data;
+    if (__num_tmgi_results < sizeof(__tmgi_results)/sizeof(__tmgi_results[0])) __tmgi_results[__num_tmgi_results++] = result;
+}
+
+/* library_owned: the TMGI came with the Create response of the session (tmgi_req), else the application made it. */
+static _priv_mbs_session_t *__new_session_with_tmgi(bool library_owned, bool deallocate_tmgi, _priv_tmgi_t **tmgi_out)
+{
+    _priv_mbs_session_t *session = _mbs_session_new();
+    _priv_tmgi_t *tmgi = _tmgi_create(library_owned ? NULL : __tmgi_result, NULL);
+
+    session->session.service_type = MBS_SERVICE_TYPE_BROADCAST;
+    session->session.tmgi_req = library_owned;
+    session->session.deallocate_tmgi_on_delete = deallocate_tmgi;
+    session->sbi_object = _ref_count_sbi_object_new();
+    _tmgi_set_mbs_service_id(tmgi, UT_DEALLOC_SERVICE_ID);
+    _tmgi_set_plmn(tmgi, 262, 1);
+    if (library_owned) _tmgi_replace_sbi_object(tmgi, session->sbi_object);
+    session->session.tmgi = _priv_tmgi_to_public(tmgi);
+    _context_add_mbs_session(session);
+
+    __num_tmgi_results = 0;
+    ut_sent_clear();
+    if (tmgi_out) *tmgi_out = tmgi;
+    return session;
+}
+
+/* The MB-SMF has released the session: the answer to the DELETE of it. */
+static void __session_released(_priv_mbs_session_t *session, int status)
+{
+    ogs_sbi_message_t message = {};
+    ogs_sbi_response_t response = {};
+    message.res_status = status;
+    response.status = status;
+    _nmbsmf_mbs_session_delete_response(session, &message, &response);
+}
+
+/* The one TMGI that the DELETE request names, as an MBS Service ID ("" if it is not a list of one TMGI). */
+static const char *__deallocated_service_id(const ogs_sbi_request_t *request, char *buf, size_t len)
+{
+    const char *list = request->http.params ? ogs_hash_get(request->http.params, OGS_SBI_PARAM_TMGI_LIST, OGS_HASH_KEY_STRING) : NULL;
+    cJSON *json = list ? cJSON_Parse(list) : NULL;
+    cJSON *item = (json && cJSON_IsArray(json) && cJSON_GetArraySize(json) == 1) ? cJSON_GetArrayItem(json, 0) : NULL;
+    cJSON *id = item ? cJSON_GetObjectItemCaseSensitive(item, "mbsServiceId") : NULL;
+
+    buf[0] = '\0';
+    if (id && cJSON_IsString(id)) snprintf(buf, len, "%s", id->valuestring);
+    if (json) cJSON_Delete(json);
+    return buf;
+}
+
+/* The MB-SMF's 204 to the DELETE on /tmgi */
+static void __tmgi_deallocated(int status)
+{
+    ogs_sbi_xact_t xact = { .request = (ogs_sbi_request_t*)ut_sent_request(0) };
+    ogs_sbi_message_t message = { .res_status = status };
+    _nmbsmf_tmgi_deallocated(&xact, &message);
+}
+
+/*
+ * Cases ca479c49e90c and 4baa58b7fa24: when the MB-SMF has released an MBS Session, the TMGI of it can be de-allocated
+ * at the MB-SMF; the library does so for a session that asks for it, with a DELETE on the TMGI collection that names the
+ * TMGI of the session. The TMGI was handed over by the session, and goes with the answer.
+ * Basis: TS 23.247 V19.3.0 clause 7.1.1.4: “This procedure may also include TMGI de-allocation.”
+ * Basis: TS 29.532 V19.3.0 clause 5.2.2.3.1: “The NF Service Consumer shall send a DELETE request to the resource representing the TMGIs collection.”
+ */
+static bool test_session_release_deallocates_tmgi(unit_test_ctx *ctx)
+{
+    _priv_tmgi_t *tmgi = NULL;
+    char id[32];
+    int blocks_before = __blocks_in_use();
+    _priv_mbs_session_t *session = __new_session_with_tmgi(true, true, &tmgi);
+
+    __session_released(session, 204);
+
+    UT_INT_EQUAL(ut_sent_count(), 1);
+    UT_INT_EQUAL(ut_sent_service(0), OpenAPI_service_name_nmbsmf_tmgi);
+    UT_STR_EQUAL(ut_sent_request(0)->h.method, OGS_SBI_HTTP_METHOD_DELETE);
+    UT_STR_EQUAL(ut_sent_request(0)->h.resource.component[0], OGS_SBI_RESOURCE_NAME_TMGI);
+    UT_STR_EQUAL(__deallocated_service_id(ut_sent_request(0), id, sizeof(id)), UT_DEALLOC_SERVICE_ID);
+
+    /* the session is gone from the library, its TMGI waits for the answer */
+    UT_BOOL_TRUE(ogs_list_empty(_context_mbs_sessions()));
+    UT_BOOL_FALSE(ogs_list_empty(_context_tmgis()));
+
+    __tmgi_deallocated(204);
+    UT_BOOL_TRUE(ogs_list_empty(_context_tmgis()));
+
+    ut_sent_clear();
+    UT_INT_EQUAL(__blocks_in_use(), blocks_before); /* the TMGI has been freed with the answer */
+    return true;
+}
+
+/* A session that does not ask for it leaves the TMGI alone: it may be in use for other sessions of the service. */
+static bool test_session_release_keeps_tmgi_unless_asked(unit_test_ctx *ctx)
+{
+    int blocks_before = __blocks_in_use();
+    _priv_mbs_session_t *session = __new_session_with_tmgi(true, false, NULL);
+
+    __session_released(session, 204);
+
+    UT_INT_EQUAL(ut_sent_count(), 0);
+    UT_BOOL_TRUE(ogs_list_empty(_context_mbs_sessions()));
+    UT_BOOL_TRUE(ogs_list_empty(_context_tmgis())); /* freed with the session that owned it */
+    UT_INT_EQUAL(__blocks_in_use(), blocks_before);
+
+    /* nothing to de-allocate where the session has no TMGI */
+    session = _mbs_session_new();
+    session->session.deallocate_tmgi_on_delete = true;
+    _context_add_mbs_session(session);
+    __session_released(session, 204);
+    UT_INT_EQUAL(ut_sent_count(), 0);
+
+    ut_sent_clear();
+    return true;
+}
+
+/* A session that the MB-SMF did not release is still there: its TMGI is not de-allocated. */
+static bool test_session_release_refused_keeps_tmgi(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_session_with_tmgi(true, true, NULL);
+
+    __session_released(session, 500);
+
+    UT_INT_EQUAL(ut_sent_count(), 0);
+
+    ut_sent_clear();
+    return true;
+}
+
+/* A TMGI that the application made is the application's: the library asks for its de-allocation, and reports the answer to
+ * the callback of the TMGI, but it does not free it. */
+static bool test_session_release_deallocates_application_tmgi(unit_test_ctx *ctx)
+{
+    _priv_tmgi_t *tmgi = NULL;
+    char id[32];
+    int blocks_before = __blocks_in_use();
+    _priv_mbs_session_t *session = __new_session_with_tmgi(false, true, &tmgi);
+
+    __session_released(session, 204);
+
+    UT_INT_EQUAL(ut_sent_count(), 1);
+    UT_STR_EQUAL(ut_sent_request(0)->h.method, OGS_SBI_HTTP_METHOD_DELETE);
+    UT_STR_EQUAL(__deallocated_service_id(ut_sent_request(0), id, sizeof(id)), UT_DEALLOC_SERVICE_ID);
+    UT_INT_EQUAL(__num_tmgi_results, 0);
+
+    __tmgi_deallocated(204);
+    UT_INT_EQUAL(__num_tmgi_results, 1);
+    UT_INT_EQUAL(__tmgi_results[0], OGS_DONE);
+    UT_BOOL_TRUE(ogs_list_empty(_context_tmgis()));
+
+    /* still ours to free */
+    UT_STR_EQUAL(tmgi->tmgi.mbs_service_id, UT_DEALLOC_SERVICE_ID);
+    UT_BOOL_TRUE(__blocks_in_use() > blocks_before);
+    _tmgi_free(tmgi);
+
+    ut_sent_clear();
+    UT_INT_EQUAL(__blocks_in_use(), blocks_before);
+    return true;
+}
+
 static const unit_test_t test_create_request_nr_red_cap_ue_info_desc = {
     .name = "nmbsmf-mbs-session: the NR RedCap UE information of a broadcast session is sent in the Create request",
     .fn = test_create_request_nr_red_cap_ue_info
@@ -418,6 +598,26 @@ static const unit_test_t test_update_nr_red_cap_ue_info_needs_the_feature_desc =
     .fn = test_update_nr_red_cap_ue_info_needs_the_feature
 };
 
+static const unit_test_t test_session_release_deallocates_tmgi_desc = {
+    .name = "nmbsmf-mbs-session: the TMGI of a released MBS Session is de-allocated when the session asks for it",
+    .fn = test_session_release_deallocates_tmgi
+};
+
+static const unit_test_t test_session_release_keeps_tmgi_unless_asked_desc = {
+    .name = "nmbsmf-mbs-session: the TMGI of a released MBS Session is left alone unless the session asks for it",
+    .fn = test_session_release_keeps_tmgi_unless_asked
+};
+
+static const unit_test_t test_session_release_refused_keeps_tmgi_desc = {
+    .name = "nmbsmf-mbs-session: no TMGI is de-allocated for an MBS Session that the MB-SMF did not release",
+    .fn = test_session_release_refused_keeps_tmgi
+};
+
+static const unit_test_t test_session_release_deallocates_application_tmgi_desc = {
+    .name = "nmbsmf-mbs-session: a TMGI of the application is de-allocated but not freed by the library",
+    .fn = test_session_release_deallocates_application_tmgi
+};
+
 __attribute__ ((constructor))
 static void _init_session_nmbsmf_tests()
 {
@@ -430,6 +630,10 @@ static void _init_session_nmbsmf_tests()
     register_unit_test(&test_create_response_supported_features_desc);
     register_unit_test(&test_update_nr_red_cap_ue_info_desc);
     register_unit_test(&test_update_nr_red_cap_ue_info_needs_the_feature_desc);
+    register_unit_test(&test_session_release_deallocates_tmgi_desc);
+    register_unit_test(&test_session_release_keeps_tmgi_unless_asked_desc);
+    register_unit_test(&test_session_release_refused_keeps_tmgi_desc);
+    register_unit_test(&test_session_release_deallocates_application_tmgi_desc);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:
