@@ -133,6 +133,83 @@ static bool test_create_response_not_location_dependent(unit_test_ctx *ctx)
     return true;
 }
 
+/*
+ * The start and the termination time that a consumer sets on a session are sent in the Create. The copy that the library
+ * keeps of the session (previous_session, the version the MB-SMF accepted) has to hold its own values: it shared the
+ * start time with the session, which both free, and it kept no termination time, which made it differ from the session
+ * it was copied from.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.2.1: “- MBS start time;”
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.2.1: “- MBS termination time;”
+ */
+static bool test_session_copy_holds_start_and_termination_time(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_location_dependent_session(false);
+    mb_smf_sc_mbs_session_t *copy = NULL;
+
+    session->session.start_time = ogs_calloc(1, sizeof(ogs_time_t));
+    *session->session.start_time = ogs_time_from_sec(1767225600);
+    session->session.termination_time = ogs_calloc(1, sizeof(ogs_time_t));
+    *session->session.termination_time = ogs_time_from_sec(1767229200);
+
+    _mbs_session_public_copy(&copy, &session->session);
+    UT_PTR_NOT_NULL(copy);
+
+    UT_PTR_NOT_NULL(copy->start_time);
+    UT_BOOL_TRUE(copy->start_time != session->session.start_time);
+    UT_BOOL_TRUE(*copy->start_time == *session->session.start_time);
+    UT_PTR_NOT_NULL(copy->termination_time);
+    UT_BOOL_TRUE(copy->termination_time != session->session.termination_time);
+    UT_BOOL_TRUE(*copy->termination_time == *session->session.termination_time);
+    UT_BOOL_TRUE(_mbs_session_public_equal(&session->session, copy));
+
+    /* Copied again over a copy that holds values, it holds the new ones, and a source with none leaves none. */
+    *session->session.start_time = ogs_time_from_sec(1767232800);
+    _mbs_session_public_copy(&copy, &session->session);
+    UT_BOOL_TRUE(*copy->start_time == ogs_time_from_sec(1767232800));
+    UT_BOOL_TRUE(copy->start_time != session->session.start_time);
+
+    ogs_free(session->session.start_time);
+    session->session.start_time = NULL;
+    ogs_free(session->session.termination_time);
+    session->session.termination_time = NULL;
+    _mbs_session_public_copy(&copy, &session->session);
+    UT_PTR_NULL(copy->start_time);
+    UT_PTR_NULL(copy->termination_time);
+
+    _mbs_session_public_clear(copy);
+    ogs_free(copy);
+    _mbs_session_delete(session);
+    return true;
+}
+
+/* The same on the path the library takes: the session kept after the answer of the MB-SMF holds its own times. */
+static bool test_create_response_keeps_start_and_termination_time(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_location_dependent_session(false);
+    session->session.start_time = ogs_calloc(1, sizeof(ogs_time_t));
+    *session->session.start_time = ogs_time_from_sec(1767225600);
+    session->session.termination_time = ogs_calloc(1, sizeof(ogs_time_t));
+    *session->session.termination_time = ogs_time_from_sec(1767229200);
+
+    ogs_sbi_message_t *message = __create_response(
+            "{\"mbsSession\":{" UT_RSP_SSM ",\"serviceType\":\"MULTICAST\"}}");
+    UT_PTR_NOT_NULL(message->CreateRspData);
+
+    UT_INT_EQUAL(_nmbsmf_mbs_session_parse(message, session), OGS_OK);
+
+    UT_PTR_NOT_NULL(session->previous_session);
+    UT_PTR_NOT_NULL(session->previous_session->start_time);
+    UT_BOOL_TRUE(session->previous_session->start_time != session->session.start_time);
+    UT_PTR_NOT_NULL(session->previous_session->termination_time);
+    UT_BOOL_TRUE(session->previous_session->termination_time != session->session.termination_time);
+    UT_BOOL_TRUE(_mbs_session_public_equal(session->previous_session, &session->session));
+
+    /* Both are freed with the session: the times must not be freed twice. */
+    __free_response(message);
+    _mbs_session_delete(session);
+    return true;
+}
+
 static const unit_test_t test_create_response_area_session_id_desc = {
     .name = "nmbsmf-mbs-session: the Area Session ID of a location dependent MBS session is read from the Create response",
     .fn = test_create_response_area_session_id
@@ -618,6 +695,16 @@ static const unit_test_t test_session_release_deallocates_application_tmgi_desc 
     .fn = test_session_release_deallocates_application_tmgi
 };
 
+static const unit_test_t test_session_copy_holds_start_and_termination_time_desc = {
+    .name = "nmbsmf-mbs-session: the copy of a session holds its own start time and termination time",
+    .fn = test_session_copy_holds_start_and_termination_time
+};
+
+static const unit_test_t test_create_response_keeps_start_and_termination_time_desc = {
+    .name = "nmbsmf-mbs-session: the session kept after the answer to a Create holds its own start time and termination time",
+    .fn = test_create_response_keeps_start_and_termination_time
+};
+
 __attribute__ ((constructor))
 static void _init_session_nmbsmf_tests()
 {
@@ -634,6 +721,8 @@ static void _init_session_nmbsmf_tests()
     register_unit_test(&test_session_release_keeps_tmgi_unless_asked_desc);
     register_unit_test(&test_session_release_refused_keeps_tmgi_desc);
     register_unit_test(&test_session_release_deallocates_application_tmgi_desc);
+    register_unit_test(&test_session_copy_holds_start_and_termination_time_desc);
+    register_unit_test(&test_create_response_keeps_start_and_termination_time_desc);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

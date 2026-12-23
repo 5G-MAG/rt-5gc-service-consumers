@@ -501,9 +501,25 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
         }
     }
 
-    /* copy start_time & termination_time */
-    dst->start_time = src->start_time;
-    dst->termination_time = dst->termination_time;
+    /* The copy owns its times: both are freed by _mbs_session_public_clear().
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    if (src->start_time) {
+        if (!dst->start_time) dst->start_time = ogs_calloc(1, sizeof(*dst->start_time));
+        ogs_assert(dst->start_time);
+        *dst->start_time = *src->start_time;
+    } else if (dst->start_time) {
+        ogs_free(dst->start_time);
+        dst->start_time = NULL;
+    }
+
+    if (src->termination_time) {
+        if (!dst->termination_time) dst->termination_time = ogs_calloc(1, sizeof(*dst->termination_time));
+        ogs_assert(dst->termination_time);
+        *dst->termination_time = *src->termination_time;
+    } else if (dst->termination_time) {
+        ogs_free(dst->termination_time);
+        dst->termination_time = NULL;
+    }
 
     /* copy mbs service info */
     _mbs_service_info_copy(&dst->mbs_service_info, src->mbs_service_info);
