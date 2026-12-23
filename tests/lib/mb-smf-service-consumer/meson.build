@@ -93,8 +93,11 @@ mb_smf_session_src = files('''
     ogs-openapi-model-status_subscribe_req_data.c
 
     real-json-patch.c
+    real-mbs-context.c
     real-mbs-qos-req.c
     real-mbs-session.c
+    real-nmbsmf-mbs-context-build.c
+    real-nmbsmf-mbs-context-handle.c
     real-nmbsmf-mbs-session-build.c
     real-nmbsmf-mbs-session-handle.c
     real-nmbsmf-tmgi-build.c
@@ -102,6 +105,7 @@ mb_smf_session_src = files('''
     real-session-seams.c
 
     session-nmbsmf.c
+    context-nmbsmf.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
                                     link_with: libcore,

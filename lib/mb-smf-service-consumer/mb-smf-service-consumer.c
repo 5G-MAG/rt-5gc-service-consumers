@@ -18,15 +18,18 @@
 #include "macros.h"
 #include "context.h"
 #include "log.h"
+#include "nmbsmf-mbs-context-handle.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "nmbsmf-mbs-session-handle.h"
 #include "nmbsmf-tmgi-handle.h"
 #include "nnrf-disc-handle.h"
+#include "priv_mbs-context.h"
 
 /* Header for this implementation */
 #include "mb-smf-service-consumer.h"
 
 static int __upgrade_to_full_response_parse(ogs_sbi_message_t *message, ogs_sbi_response_t *response);
+static bool __process_mbs_context_response(ogs_sbi_xact_t *xact, ogs_sbi_response_t *response, _priv_mbs_context_t *context);
 
 // service consumer lifecycle
 MB_SMF_CLIENT_API bool mb_smf_sc_parse_config(const char *mb_smf_client_sect)
@@ -42,6 +45,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_parse_config(const char *mb_smf_client_sect)
 MB_SMF_CLIENT_API void mb_smf_sc_terminate(void)
 {
     _tidy_fixed_notification_server();
+    _mbs_context_free_all();
     _context_destroy();
 }
 
@@ -129,6 +133,15 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
 
         xact = ogs_sbi_xact_find_by_id(xact_id);
         if (!xact) return false;
+
+        _priv_mbs_context_t *mbs_context = _mbs_context_from_sbi_object(xact->sbi_object);
+        if (mbs_context) {
+            /* An answer to a request of an MBS session context. The callback may free the context, so hold its object. */
+            sbi_object = _ref_count_sbi_object_ref(mbs_context->sbi_object);
+            if (__process_mbs_context_response(xact, response, mbs_context)) xact = NULL; /* discovery goes on with it */
+            if (response) ogs_sbi_response_free(response);
+            break;
+        }
 
         _priv_mbs_session_t *sess = _context_sbi_object_to_session(xact->sbi_object);
         _priv_tmgi_t *tmgi = _context_sbi_object_to_tmgi(xact->sbi_object);
@@ -327,6 +340,14 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
             xact = ogs_sbi_xact_find_by_id(xact_id);
             if (!xact) return false;
 
+            _priv_mbs_context_t *mbs_context = _mbs_context_from_sbi_object(xact->sbi_object);
+            if (mbs_context) {
+                /* A request of an MBS session context that nobody answered. The callback may free the context. */
+                sbi_object = _ref_count_sbi_object_ref(mbs_context->sbi_object);
+                _nmbsmf_mbs_context_request_timed_out(mbs_context, xact->request);
+                break;
+            }
+
             _priv_mbs_session_t *sess = _context_sbi_object_to_session(xact->sbi_object);
             _priv_tmgi_t *tmgi = _context_sbi_object_to_tmgi(xact->sbi_object);
             /* A TMGI request has no session: a request for a TMGI that nobody answered is ours as well */
@@ -438,6 +459,40 @@ static int __upgrade_to_full_response_parse(ogs_sbi_message_t *message, ogs_sbi_
     ogs_sbi_header_free(&response->h);
     response->h.method = method;
     return ogs_sbi_parse_response(message, response);
+}
+
+/* The answer to a request of an MBS session context, or the answer of the NRF to the discovery of the MB-SMF for it.
+ * Returns true if the transaction goes on (the discovery found the MB-SMF and the request is sent again with it). */
+static bool __process_mbs_context_response(ogs_sbi_xact_t *xact, ogs_sbi_response_t *response, _priv_mbs_context_t *context)
+{
+    ogs_sbi_message_t message = {};
+    bool xact_goes_on = false;
+
+    if (!response || ogs_sbi_parse_header(&message, &response->h) != OGS_OK) {
+        ogs_error("Failed to parse header from client response for MB-SMF MBS session context transaction");
+        _nmbsmf_mbs_context_request_failed(context, xact->request);
+        ogs_sbi_message_free(&message);
+        return false;
+    }
+
+    SWITCH(message.h.service.name)
+    CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
+        if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+            xact_goes_on = true;
+        } else {
+            ogs_error("No MB-SMF found for a request of an MBS session context; it was not sent");
+            _nmbsmf_mbs_context_request_failed(context, xact->request);
+        }
+        break;
+    CASE(OGS_SBI_SERVICE_NAME_NMBSMF_MBS_SESSION)
+        _nmbsmf_mbs_context_answer(context, xact->request, response);
+        break;
+    DEFAULT
+        break;
+    END
+
+    ogs_sbi_message_free(&message);
+    return xact_goes_on;
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

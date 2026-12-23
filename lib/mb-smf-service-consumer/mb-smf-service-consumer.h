@@ -22,6 +22,7 @@
 #include "flow-description.h"
 #include "geographic-area.h"
 #include "geographic-coordinate.h"
+#include "mbs-context.h"
 #include "mbs-fsa-id.h"
 #include "mbs-media-comp.h"
 #include "mbs-media-info.h"
