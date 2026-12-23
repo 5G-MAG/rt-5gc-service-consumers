@@ -112,6 +112,24 @@ bool _mbs_qos_req_equal(const mb_smf_sc_mbs_qos_req_t *a, const mb_smf_sc_mbs_qo
     return _arp_equal(a->req_mbs_arp, b->req_mbs_arp);
 }
 
+/* The 5QIs that table 5.7.4-1 of TS 23.501 gives the Non-GBR resource type: 5 to 10, 69, 70, 79 and 80. */
+static bool _five_qi_is_non_gbr(uint8_t five_qi)
+{
+    return (five_qi >= 5 && five_qi <= 10) || five_qi == 69 || five_qi == 70 || five_qi == 79 || five_qi == 80;
+}
+
+/* The averaging window that is sent for the QoS requirements: the one given, but none for a Non-GBR 5QI, or NULL.
+ * Local to this file, so that the headers of the type stay as they are on every branch of the library. */
+static const uint16_t *_mbs_qos_req_averaging_window(const mb_smf_sc_mbs_qos_req_t *qos_req)
+{
+    if (!qos_req || !qos_req->averaging_window) return NULL;
+    /* The attribute is only for a GBR or Delay-critical GBR flow, so it is not sent with a 5QI that is Non-GBR; a 5QI that
+     * the table does not list has a resource type that is not known here and keeps what was given.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.19. */
+    if (_five_qi_is_non_gbr(qos_req->five_qi)) return NULL;
+    return qos_req->averaging_window;
+}
+
 ogs_list_t *_mbs_qos_req_patch_list(const mb_smf_sc_mbs_qos_req_t *a, const mb_smf_sc_mbs_qos_req_t *b)
 {
     if (a == b) return NULL;
@@ -170,14 +188,17 @@ ogs_list_t *_mbs_qos_req_patch_list(const mb_smf_sc_mbs_qos_req_t *a, const mb_s
                 ogs_list_add(patches, patch);
             }
         }
-        if (a->averaging_window != b->averaging_window) {
+        /* What is patched is the averaging window as it is sent, which the 5QI of each side decides. */
+        const uint16_t *a_window = _mbs_qos_req_averaging_window(a);
+        const uint16_t *b_window = _mbs_qos_req_averaging_window(b);
+        if (a_window != b_window) {
             _json_patch_t *patch = NULL;
-            if (!a->averaging_window) {
-                patch = _json_patch_new(OpenAPI_patch_operation_add, "/averWindow", cJSON_CreateNumber(*b->averaging_window));
-            } else if (!b->averaging_window) {
+            if (!a_window) {
+                patch = _json_patch_new(OpenAPI_patch_operation_add, "/averWindow", cJSON_CreateNumber(*b_window));
+            } else if (!b_window) {
                 patch = _json_patch_new(OpenAPI_patch_operation__remove, "/averWindow", NULL);
-            } else if (*a->averaging_window != *b->averaging_window) {
-                patch = _json_patch_new(OpenAPI_patch_operation_replace, "/averWindow", cJSON_CreateNumber(*b->averaging_window));
+            } else if (*a_window != *b_window) {
+                patch = _json_patch_new(OpenAPI_patch_operation_replace, "/averWindow", cJSON_CreateNumber(*b_window));
             }
             if (patch) {
                 if (!patches) patches = (typeof(patches))ogs_calloc(1, sizeof(*patches));
@@ -207,8 +228,10 @@ OpenAPI_mbs_qo_s_req_t *_mbs_qos_req_to_openapi(const mb_smf_sc_mbs_qos_req_t *q
         max_bit_rate  = _bitrate_to_str(*qos_req->max_bit_rate);
     }
 
-    return OpenAPI_mbs_qo_s_req_create(qos_req->five_qi, guar_bit_rate, max_bit_rate, !!qos_req->averaging_window,
-                                        qos_req->averaging_window?*qos_req->averaging_window:0, req_mbs_arp);
+    const uint16_t *averaging_window = _mbs_qos_req_averaging_window(qos_req);
+
+    return OpenAPI_mbs_qo_s_req_create(qos_req->five_qi, guar_bit_rate, max_bit_rate, !!averaging_window,
+                                        averaging_window?*averaging_window:0, req_mbs_arp);
 }
 
 cJSON *_mbs_qos_req_to_json(const mb_smf_sc_mbs_qos_req_t *qos_req)
