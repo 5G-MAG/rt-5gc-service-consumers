@@ -32,6 +32,7 @@
 
 static pcf_session_t *session = NULL;
 
+static void bdt_warning_notification_f39381517850_func(abts_case *tc, void *data);
 static void create_ipv4_func(abts_case *tc, void *data);
 static void create_ipv6_func(abts_case *tc, void *data);
 static void create_answer_func(abts_case *tc, void *data);
@@ -99,6 +100,8 @@ abts_suite *test_pcf_unit(abts_suite *suite)
 {
     suite = ADD_SUITE(suite)
 
+    /* first: the notification URI of a BDT policy is on the first SBI server of the application, which this test starts */
+    abts_run_test(suite, bdt_warning_notification_f39381517850_func, NULL);
     abts_run_test(suite, create_ipv4_func, NULL);
     abts_run_test(suite, create_ipv6_func, NULL);
     abts_run_test(suite, create_answer_func, NULL);
@@ -2393,4 +2396,523 @@ static void qosmon_sub_component_func(abts_case *tc, void *data)
     p[1].type = p[0].type;
     ABTS_TRUE(tc, pcf_qos_monitoring_subscription_create(&qm, what, sizeof(what)) == NULL);
     _pcf_app_session_free(sess);
+}
+
+
+/*
+ * ---- The BDT warning notification: TS 29.554 clauses 4.2.2.2, 4.2.3.2, 4.2.3.3, 4.2.4.2, 5.5.2, 5.6.2.3, 5.6.2.10 and 5.8 ----
+ *
+ * The PCF of the test is a server on the loopback interface that records the request that it gets and answers with what the test has
+ * set; the notification endpoint of the library is the first SBI server of the application, which is another one. The PCF sends its
+ * notification with a client, as a PCF does.
+ */
+typedef struct pcf_double_s {
+    ogs_sbi_server_t *server;
+    unsigned int port;
+    int requests;                   /* the requests that it got */
+    char method[16];
+    char uri[256];
+    char content_type[80];
+    char content[2048];
+    int answer_status;              /* the answer to the next request */
+    char location[160];             /* the Location header of the answer, if answer_location is set */
+    const char *answer_location;
+    const char *answer_body;
+} pcf_double_t;
+
+typedef struct bdt_warn_s {
+    int calls;                      /* the results of the operations */
+    pcf_bdt_policy_t *policy;
+    pcf_bdt_operation_t operation;
+    bool success;
+    int http_status;
+    int notifications;              /* the BDT warning notifications */
+    char ref_id[64];
+    char window_start[40];
+    char window_stop[40];
+    int num_candidates;
+    int candidate_id[4];
+    char candidate_start[4][40];
+    char candidate_max_dl[4][40];
+    int select_in_callback;         /* -1: nothing; else the transfer policy that the callback selects (0: none is acceptable) */
+    bool select_returned;
+} bdt_warn_t;
+
+/* The answer to a Create names the new Individual BDT policy resource on the PCF of the test */
+static void location_for(pcf_double_t *d, const char *id)
+{
+    snprintf(d->location, sizeof(d->location), "http://127.0.0.1:%u/npcf-bdtpolicycontrol/v1/bdtpolicies/%s", d->port, id);
+    d->answer_location = d->location;
+}
+
+static ogs_sbi_server_t *start_loopback_server(unsigned int *port)
+{
+    ogs_sockaddr_t *address = NULL;
+    ogs_sbi_server_t *server;
+    socklen_t length;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_INET, "127.0.0.1", 0, AI_PASSIVE));
+    ogs_sbi_self()->tls.server.scheme = OpenAPI_uri_scheme_http;
+    server = ogs_sbi_server_add(NULL, OpenAPI_uri_scheme_http, address, NULL);
+    ogs_freeaddrinfo(address);
+    ogs_assert(server);
+    server->actions->start(server, ogs_sbi_server_handler);
+    length = sizeof(struct sockaddr_storage);
+    getsockname(server->node.sock->fd, &server->node.addr->sa, &length);
+    *port = OGS_PORT(server->node.addr);
+    return server;
+}
+
+static void double_answer(pcf_double_t *d, ogs_event_t *e)
+{
+    ogs_sbi_request_t *request = e->sbi.request;
+    ogs_sbi_stream_t *stream = ogs_sbi_stream_find_by_id(OGS_POINTER_TO_UINT(e->sbi.data));
+    ogs_sbi_response_t *response;
+    const char *type;
+
+    ogs_assert(request && stream);
+    d->requests++;
+    ogs_cpystrn(d->method, request->h.method ? request->h.method : "", sizeof(d->method));
+    ogs_cpystrn(d->uri, request->h.uri ? request->h.uri : "", sizeof(d->uri));
+    /* the HTTP/2 server keeps the field names as they were received, in lower case */
+    type = ogs_sbi_header_get(request->http.headers, "content-type");
+    if (!type)
+        type = ogs_sbi_header_get(request->http.headers, OGS_SBI_CONTENT_TYPE);
+    ogs_cpystrn(d->content_type, type ? type : "", sizeof(d->content_type));
+    ogs_cpystrn(d->content, request->http.content ? request->http.content : "", sizeof(d->content));
+    response = ogs_sbi_response_new();
+    ogs_assert(response);
+    response->status = d->answer_status;
+    if (d->answer_location) ogs_sbi_header_set(response->http.headers, OGS_SBI_LOCATION, d->answer_location);
+    if (d->answer_body) {
+        response->http.content = ogs_strdup(d->answer_body);
+        response->http.content_length = strlen(d->answer_body);
+        ogs_sbi_header_set(response->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    }
+    ogs_assert(true == ogs_sbi_server_send_response(stream, response));
+}
+
+/* The event loop of an NF, with the PCF of the test answering its requests, until done() says so or the time is up */
+typedef bool (*done_f)(void *context);
+
+static void pump(pcf_double_t *d, done_f done, void *context)
+{
+    ogs_time_t end = ogs_time_now() + ogs_time_from_msec(5000);
+
+    while (!done(context) && ogs_time_now() < end) {
+        ogs_event_t *e = NULL;
+
+        ogs_pollset_poll(ogs_app()->pollset, ogs_time_from_msec(50));
+        ogs_timer_mgr_expire(ogs_app()->timer_mgr);
+        while (OGS_OK == ogs_queue_trypop(ogs_app()->queue, (void **)&e)) {
+            if (!pcf_session_process_event(e) && e->id == OGS_EVENT_SBI_SERVER)
+                double_answer(d, e);
+            ogs_event_free(e);
+        }
+    }
+}
+
+typedef struct want_s {
+    const bdt_warn_t *w;
+    int calls;
+} want_t;
+
+static bool result_arrived(void *context)
+{
+    const want_t *want = context;
+
+    return want->w->calls >= want->calls;
+}
+
+static void bdt_result_cb(pcf_bdt_policy_t *policy, const pcf_bdt_result_t *result, void *user_data)
+{
+    bdt_warn_t *w = user_data;
+
+    w->calls++;
+    w->policy = policy;
+    w->operation = result->operation;
+    w->success = result->success;
+    w->http_status = result->http_status;
+}
+
+static void bdt_warning_cb(pcf_bdt_policy_t *policy, const pcf_bdt_notification_t *n, void *user_data)
+{
+    bdt_warn_t *w = user_data;
+    int i;
+
+    w->notifications++;
+    w->policy = policy;
+    ogs_cpystrn(w->ref_id, n->bdt_ref_id, sizeof(w->ref_id));
+    ogs_cpystrn(w->window_start, n->window_start ? n->window_start : "", sizeof(w->window_start));
+    ogs_cpystrn(w->window_stop, n->window_stop ? n->window_stop : "", sizeof(w->window_stop));
+    w->num_candidates = n->num_candidates;
+    for (i = 0; i < n->num_candidates && i < 4; i++) {
+        w->candidate_id[i] = n->candidates[i].trans_policy_id;
+        ogs_cpystrn(w->candidate_start[i], n->candidates[i].start_time, sizeof(w->candidate_start[i]));
+        ogs_cpystrn(w->candidate_max_dl[i], n->candidates[i].max_bit_rate_dl ? n->candidates[i].max_bit_rate_dl : "", sizeof(w->candidate_max_dl[i]));
+    }
+    w->select_returned = false;
+    if (w->select_in_callback >= 0)
+        w->select_returned = pcf_bdt_policy_select(policy, w->select_in_callback);
+}
+
+/* The operation that was started waits for the answer of the PCF of the test: until its result callback has been called */
+static void wait_for_result(abts_case *tc, pcf_double_t *d, bdt_warn_t *w, int calls)
+{
+    want_t want;
+
+    want.w = w;
+    want.calls = calls;
+    pump(d, result_arrived, &want);
+    ABTS_INT_EQUAL(tc, calls, w->calls);
+}
+
+typedef struct post_s {
+    bool done;
+    int status;
+} post_t;
+
+static int post_callback(int status, ogs_sbi_response_t *response, void *data)
+{
+    post_t *p = data;
+
+    p->done = true;
+    p->status = (status == OGS_OK && response) ? response->status : -1;
+    if (response) ogs_sbi_response_free(response);
+    return OGS_OK;
+}
+
+static bool post_done(void *context)
+{
+    return ((post_t *)context)->done;
+}
+
+/* The PCF sends a request to the notification URI; the status that the consumer answers */
+static int notify_from_pcf(abts_case *tc, pcf_double_t *d, ogs_sbi_client_t *client, const char *uri, const char *method, const char *content)
+{
+    post_t p;
+    ogs_sbi_request_t *request = ogs_sbi_request_new();
+
+    memset(&p, 0, sizeof(p));
+    request->h.method = ogs_strdup(method);
+    request->h.uri = ogs_strdup(uri);
+    request->h.api.version = ogs_strdup("v1");
+    if (content) {
+        request->http.content = ogs_strdup(content);
+        request->http.content_length = strlen(content);
+        ogs_sbi_header_set(request->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    }
+    ABTS_TRUE(tc, ogs_sbi_client_send_request(client, post_callback, request, &p));
+    ogs_sbi_request_free(request);
+    pump(d, post_done, &p);
+    ABTS_TRUE(tc, p.done);
+    return p.status;
+}
+
+#define BDT_WINDOW_1 "\"recTimeInt\":{\"startTime\":\"2030-03-05T01:00:00Z\",\"stopTime\":\"2030-03-05T05:00:00Z\"}"
+#define BDT_ANSWER(features, req) "{\"bdtPolData\":{\"bdtRefId\":\"ref-9\",\"transfPolicies\":[{\"transPolicyId\":1,\"ratingGroup\":10," BDT_WINDOW_1 "}]," \
+    "\"suppFeat\":\"" features "\"},\"bdtReqData\":{\"aspId\":\"asp\",\"desTimeInt\":{\"startTime\":\"2030-03-05T00:00:00Z\",\"stopTime\":\"2030-03-05T12:00:00Z\"}," \
+    "\"numOfUes\":5,\"volPerUe\":{\"totalVolume\":1000}" req "}}"
+#define BDT_CANDIDATES "\"candPolicies\":[{\"transPolicyId\":2,\"ratingGroup\":10,\"recTimeInt\":{\"startTime\":\"2030-03-05T05:00:00Z\",\"stopTime\":\"2030-03-05T09:00:00Z\"}," \
+    "\"maxBitRateDl\":\"5 Mbps\"},{\"transPolicyId\":3,\"ratingGroup\":10,\"recTimeInt\":{\"startTime\":\"2030-03-06T01:00:00Z\",\"stopTime\":\"2030-03-06T05:00:00Z\"}}]"
+#define BDT_NOTIFICATION "{\"bdtRefId\":\"ref-9\",\"timeWindow\":{\"startTime\":\"2030-03-05T02:00:00Z\",\"stopTime\":\"2030-03-05T03:00:00Z\"}," BDT_CANDIDATES "}"
+
+/* The body of the request that the PCF of the test got, as JSON */
+static cJSON *double_body(abts_case *tc, const pcf_double_t *d)
+{
+    cJSON *json = cJSON_Parse(d->content);
+
+    ABTS_PTR_NOTNULL(tc, json);
+    return json;
+}
+
+static void bdt_warning_notification_f39381517850_func(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    ogs_sbi_server_t *app_server;
+    unsigned int app_port = 0;
+    ogs_sockaddr_t *address = NULL;
+    ogs_sbi_client_t *client;
+    pcf_session_t *pcf_session;
+    pcf_bdt_request_t request;
+    pcf_bdt_policy_t *policy;
+    pcf_bdt_transfer_policy_t t;
+    bdt_warn_t w, w2, w3;
+    cJSON *json, *patch;
+    char notif_uri[256];
+    const char *text;
+    int calls = 0;
+
+    memset(&pcf, 0, sizeof(pcf));
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    app_server = start_loopback_server(&app_port);
+    pcf.server = start_loopback_server(&pcf.port);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_INET, "127.0.0.1", pcf.port, 0));
+    pcf_session = pcf_session_new(address);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, pcf_session);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_INET, "127.0.0.1", app_port, 0));
+    client = ogs_sbi_client_add(OpenAPI_uri_scheme_http, NULL, 0, address, NULL);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, client);
+    if (!pcf_session || !client) return;
+
+    memset(&request, 0, sizeof(request));
+    request.asp_id = "asp";
+    request.start_time = "2030-03-05T00:00:00Z";
+    request.stop_time = "2030-03-05T12:00:00Z";
+    request.num_of_ues = 5;
+    request.total_volume = 1000;
+    request.downlink_volume = request.uplink_volume = request.duration = -1;
+
+    /* clause 4.2.2.2: the Create asks for the BDT warning notification with warnNotifReq and the notification URI; clause 5.8: it offers the features */
+    request.warning_callback = bdt_warning_cb;
+    pcf.answer_status = 201;
+    location_for(&pcf, "p1");
+    pcf.answer_body = BDT_ANSWER("15", ",\"warnNotifReq\":true");
+    ABTS_TRUE(tc, pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w));
+    wait_for_result(tc, &pcf, &w, ++calls);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "POST", pcf.method);
+    ABTS_PTR_NOTNULL(tc, strstr(pcf.uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies"));
+    notif_uri[0] = 0;
+    json = double_body(tc, &pcf);
+    if (json) {
+        /* the features: BdtNotification_5G (1), PatchCorrection (3) and BdtNotifUriPatch (5) */
+        ABTS_STR_EQUAL(tc, "15", string_of(json, "suppFeat") ? string_of(json, "suppFeat") : "(none)");
+        ABTS_TRUE(tc, cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "warnNotifReq")));
+        text = string_of(json, "notifUri");
+        ABTS_PTR_NOTNULL(tc, text);
+        if (text) {
+            ogs_cpystrn(notif_uri, text, sizeof(notif_uri));
+            ABTS_TRUE(tc, !strncmp(text, "http://127.0.0.1:", 17));
+            ABTS_PTR_NOTNULL(tc, strstr(text, "/npcf-bdtpolicycontrol/v1/bdt-notification"));
+            ABTS_INT_EQUAL(tc, (int)app_port, atoi(text + 17));
+        }
+        cJSON_Delete(json);
+    }
+    ABTS_TRUE(tc, w.success);
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_CREATE, w.operation);
+    policy = w.policy;
+    ABTS_PTR_NOTNULL(tc, policy);
+    ABTS_TRUE(tc, policy && pcf_bdt_policy_warnings_enabled(policy));
+    if (!notif_uri[0] || !policy) goto end;
+
+    /* clause 4.2.4.2: the PCF sends the Notification to the notification URI: the consumer acknowledges it with 204 and the callback gets it, with the candidates */
+    ABTS_INT_EQUAL(tc, 204, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", BDT_NOTIFICATION));
+    ABTS_INT_EQUAL(tc, 1, w.notifications);
+    ABTS_STR_EQUAL(tc, "ref-9", w.ref_id);
+    ABTS_STR_EQUAL(tc, "2030-03-05T02:00:00Z", w.window_start);
+    ABTS_STR_EQUAL(tc, "2030-03-05T03:00:00Z", w.window_stop);
+    ABTS_INT_EQUAL(tc, 2, w.num_candidates);
+    ABTS_INT_EQUAL(tc, 2, w.candidate_id[0]);
+    ABTS_STR_EQUAL(tc, "2030-03-05T05:00:00Z", w.candidate_start[0]);
+    ABTS_STR_EQUAL(tc, "5 Mbps", w.candidate_max_dl[0]);
+    ABTS_INT_EQUAL(tc, 3, w.candidate_id[1]);
+
+    /* a request that is not accepted gets an error response (clause 4.2.4.2): a body that is not valid, no bdtRefId, a candidate without its window, a BDT policy that is not known, another method */
+    ABTS_INT_EQUAL(tc, 400, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", "not json"));
+    ABTS_INT_EQUAL(tc, 400, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", "{\"candPolicies\":[]}"));
+    ABTS_INT_EQUAL(tc, 400, notify_from_pcf(tc, &pcf, client, notif_uri, "POST",
+                "{\"bdtRefId\":\"ref-9\",\"candPolicies\":[{\"transPolicyId\":2,\"ratingGroup\":10}]}"));
+    ABTS_INT_EQUAL(tc, 404, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", "{\"bdtRefId\":\"ref-unknown\"}"));
+    ABTS_INT_EQUAL(tc, 405, notify_from_pcf(tc, &pcf, client, notif_uri, "GET", NULL));
+    ABTS_INT_EQUAL(tc, 1, w.notifications);
+
+    /* clause 4.2.3.2: the candidate that the callback selects goes to the PCF in a PatchBdtPolicy with its selTransPolicyId, and the candidates replace the offered policies */
+    w.select_in_callback = 3;
+    pcf.answer_status = 204;
+    pcf.answer_location = NULL;
+    pcf.answer_body = NULL;
+    pcf.requests = 0;
+    ABTS_INT_EQUAL(tc, 204, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", BDT_NOTIFICATION));
+    ABTS_TRUE(tc, w.select_returned);
+    wait_for_result(tc, &pcf, &w, ++calls);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "PATCH", pcf.method);
+    ABTS_PTR_NOTNULL(tc, strstr(pcf.uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies/p1"));
+    ABTS_PTR_NOTNULL(tc, strstr(pcf.content_type, "application/merge-patch+json"));
+    json = double_body(tc, &pcf);
+    if (json) {
+        patch = cJSON_GetObjectItemCaseSensitive(json, "bdtPolData");
+        ABTS_PTR_NOTNULL(tc, patch);
+        ABTS_INT_EQUAL(tc, 3, cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(patch, "selTransPolicyId")) ?
+                cJSON_GetObjectItemCaseSensitive(patch, "selTransPolicyId")->valueint : -1);
+        ABTS_PTR_EQUAL(tc, NULL, cJSON_GetObjectItemCaseSensitive(json, "bdtReqData"));
+        cJSON_Delete(json);
+    }
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_SELECT, w.operation);
+    ABTS_TRUE(tc, w.success);
+    ABTS_INT_EQUAL(tc, 3, pcf_bdt_policy_get_selected_transfer_policy_id(policy));
+    ABTS_INT_EQUAL(tc, 2, pcf_bdt_policy_get_num_transfer_policies(policy));
+    ABTS_TRUE(tc, pcf_bdt_policy_get_transfer_policy(policy, 1, &t));
+    ABTS_INT_EQUAL(tc, 3, t.trans_policy_id);
+    ABTS_STR_EQUAL(tc, "2030-03-06T01:00:00Z", t.start_time);
+
+    /* clause 4.2.3.2: with BdtNotification_5G the value 0 says that none of the candidates is selected; it is for the re-negotiation, so it is not sent without a notification */
+    ABTS_TRUE(tc, !pcf_bdt_policy_select(policy, 0));
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    w.select_in_callback = 0;
+    pcf.requests = 0;
+    ABTS_INT_EQUAL(tc, 204, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", BDT_NOTIFICATION));
+    ABTS_TRUE(tc, w.select_returned);
+    wait_for_result(tc, &pcf, &w, ++calls);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "PATCH", pcf.method);
+    json = double_body(tc, &pcf);
+    if (json) {
+        patch = cJSON_GetObjectItemCaseSensitive(json, "bdtPolData");
+        ABTS_PTR_NOTNULL(tc, patch);
+        ABTS_TRUE(tc, cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(patch, "selTransPolicyId")));
+        ABTS_INT_EQUAL(tc, 0, cJSON_GetObjectItemCaseSensitive(patch, "selTransPolicyId") ?
+                cJSON_GetObjectItemCaseSensitive(patch, "selTransPolicyId")->valueint : -1);
+        cJSON_Delete(json);
+    }
+    ABTS_TRUE(tc, w.success);
+    ABTS_INT_EQUAL(tc, 0, pcf_bdt_policy_get_selected_transfer_policy_id(policy));
+    /* a transfer policy that is neither offered nor a candidate is not selected */
+    ABTS_TRUE(tc, !pcf_bdt_policy_select(policy, 7));
+    ABTS_TRUE(tc, !pcf_bdt_policy_select(policy, 0));
+
+    /* clause 4.2.3.3: the Stop of the warning notifications is a PatchBdtPolicy with warnNotifReq false in bdtReqData; later notifications are not for the consumer */
+    pcf.requests = 0;
+    ABTS_INT_EQUAL(tc, 1, pcf_bdt_policy_warning_notifications(policy, false, NULL));
+    wait_for_result(tc, &pcf, &w, ++calls);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "PATCH", pcf.method);
+    json = double_body(tc, &pcf);
+    if (json) {
+        patch = cJSON_GetObjectItemCaseSensitive(json, "bdtReqData");
+        ABTS_PTR_NOTNULL(tc, patch);
+        ABTS_TRUE(tc, cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(patch, "warnNotifReq")));
+        ABTS_PTR_EQUAL(tc, NULL, cJSON_GetObjectItemCaseSensitive(patch, "notifUri"));
+        ABTS_PTR_EQUAL(tc, NULL, cJSON_GetObjectItemCaseSensitive(json, "bdtPolData"));
+        cJSON_Delete(json);
+    }
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_WARNING, w.operation);
+    ABTS_TRUE(tc, w.success);
+    ABTS_TRUE(tc, !pcf_bdt_policy_warnings_enabled(policy));
+    ABTS_INT_EQUAL(tc, 0, pcf_bdt_policy_warning_notifications(policy, false, NULL));
+    ABTS_INT_EQUAL(tc, 404, notify_from_pcf(tc, &pcf, client, notif_uri, "POST", BDT_NOTIFICATION));
+    /* and the consumer asks again: warnNotifReq true, with the notification URI because BdtNotifUriPatch was negotiated */
+    pcf.requests = 0;
+    ABTS_INT_EQUAL(tc, 1, pcf_bdt_policy_warning_notifications(policy, true, bdt_warning_cb));
+    wait_for_result(tc, &pcf, &w, ++calls);
+    json = double_body(tc, &pcf);
+    if (json) {
+        patch = cJSON_GetObjectItemCaseSensitive(json, "bdtReqData");
+        ABTS_TRUE(tc, cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(patch, "warnNotifReq")));
+        ABTS_STR_EQUAL(tc, notif_uri, string_of(patch, "notifUri") ? string_of(patch, "notifUri") : "(none)");
+        cJSON_Delete(json);
+    }
+    ABTS_TRUE(tc, pcf_bdt_policy_warnings_enabled(policy));
+
+    /* without the callback and with a PCF that does not support BdtNotification_5G (clause 5.8) there is no warning notification: the Create does not ask for it, or the feature is not there */
+    memset(&w2, 0, sizeof(w2));
+    w2.select_in_callback = -1;
+    request.warning_callback = NULL;
+    pcf.answer_status = 201;
+    location_for(&pcf, "p2");
+    pcf.answer_body = BDT_ANSWER("4", "");
+    pcf.requests = 0;
+    ABTS_TRUE(tc, pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w2));
+    wait_for_result(tc, &pcf, &w2, 1);
+    json = double_body(tc, &pcf);
+    if (json) {
+        ABTS_STR_EQUAL(tc, "15", string_of(json, "suppFeat") ? string_of(json, "suppFeat") : "(none)");
+        ABTS_PTR_EQUAL(tc, NULL, cJSON_GetObjectItemCaseSensitive(json, "warnNotifReq"));
+        ABTS_PTR_EQUAL(tc, NULL, cJSON_GetObjectItemCaseSensitive(json, "notifUri"));
+        cJSON_Delete(json);
+    }
+    ABTS_TRUE(tc, w2.success && w2.policy && !pcf_bdt_policy_warnings_enabled(w2.policy));
+    /* the PCF does not support the notification: it cannot be asked for, and none is selected */
+    ABTS_INT_EQUAL(tc, -1, pcf_bdt_policy_warning_notifications(w2.policy, true, bdt_warning_cb));
+    ABTS_TRUE(tc, !pcf_bdt_policy_select(w2.policy, 0));
+
+    /* a policy that was asked for with the callback and that the PCF answers without the feature is not enabled */
+    memset(&w3, 0, sizeof(w3));
+    w3.select_in_callback = -1;
+    request.warning_callback = bdt_warning_cb;
+    location_for(&pcf, "p3");
+    pcf.answer_body = BDT_ANSWER("4", "");
+    ABTS_TRUE(tc, pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w3));
+    wait_for_result(tc, &pcf, &w3, 1);
+    ABTS_TRUE(tc, w3.success && w3.policy && !pcf_bdt_policy_warnings_enabled(w3.policy));
+
+    /* a policy that the consumer read, and did not create: clause 4.2.3.3 needs BdtNotifUriPatch to set the notification URI, and the features of the resource are those that the answer names */
+    memset(&w3, 0, sizeof(w3));
+    w3.select_in_callback = -1;
+    pcf.answer_status = 200;
+    pcf.answer_location = NULL;
+    pcf.answer_body = BDT_ANSWER("15", ",\"warnNotifReq\":false");
+    ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p4", bdt_result_cb, &w3));
+    wait_for_result(tc, &pcf, &w3, 1);
+    ABTS_TRUE(tc, w3.success && w3.policy);
+    pcf.answer_status = 204;
+    pcf.answer_body = NULL;
+    pcf.requests = 0;
+    if (w3.policy) {
+        ABTS_INT_EQUAL(tc, 1, pcf_bdt_policy_warning_notifications(w3.policy, true, bdt_warning_cb));
+        wait_for_result(tc, &pcf, &w3, 2);
+        ABTS_STR_EQUAL(tc, "PATCH", pcf.method);
+        ABTS_PTR_NOTNULL(tc, strstr(pcf.uri, "/bdtpolicies/p4"));
+        json = double_body(tc, &pcf);
+        if (json) {
+            patch = cJSON_GetObjectItemCaseSensitive(json, "bdtReqData");
+            ABTS_TRUE(tc, cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(patch, "warnNotifReq")));
+            ABTS_STR_EQUAL(tc, notif_uri, string_of(patch, "notifUri") ? string_of(patch, "notifUri") : "(none)");
+            cJSON_Delete(json);
+        }
+        ABTS_TRUE(tc, pcf_bdt_policy_warnings_enabled(w3.policy));
+    }
+    /* the same policy, already asking for the notification at this consumer's URI: nothing is sent */
+    memset(&w3, 0, sizeof(w3));
+    w3.select_in_callback = -1;
+    pcf.answer_status = 200;
+    {
+        char answer[1024];
+
+        snprintf(answer, sizeof(answer), BDT_ANSWER("15", ",\"warnNotifReq\":true,\"notifUri\":\"%s\""), notif_uri);
+        pcf.answer_body = answer;
+        ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p5", bdt_result_cb, &w3));
+        wait_for_result(tc, &pcf, &w3, 1);
+        pcf.requests = 0;
+        if (w3.policy) {
+            ABTS_INT_EQUAL(tc, 0, pcf_bdt_policy_warning_notifications(w3.policy, true, bdt_warning_cb));
+            ABTS_INT_EQUAL(tc, 0, pcf.requests);
+            ABTS_TRUE(tc, pcf_bdt_policy_warnings_enabled(w3.policy));
+        }
+    }
+    /* the PCF answers a read without the feature BdtNotifUriPatch: the notification URI cannot be set on a policy that was not created here */
+    memset(&w3, 0, sizeof(w3));
+    w3.select_in_callback = -1;
+    pcf.answer_body = BDT_ANSWER("5", ",\"warnNotifReq\":false");
+    ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p6", bdt_result_cb, &w3));
+    wait_for_result(tc, &pcf, &w3, 1);
+    pcf.requests = 0;
+    if (w3.policy) {
+        ABTS_INT_EQUAL(tc, -1, pcf_bdt_policy_warning_notifications(w3.policy, true, bdt_warning_cb));
+        ABTS_INT_EQUAL(tc, 0, pcf.requests);
+    }
+    /* a read policy whose notification goes to another consumer: its notification URI is not taken over, and its notification is not stopped */
+    memset(&w3, 0, sizeof(w3));
+    w3.select_in_callback = -1;
+    pcf.answer_body = BDT_ANSWER("15", ",\"warnNotifReq\":true,\"notifUri\":\"http://192.0.2.7:7777/other\"");
+    ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p7", bdt_result_cb, &w3));
+    wait_for_result(tc, &pcf, &w3, 1);
+    pcf.requests = 0;
+    if (w3.policy) {
+        ABTS_INT_EQUAL(tc, -1, pcf_bdt_policy_warning_notifications(w3.policy, true, bdt_warning_cb));
+        ABTS_INT_EQUAL(tc, -1, pcf_bdt_policy_warning_notifications(w3.policy, false, NULL));
+        ABTS_INT_EQUAL(tc, 0, pcf.requests);
+        ABTS_TRUE(tc, !pcf_bdt_policy_warnings_enabled(w3.policy));
+    }
+    (void)calls;
+
+end:
+    ogs_sbi_client_remove(client);
+    pcf_session_free(pcf_session);
+    ogs_sbi_server_remove(pcf.server);
+    ogs_sbi_server_remove(app_server);
 }

@@ -32,6 +32,17 @@ struct pcf_bdt_policy_s {
     uint64_t features;              /* negotiated, TS 29.554 V19.2.1 table 5.8-1 */
     int selected;                   /* selTransPolicyId, 0 if none */
 
+    pcf_bdt_notification_callback warning_callback;     /* the BDT warning notifications of the PCF go here: set while this consumer has them enabled */
+    bool warn_enabled;              /* warnNotifReq as the PCF has it (BdtNotification_5G negotiated) */
+    int warn_in_answer;             /* the warnNotifReq of the last answer that had a bdtReqData: -1 not in it, 0 false, 1 true */
+    char *notif_uri;                /* notifUri as the PCF has it, or NULL */
+    cJSON *candidates;              /* candPolicies of the last notification, selectable until a selection is accepted */
+    bool renegotiating;             /* a notification was received and no selection (or none) was accepted for it */
+    pcf_bdt_notification_callback pending_warning_callback; /* what the operation that waits for the PCF asks for: the callback ... */
+    bool pending_warn_enabled;      /* ... whether the notification is to be enabled or disabled ... */
+    char *pending_notif_uri;        /* ... and the notification URI that it gives, or NULL */
+    bool pending_candidate;         /* the transfer policy that is being selected is one of the candidates */
+
     cJSON *pending_body;            /* the request of the operation that waits for the PCF */
     int pending_selected;
     pcf_bdt_operation_t operation;
@@ -47,6 +58,9 @@ int client_notify_cb(int status, ogs_sbi_response_t *response, void *data);
 
 /* The event is the answer to a request of a BDT policy: true if it was dealt with (and the response released) */
 bool _pcf_bdt_process_client_event(ogs_event_t *e);
+
+/* The event is a request that the PCF sent to the notification URI of a BDT policy: true if it was dealt with (and the request answered) */
+bool _pcf_bdt_process_server_event(ogs_event_t *e, ogs_sbi_stream_t *stream);
 
 /* The timer event of a transaction that finds the PCF through the NRF: true if it is one of the BDT policies' */
 bool _pcf_bdt_process_timer_event(ogs_event_t *e);

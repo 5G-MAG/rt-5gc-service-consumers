@@ -476,6 +476,18 @@ PCF_SVC_CONSUMER_API bool pcf_app_session_unsubscribe_event(pcf_app_session_t *a
  */
 typedef struct pcf_bdt_policy_s pcf_bdt_policy_t;
 
+/** A BDT warning notification of the PCF (see below) */
+typedef struct pcf_bdt_notification_s pcf_bdt_notification_t;
+
+/**
+ * Callback for a BDT warning notification of the PCF (TS 29.554 clause 4.2.4.2)
+ *
+ * Called in the event loop when the PCF has sent the Notification of an Individual BDT policy that asked for it. The library answers
+ * the PCF with 204 No Content when the callback returns. @policy may be released in the callback (pcf_bdt_policy_free()); the
+ * notification is valid only during the call.
+ */
+typedef void (*pcf_bdt_notification_callback)(pcf_bdt_policy_t *policy, const pcf_bdt_notification_t *notification, void *user_data);
+
 /**
  * The service requirements of a Background Data Transfer (the BdtReqData of TS 29.554 V19.2.1 table 5.6.2.3-1)
  *
@@ -494,6 +506,12 @@ typedef struct pcf_bdt_request_s {
     const char *dnn;                /**< The DNN, or NULL. */
     const ogs_s_nssai_t *s_nssai;   /**< The slice, or NULL. */
     const char *inter_group_id;     /**< The internal group identifier of a group of UEs, or NULL. */
+    /**
+     * Ask for the BDT warning notification (the warnNotifReq and notifUri of table 5.6.2.3-1): the PCF may then re-negotiate the
+     * policy with the NF service consumer. The callback gets the user data of the policy. Nothing is asked for if it is NULL, or if the
+     * notification endpoint of the application (the first SBI server of the application) is not there to give the notification URI.
+     */
+    pcf_bdt_notification_callback warning_callback;
 } pcf_bdt_request_t;
 
 /**
@@ -518,7 +536,8 @@ typedef enum pcf_bdt_operation_e {
     PCF_BDT_OP_CREATE,      /**< the Individual BDT policy was (or was not) created in the PCF */
     PCF_BDT_OP_GET,         /**< the Individual BDT policy was (or was not) read from the PCF */
     PCF_BDT_OP_SELECT,      /**< the PCF accepted (or refused) the selection of a transfer policy */
-    PCF_BDT_OP_DELETE       /**< the Individual BDT policy was deleted (the object is released after the callback) */
+    PCF_BDT_OP_DELETE,      /**< the Individual BDT policy was deleted (the object is released after the callback) */
+    PCF_BDT_OP_WARNING      /**< the PCF accepted (or refused) the change of the BDT warning notification request indication */
 } pcf_bdt_operation_t;
 
 /**
@@ -541,6 +560,20 @@ typedef struct pcf_bdt_result_s {
  * @policy when the callback returns.
  */
 typedef void (*pcf_bdt_result_callback)(pcf_bdt_policy_t *policy, const pcf_bdt_result_t *result, void *user_data);
+
+/**
+ * The BDT warning notification of the PCF (the Notification of TS 29.554 table 5.6.2.10-1)
+ *
+ * The strings and the candidate list belong to the library and are valid during the callback; the candidate transfer policies stay
+ * selectable with pcf_bdt_policy_select() until the next notification.
+ */
+struct pcf_bdt_notification_s {
+    const char *bdt_ref_id;                         /**< The BDT Reference ID of the impacted transfer policy. */
+    const char *window_start;                       /**< The start of the time window when the network performance will go below the criteria, or NULL. */
+    const char *window_stop;                        /**< The end of that time window, or NULL. */
+    int num_candidates;                             /**< The number of candidate transfer policies, 0 if the PCF named none. */
+    const pcf_bdt_transfer_policy_t *candidates;    /**< The candidate transfer policies (candPolicies), NULL if there are none. */
+};
 
 /**
  * Ask the PCF for the transfer policies of a Background Data Transfer (Npcf_BDTPolicyControl_Create)
@@ -591,9 +624,34 @@ PCF_SVC_CONSUMER_API int pcf_bdt_policy_get_selected_transfer_policy_id(const pc
 /**
  * Select one of the transfer policies that the PCF offered (Npcf_BDTPolicyControl_Update)
  *
+ * After a BDT warning notification the candidate transfer policies of the notification can be selected too, and the value 0 says that
+ * none of them is acceptable (TS 29.554 clause 4.2.3.2: the value 0 needs the features BdtNotification_5G and PatchCorrection
+ * and is for the re-negotiation only).
+ *
  * @return `false` if the request was not sent or @trans_policy_id is not the identity of an offered transfer policy.
  */
 PCF_SVC_CONSUMER_API bool pcf_bdt_policy_select(pcf_bdt_policy_t *policy, int trans_policy_id);
+
+/**
+ * Enable or disable the BDT warning notification of an Individual BDT policy (Npcf_BDTPolicyControl_Update, TS 29.554 clause 4.2.3.3)
+ *
+ * Enabling sets the notification URI too if the feature BdtNotifUriPatch was negotiated; a policy that this consumer did not create (a
+ * read one) can only be enabled then, and only if the PCF has no notification URI of another consumer for it. Both need the features
+ * BdtNotification_5G and PatchCorrection. Disabling is the Stop notification of TS 23.502 clause 4.16.7.3, and only of a notification that
+ * is this consumer's.
+ *
+ * @param callback The callback for the notifications when enabling (not NULL then); the user data is that of the policy.
+ * @return -1 if it is not possible (a feature was not negotiated, the application has no notification endpoint, another operation waits, ...);
+ *         0 if the policy is in the state asked for and nothing had to be sent; 1 if the request was sent (the result callback is called when
+ *         the PCF has answered, with the operation PCF_BDT_OP_WARNING).
+ */
+PCF_SVC_CONSUMER_API int pcf_bdt_policy_warning_notifications(pcf_bdt_policy_t *policy, bool enabled, pcf_bdt_notification_callback callback);
+
+/** `true` if the PCF sends BDT warning notifications of the policy to this consumer (asked for and BdtNotification_5G negotiated). */
+PCF_SVC_CONSUMER_API bool pcf_bdt_policy_warnings_enabled(const pcf_bdt_policy_t *policy);
+
+/** Replace the user data that the callbacks of the policy get (for example when the application's own record of the policy changes). */
+PCF_SVC_CONSUMER_API void pcf_bdt_policy_set_user_data(pcf_bdt_policy_t *policy, void *user_data);
 
 /**
  * Delete the Individual BDT policy (Npcf_BDTPolicyControl_Delete)

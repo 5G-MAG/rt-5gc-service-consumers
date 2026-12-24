@@ -57,6 +57,10 @@ bool _pcf_process_event(ogs_event_t *e)
                 server = ogs_sbi_server_from_stream(stream);
                 ogs_assert(server);
 
+                /* the BDT warning notification of the PCF goes to the notification URI of a BDT policy, on any server of the application */
+                if (_pcf_bdt_process_server_event(e, stream))
+                    return true;
+
                 /* Check this event is from one of our notification servers */
                 rv = 0;
                 ogs_list_for_each(&pcf_self()->pcf_sessions, pcf_session) {
