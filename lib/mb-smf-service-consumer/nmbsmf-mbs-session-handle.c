@@ -302,19 +302,24 @@ int _nmbsmf_mbs_session_subscription_report_list_handler(_priv_mbs_status_subscr
     OpenAPI_lnode_t *node = NULL;
     OpenAPI_list_for_each(event_report_list, node) {
         OpenAPI_mbs_session_event_report_t *report = (OpenAPI_mbs_session_event_report_t*)node->data;
-        /* Parse event time */
+        /* Parse event time. A report without timeStamp is valid and is given the time it arrived.
+         * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.10. */
         struct tm report_tm = {};
-        char *rest = ogs_strptime(report->time_stamp, "%Y-%m-%dT%H:%M:%SZ", &report_tm);
-        if (!rest || rest[0]) {
-            ogs_warn("Received notification from MB-SMF with bad timestamp: %s", report->time_stamp);
-            continue;
+        time_t event_time = time(NULL);
+        if (report->time_stamp) {
+            char *rest = ogs_strptime(report->time_stamp, "%Y-%m-%dT%H:%M:%SZ", &report_tm);
+            if (!rest || rest[0]) {
+                ogs_warn("Received notification from MB-SMF with bad timestamp: %s", report->time_stamp);
+                continue;
+            }
+            event_time = ogs_mktime(&report_tm);
         }
 
         /* Build a notification result to send to the app callback */
         mb_smf_sc_mbs_status_notification_result_t notification = {
             .mbs_session = _priv_mbs_session_to_public(subsc->session),
             .correlation_id = subsc->correlation_id,
-            .event_time = ogs_mktime(&report_tm)
+            .event_time = event_time
         };
 
         /* Add event specific results to notification result */

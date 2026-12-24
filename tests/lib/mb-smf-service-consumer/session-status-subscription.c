@@ -8,8 +8,8 @@
  * The MBS Session ID and the status subscriptions of the Nmbsmf_MBSSession consumer, run on the library sources as they
  * are: what the library puts in the MBS Session ID and in the subscription request it sends, and what it makes of a
  * notification of the MB-SMF.
- * Basis: 3GPP TS 29.532 V19.3.0, clauses 5.3.2.2.1 and 5.3.2.6.2; 3GPP TS 29.571 V19.8.0, clauses 5.9.4.1, 5.9.4.6 and
- * 5.9.4.7.
+ * Basis: 3GPP TS 29.532 V19.3.0, clauses 5.3.2.2.1, 5.3.2.6.2 and 5.3.2.8.1; 3GPP TS 29.571 V19.8.0, clauses 5.9.4.1,
+ * 5.9.4.7 and 5.9.4.10.
  * Baseline: TS 29.532 V19.3.0, TS 29.571 V19.8.0
  */
 #include <stdbool.h>
@@ -257,6 +257,72 @@ static bool test_6355f1eb16da_subscription_carries_the_area_session_id(unit_test
     return true;
 }
 
+/* What the callback of the tests was told */
+static struct {
+    int calls;
+    int event_type;
+    time_t event_time;
+} __notified;
+
+static void __notification_cb(const mb_smf_sc_mbs_status_notification_result_t *result, void *data)
+{
+    (void)data;
+    __notified.calls++;
+    __notified.event_type = result->event_type;
+    __notified.event_time = result->event_time;
+}
+
+/*
+ * Case 2c48affac224: a report of the MB-SMF without timeStamp is valid, and the application gets the notification with
+ * the time it arrived; a time stamp that is not a time still makes the report to be skipped.
+ * Basis: TS 29.571 V19.8.0 clause 5.9.4.10: “This IE should be present, if available.”
+ */
+static bool test_2c48affac224_report_without_time_stamp(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_session(false);
+    _priv_mbs_status_subscription_t subsc;
+    OpenAPI_list_t *reports;
+    time_t before, after;
+
+    memset(&subsc, 0, sizeof(subsc));
+    subsc.flags = MBS_SESSION_EVENT_MBS_REL_TMGI_EXPIRY;
+    subsc.session = session;
+    subsc.callback = __notification_cb;
+
+    /* a time stamp that is not a time: skipped, as before */
+    memset(&__notified, 0, sizeof(__notified));
+    reports = OpenAPI_list_create();
+    OpenAPI_list_add(reports, OpenAPI_mbs_session_event_report_create(OpenAPI_mbs_session_event_type_MBS_REL_TMGI_EXPIRY,
+            ogs_strdup("not a time"), NULL, OpenAPI_broadcast_delivery_status_NULL));
+    UT_INT_EQUAL(_nmbsmf_mbs_session_subscription_report_list_handler(&subsc, reports), 1);
+    UT_INT_EQUAL(__notified.calls, 0);
+    {
+        OpenAPI_lnode_t *node;
+        OpenAPI_list_for_each(reports, node) OpenAPI_mbs_session_event_report_free(node->data);
+        OpenAPI_list_free(reports);
+    }
+
+    /* no time stamp: reported, with the time of arrival */
+    memset(&__notified, 0, sizeof(__notified));
+    reports = OpenAPI_list_create();
+    OpenAPI_list_add(reports, OpenAPI_mbs_session_event_report_create(OpenAPI_mbs_session_event_type_MBS_REL_TMGI_EXPIRY,
+            NULL, NULL, OpenAPI_broadcast_delivery_status_NULL));
+    before = time(NULL);
+    UT_INT_EQUAL(_nmbsmf_mbs_session_subscription_report_list_handler(&subsc, reports), 1);
+    after = time(NULL);
+    UT_INT_EQUAL(__notified.calls, 1);
+    UT_INT_EQUAL(__notified.event_type, MBS_SESSION_EVENT_MBS_REL_TMGI_EXPIRY);
+    UT_BOOL_TRUE(__notified.event_time >= before && __notified.event_time <= after);
+    {
+        OpenAPI_lnode_t *node;
+        OpenAPI_list_for_each(reports, node) OpenAPI_mbs_session_event_report_free(node->data);
+        OpenAPI_list_free(reports);
+    }
+
+    __delete_session(session);
+    return true;
+}
+
 static const unit_test_t test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id_desc = {
     .name = "status-subscription: the NID of the session is sent in the MBS Session ID of the Create and of the subscription",
     .fn = test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id
@@ -272,12 +338,19 @@ static const unit_test_t test_6355f1eb16da_subscription_carries_the_area_session
     .fn = test_6355f1eb16da_subscription_carries_the_area_session_id
 };
 
+static const unit_test_t test_2c48affac224_report_without_time_stamp_desc = {
+    .name = "status-subscription: a report of the MB-SMF without timeStamp is notified with the time of arrival",
+    .fn = test_2c48affac224_report_without_time_stamp
+};
+
 __attribute__ ((constructor))
 static void _init_session_status_subscription_tests()
 {
     register_unit_test(&test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id_desc);
     register_unit_test(&test_c9f5ab4b3c91_nid_is_read_from_the_create_response_desc);
     register_unit_test(&test_6355f1eb16da_subscription_carries_the_area_session_id_desc);
+    /* last: against a library that hands the missing time stamp to strptime() it is a crash */
+    register_unit_test(&test_2c48affac224_report_without_time_stamp_desc);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:
