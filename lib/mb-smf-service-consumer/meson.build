@@ -57,6 +57,8 @@ libscmbsmf_sources = files('''
     mbs-media-info.h
     mbs-qos-req.c
     mbs-qos-req.h
+    mbs-security-context.c
+    mbs-security-context.h
     mbs-service-area.c
     mbs-service-area.h
     mbs-service-info.c
@@ -95,6 +97,7 @@ libscmbsmf_sources = files('''
     priv_mbs-media-comp.h
     priv_mbs-media-info.h
     priv_mbs-qos-req.h
+    priv_mbs-security-context.h
     priv_mbs-service-area.h
     priv_mbs-service-info.h
     priv_mbs-session.h
@@ -133,6 +136,7 @@ libscmbsmf_public_hdrs = files('''
     mbs-media-comp.h
     mbs-media-info.h
     mbs-qos-req.h
+    mbs-security-context.h
     mb-smf-service-consumer.h
     mbs-service-area.h
     mbs-service-info.h

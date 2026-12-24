@@ -24,6 +24,7 @@
 #include "mbs-status-subscription.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "priv_associated-session-id.h"
+#include "priv_mbs-security-context.h"
 #include "priv_ext-mbs-service-area.h"
 #include "priv_mbs-fsa-id.h"
 #include "priv_mbs-session.h"
@@ -415,6 +416,9 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
 
     _associated_session_id_free(session->associated_session_id);
     session->associated_session_id = NULL;
+
+    _mbs_security_context_free(session->mbs_security_context);
+    session->mbs_security_context = NULL;
 }
 
 void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mbs_session_t * const src)
@@ -566,6 +570,9 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
     /* copy associated session id */
     _associated_session_id_copy(&dst->associated_session_id, src->associated_session_id);
 
+    /* copy the multicast session security context */
+    _mbs_security_context_copy(&dst->mbs_security_context, src->mbs_security_context);
+
     /* copy NR RedCap UE information and the features that the MB-SMF confirmed */
     dst->nr_red_cap_ue_info = src->nr_red_cap_ue_info;
     dst->supported_features = src->supported_features;
@@ -604,6 +611,7 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (!a->termination_time != !b->termination_time) return false;
     if (!a->mbs_service_info != !b->mbs_service_info) return false;
     if (!a->associated_session_id != !b->associated_session_id) return false;
+    if (!a->mbs_security_context != !b->mbs_security_context) return false;
 
     /* check array sizes */
     if (ogs_list_count(&a->mbs_fsa_ids) != ogs_list_count(&b->mbs_fsa_ids)) return false;
@@ -624,6 +632,8 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (a->snssai && memcmp(a->snssai, b->snssai, sizeof(*a->snssai))) return false;
     if (a->mbs_service_info && !_mbs_service_info_equal(a->mbs_service_info, b->mbs_service_info)) return false;
     if (a->associated_session_id && !_associated_session_id_equal(a->associated_session_id, b->associated_session_id))
+        return false;
+    if (a->mbs_security_context && !_mbs_security_context_equal(a->mbs_security_context, b->mbs_security_context))
         return false;
 
     /* check array contents */
@@ -740,7 +750,25 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
             FIELD_INLINE_NOT_UPDATEABLE(mbs_fsa_ids, "MBS FSA Ids", _mbs_fsa_ids_equal);
         }
         /* associated_session_id not present in current Open5GS model */
-        /* mbs_security_context not currently implemented */
+        /* The multicast session security context is replaced as a whole where it is another one: the MBSF gives the MB-SMF the
+         * updated context when the MSK or the MTK changes. A broadcast MBS session has none to modify.
+         * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.3.1. */
+        if (a->service_type != MBS_SERVICE_TYPE_BROADCAST && !_mbs_security_context_equal(a->mbs_security_context, b->mbs_security_context)) {
+            OpenAPI_mbs_security_context_t *openapi = _mbs_security_context_to_openapi(b->mbs_security_context);
+            _json_patch_t *patch = NULL;
+
+            if (openapi) {
+                patch = _json_patch_new(a->mbs_security_context ? OpenAPI_patch_operation_replace : OpenAPI_patch_operation_add,
+                                        "/mbsSecurityContext", OpenAPI_mbs_security_context_convertToJSON(openapi));
+                OpenAPI_mbs_security_context_free(openapi);
+            } else if (a->mbs_security_context) {
+                patch = _json_patch_new(OpenAPI_patch_operation__remove, "/mbsSecurityContext", NULL);
+            }
+            if (patch) {
+                if (!patches) patches = (ogs_list_t*)ogs_calloc(1,sizeof(*patches));
+                ogs_list_add(patches, patch);
+            }
+        }
         /* area_session_policy_id is given in the Create request only: the Update has no attribute for it */
 
 #undef FIELD_NOT_UPDATEABLE

@@ -28,6 +28,7 @@
 #include "mbs-media-info.h"
 #include "mbs-qos-req.h"
 #include "mbs-service-area.h"
+#include "mbs-security-context.h"
 #include "mbs-service-info.h"
 #include "ncgi.h"
 #include "ncgi-tai.h"

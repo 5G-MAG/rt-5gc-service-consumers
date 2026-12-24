@@ -23,6 +23,7 @@
 #include "priv_tai.h"
 #include "priv_ssm-addr.h"
 #include "priv_associated-session-id.h"
+#include "priv_mbs-security-context.h"
 #include "priv_mbs-session.h"
 #include "priv_civic-address.h"
 #include "priv_ext-mbs-service-area.h"
@@ -512,7 +513,10 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
     char *term_time = NULL;
     OpenAPI_mbs_service_info_t *mbs_service_info = NULL;
     OpenAPI_list_t *mbs_fsa_ids = NULL;
-    OpenAPI_mbs_security_context_t *mbs_security_ctx = NULL;
+    /* The security context is that of a multicast MBS Session, which the MBSF gives the MB-SMF in the Create request where security protection is applied.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    OpenAPI_mbs_security_context_t *mbs_security_ctx =
+        is_broadcast ? NULL : _mbs_security_context_to_openapi(session->session.mbs_security_context);
 
     if (session->session.activity_status == MBS_SESSION_ACTIVITY_STATUS_ACTIVE)
         activity_status = OpenAPI_mbs_session_activity_status_ACTIVE;

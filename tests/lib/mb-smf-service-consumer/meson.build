@@ -42,6 +42,7 @@ nmbsmf_builders_src = files('''
     lib-mbs-media-comp.c
     lib-mbs-media-info.c
     lib-mbs-qos-req.c
+    lib-mbs-security-context.c
     lib-mbs-service-area.c
     lib-mbs-service-info.c
     lib-ncgi.c
@@ -83,6 +84,7 @@ mb_smf_session_src = files('''
     lib-mbs-fsa-id.c
     lib-mbs-media-comp.c
     lib-mbs-media-info.c
+    lib-mbs-security-context.c
     lib-mbs-service-area.c
     lib-mbs-service-info.c
     lib-ncgi.c
@@ -107,6 +109,7 @@ mb_smf_session_src = files('''
     real-session-seams.c
 
     session-nmbsmf.c
+    session-security-context.c
     session-status-subscription.c
     context-nmbsmf.c
     session-area-policy.c

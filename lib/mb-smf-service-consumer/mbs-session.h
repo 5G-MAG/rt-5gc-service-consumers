@@ -23,6 +23,7 @@ extern "C" {
 typedef struct mb_smf_sc_associated_session_id_s mb_smf_sc_associated_session_id_t;
 typedef struct mb_smf_sc_ext_mbs_service_area_s mb_smf_sc_ext_mbs_service_area_t;
 typedef struct mb_smf_sc_mbs_service_area_s mb_smf_sc_mbs_service_area_t;
+typedef struct mb_smf_sc_mbs_security_context_s mb_smf_sc_mbs_security_context_t;
 typedef struct mb_smf_sc_mbs_service_area_groups_s mb_smf_sc_mbs_service_area_groups_t;
 typedef struct mb_smf_sc_mbs_service_info_s mb_smf_sc_mbs_service_info_t;
 typedef struct mb_smf_sc_mbs_session_s mb_smf_sc_mbs_session_t;
@@ -171,7 +172,9 @@ typedef struct mb_smf_sc_mbs_session_s {
     uint64_t *nid;                     /**< The Network Identifier (44 bits) of the SNPN that the MBS Session belongs to, `NULL` for a
                                         *   PLMN. It is sent in the MBS Session ID with the TMGI or the SSM, and set from the MBS Session ID
                                         *   of the Create response when the MB-SMF gives one. */
-    /* mb_smf_sc_mbs_security_context_t *mbs_security_context; **< The optional MBS Security Context */
+    mb_smf_sc_mbs_security_context_t *mbs_security_context; /**< The multicast session security context (MSK and MTK with their identifiers) of a
+                                                             *   multicast MBS Session, `NULL` for none. It is sent in the Create request, and in an
+                                                             *   Update where it is another one. Owned by the session. */
 } mb_smf_sc_mbs_session_t;
 
 /* mb_smf_sc_mbs_session Type functions */
