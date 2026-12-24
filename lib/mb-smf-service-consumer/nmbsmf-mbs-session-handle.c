@@ -267,6 +267,8 @@ void _nmbsmf_mbs_session_patch_response(_priv_mbs_session_t *sess, ogs_sbi_messa
                 _mbs_service_area_from_openapi(message->UpdateRspData->mbs_session->red_mbs_serv_area);
         }
 
+        /* The indication that the PCF has to be contacted is for the update that carried it: it is spent once the MB-SMF accepted it. */
+        sess->session.contact_pcf_ind = false;
         _mbs_session_public_copy(&sess->previous_session, &sess->session);
     } else if (message->res_status <= 199 || (message->res_status >= 300 && message->res_status <= 399)) {
         /* no change */
