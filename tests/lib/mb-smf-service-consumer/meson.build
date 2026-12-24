@@ -55,6 +55,7 @@ nmbsmf_builders_src = files('''
     lib-tmgi.c
     lib-utils.c
     ogs-openapi-model-status_subscribe_req_data.c
+    real-mbs-area-select.c
 '''.split())
 nmbsmf_builders_lib = static_library('mbsmfbuild', nmbsmf_builders_src,
                                      link_with: libcore,

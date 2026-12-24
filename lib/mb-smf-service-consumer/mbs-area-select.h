@@ -12,6 +12,7 @@
  */
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "ogs-sbi.h"
 
@@ -52,13 +53,47 @@ typedef bool (*_mbs_area_serves_f)(const void *candidate, const ogs_5gs_tai_t *t
 _mbs_area_select_e _mbs_area_select(const ogs_5gs_tai_t *tais, size_t num_tais, const void *const *candidates, size_t num_candidates,
                                     _mbs_area_serves_f serves, size_t *chosen);
 
+/** Divide the TAIs of an MBS service area into groups that one MB-SMF serves each
+ *
+ * Greedy: the candidate that serves the most of the TAIs that are not in a group yet makes the next group, until no candidate serves any
+ * of the rest.
+ *
+ * @param tais The TAIs of the MBS service area.
+ * @param num_tais The number of @p tais.
+ * @param candidates The candidate MB-SMFs, as @p serves takes them.
+ * @param num_candidates The number of candidates.
+ * @param serves Tells whether a candidate serves a TAI.
+ * @param[out] group_of For each TAI of @p tais (an array of @p num_tais), the index of its group, `SIZE_MAX` when no candidate serves it.
+ * @return The number of groups.
+ */
+size_t _mbs_area_group_tais(const ogs_5gs_tai_t *tais, size_t num_tais, const void *const *candidates, size_t num_candidates,
+                            _mbs_area_serves_f serves, size_t *group_of);
+
+/** The groups of an MBS service area as MBS service areas: each TAI and each cell list entry of @p area goes to the group of its TAI
+ * (those that no group holds are left out), and the NR NTN intended service areas, which only restrict the union, go to every group.
+ *
+ * @param area The MBS service area.
+ * @param tais The TAIs of @p area as _mbs_service_area_collect_tais() gave them.
+ * @param num_tais The number of @p tais.
+ * @param group_of The group of each TAI of @p tais, as _mbs_area_group_tais() gave them.
+ * @param num_groups The number of groups.
+ * @return The groups, to be freed with _mbs_area_groups_free(); `NULL` when there is no group.
+ */
+mb_smf_sc_mbs_service_area_groups_t *_mbs_area_groups_build(const mb_smf_sc_mbs_service_area_t *area, const ogs_5gs_tai_t *tais, size_t num_tais,
+                                                            const size_t *group_of, size_t num_groups);
+
+/** Free the groups of an MBS service area (`NULL` is accepted) */
+void _mbs_area_groups_free(mb_smf_sc_mbs_service_area_groups_t *groups);
+
 /** The handling of the NRF's answer to the discovery of the MB-SMF (like _nnrf_disc_handle()) for a request whose MB-SMF has to cover the
  * MBS service @p area with its MB-SMF service area: the MB-SMF among the candidates of the discovery that does is the one that the request
  * goes to. When none does the request is not sent, and @p outcome says whether the area is too large for a single MB-SMF or not supported
- * (it is left alone for any other failure).
+ * (it is left alone for any other failure). For an area that is too large, @p groups (when it is not `NULL`) is set to the groups of the
+ * area that the candidates serve one each, to be freed with _mbs_area_groups_free(); it is left alone otherwise.
  */
 int _nnrf_disc_handle_for_area(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_response_t *response,
-                               const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome);
+                               const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome,
+                               mb_smf_sc_mbs_service_area_groups_t **groups);
 
 /** Prepare the discovery of the MB-SMF of a create for an MBS service area of @p num_tais TAIs, in @p option.
  *

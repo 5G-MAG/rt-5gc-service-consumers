@@ -34,6 +34,7 @@ typedef struct _priv_tmgi_s {
     struct {
         char *repr;
     } *cache;
+    mb_smf_sc_mbs_service_area_t *mbs_service_area; /* the MBS service area the TMGI is allocated for, which chooses the MB-SMF; NULL for none */
     bool allocated; /* has this TMGI been allocated? */
     bool release_after_deallocate; /* an MBS Session handed this TMGI over for its de-allocation: free it once the MB-SMF answered */
 } _priv_tmgi_t;

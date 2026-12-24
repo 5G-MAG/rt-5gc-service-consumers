@@ -23,6 +23,7 @@ extern "C" {
 typedef struct mb_smf_sc_associated_session_id_s mb_smf_sc_associated_session_id_t;
 typedef struct mb_smf_sc_ext_mbs_service_area_s mb_smf_sc_ext_mbs_service_area_t;
 typedef struct mb_smf_sc_mbs_service_area_s mb_smf_sc_mbs_service_area_t;
+typedef struct mb_smf_sc_mbs_service_area_groups_s mb_smf_sc_mbs_service_area_groups_t;
 typedef struct mb_smf_sc_mbs_service_info_s mb_smf_sc_mbs_service_info_t;
 typedef struct mb_smf_sc_mbs_session_s mb_smf_sc_mbs_session_t;
 typedef struct mb_smf_sc_mbs_status_subscription_s mb_smf_sc_mbs_status_subscription_t;
@@ -148,6 +149,10 @@ typedef struct mb_smf_sc_mbs_session_s {
                                                          *   with, `NULL` unless the MB-SMF trimmed @a mbs_service_area to
                                                          *   fit its own MB-SMF service area. Supplied by the MB-SMF and
                                                          *   never sent by this library: setting it has no effect. */
+    mb_smf_sc_mbs_service_area_groups_t *area_groups; /**< The groups of @a mbs_service_area, one per MB-SMF, when the create of the
+                                                       *   session was refused because no single MB-SMF covers the area (the cause
+                                                       *   MBS_SERVICE_AREA_TOO_LARGE); `NULL` otherwise. Supplied by the library
+                                                       *   and owned by the session: setting it has no effect. */
     char *dnn;                         /**< The network name that this MBS Session is for */
     ogs_s_nssai_t *snssai;             /**< The S-NSSAI that this MBS Session is for */
     ogs_time_t *start_time;            /**< The time at which the MBS Session activates */

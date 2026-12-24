@@ -5,6 +5,7 @@
  * program. If this file is missing then the license can be retrieved from
  * https://drive.google.com/file/d/1cinCiA778IErENZ3JN52VFW-1ffHpx7Z/view
  */
+#include <stdint.h>
 #include <string.h>
 
 #include "ogs-core.h"
@@ -12,6 +13,9 @@
 
 #include "ncgi-tai.h"
 #include "tai.h"
+#include "priv_mbs-service-area.h"
+#include "priv_ncgi-tai.h"
+#include "priv_tai.h"
 
 #include "mbs-area-select.h"
 
@@ -100,6 +104,106 @@ _mbs_area_select_e _mbs_area_select(const ogs_5gs_tai_t *tais, size_t num_tais, 
     }
 
     return all_served_somewhere ? MBS_AREA_SELECT_TOO_LARGE : MBS_AREA_SELECT_NOT_SUPPORTED;
+}
+
+size_t _mbs_area_group_tais(const ogs_5gs_tai_t *tais, size_t num_tais, const void *const *candidates, size_t num_candidates,
+                            _mbs_area_serves_f serves, size_t *group_of)
+{
+    size_t t, c, groups = 0, assigned = 0;
+
+    for (t = 0; t < num_tais; t++) group_of[t] = SIZE_MAX;
+
+    /* Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+    while (assigned < num_tais) {
+        size_t best = 0, best_count = 0;
+
+        for (c = 0; c < num_candidates; c++) {
+            size_t count = 0;
+            for (t = 0; t < num_tais; t++) {
+                if (group_of[t] == SIZE_MAX && serves(candidates[c], &tais[t])) count++;
+            }
+            if (count > best_count) {
+                best = c;
+                best_count = count;
+            }
+        }
+        if (best_count == 0) break;
+
+        for (t = 0; t < num_tais; t++) {
+            if (group_of[t] == SIZE_MAX && serves(candidates[best], &tais[t])) group_of[t] = groups;
+        }
+        assigned += best_count;
+        groups++;
+    }
+
+    return groups;
+}
+
+static size_t __group_of_tai(const mb_smf_sc_tai_t *tai, const ogs_5gs_tai_t *tais, size_t num_tais, const size_t *group_of)
+{
+    ogs_5gs_tai_t one;
+    size_t i;
+
+    __to_ogs_tai(&one, tai);
+    for (i = 0; i < num_tais; i++) {
+        if (__tai_equal(&tais[i], &one)) return group_of[i];
+    }
+    return SIZE_MAX;
+}
+
+mb_smf_sc_mbs_service_area_groups_t *_mbs_area_groups_build(const mb_smf_sc_mbs_service_area_t *area, const ogs_5gs_tai_t *tais, size_t num_tais,
+                                                            const size_t *group_of, size_t num_groups)
+{
+    mb_smf_sc_mbs_service_area_groups_t *groups;
+    mb_smf_sc_tai_t *tai;
+    mb_smf_sc_ncgi_tai_t *ncgi_tai;
+    mb_smf_sc_intended_service_area_t *isa;
+    size_t g;
+
+    if (!area || num_groups == 0) return NULL;
+
+    groups = ogs_calloc(1, sizeof(*groups));
+    if (!groups) return NULL;
+    groups->areas = ogs_calloc(num_groups, sizeof(*groups->areas));
+    if (!groups->areas) {
+        ogs_free(groups);
+        return NULL;
+    }
+    groups->count = num_groups;
+    for (g = 0; g < num_groups; g++) groups->areas[g] = _mbs_service_area_new();
+
+    ogs_list_for_each(&area->tais, tai) {
+        size_t g_of = __group_of_tai(tai, tais, num_tais, group_of);
+        mb_smf_sc_tai_t *copy = NULL;
+        if (g_of >= num_groups) continue;
+        _tai_copy(&copy, tai);
+        ogs_list_add(&groups->areas[g_of]->tais, copy);
+    }
+    ogs_list_for_each(&area->ncgi_tais, ncgi_tai) {
+        size_t g_of = __group_of_tai(&ncgi_tai->tai, tais, num_tais, group_of);
+        mb_smf_sc_ncgi_tai_t *copy = NULL;
+        if (g_of >= num_groups) continue;
+        _ncgi_tai_copy(&copy, ncgi_tai);
+        ogs_list_add(&groups->areas[g_of]->ncgi_tais, copy);
+    }
+    /* The intended service areas of NR NTN only restrict the union, so every group keeps them. */
+    ogs_list_for_each(&area->intended_service_areas, isa) {
+        for (g = 0; g < num_groups; g++) {
+            mb_smf_sc_mbs_service_area_add_intended_service_area(groups->areas[g], isa->coordinates, isa->coordinates_len);
+        }
+    }
+
+    return groups;
+}
+
+void _mbs_area_groups_free(mb_smf_sc_mbs_service_area_groups_t *groups)
+{
+    size_t g;
+
+    if (!groups) return;
+    for (g = 0; g < groups->count; g++) _mbs_service_area_free(groups->areas[g]);
+    if (groups->areas) ogs_free(groups->areas);
+    ogs_free(groups);
 }
 
 bool _mbs_area_prepare_discovery(ogs_sbi_discovery_option_t *option, const ogs_5gs_tai_t *tais, size_t num_tais)

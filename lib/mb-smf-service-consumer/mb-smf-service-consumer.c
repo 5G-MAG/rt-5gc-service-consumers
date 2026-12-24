@@ -170,11 +170,20 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
 
             SWITCH(message.h.service.name)
             CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
-                if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+                /* The TMGI of an MBS service area is allocated by the MB-SMF that covers the whole area, as for the create of a session.
+                   Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+                _mbs_area_select_e tmgi_area_outcome = MBS_AREA_SELECT_ONE;
+                const mb_smf_sc_mbs_service_area_t *tmgi_area = _mbs_area_for_selection(xact, tmgi ? tmgi->mbs_service_area : NULL);
+                int tmgi_discovered = tmgi_area ? _nnrf_disc_handle_for_area(xact, &message, response, tmgi_area, &tmgi_area_outcome,
+                                                                              &tmgi->tmgi.area_groups)
+                                                : _nnrf_disc_handle(xact, &message, response);
+                if (tmgi_discovered == OGS_OK) {
                     xact = NULL;
                 } else if (tmgi->callback) {
-                    /* No MB-SMF was found, so the TMGI request was never sent; see the MBS Session case. */
-                    tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, NULL, tmgi->callback_data);
+                    /* No MB-SMF was found, so the TMGI request was never sent; an area that they cannot cover is refused with the cause. */
+                    OpenAPI_problem_details_t *refusal = tmgi_area ? _mbs_area_refusal(tmgi_area_outcome) : NULL;
+                    tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, refusal, tmgi->callback_data);
+                    if (refusal) OpenAPI_problem_details_free(refusal);
                 }
                 if (xact && tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                 break;
@@ -209,7 +218,8 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                 /* The create of a session with an MBS service area goes to the MB-SMF that covers the whole area. */
                 _mbs_area_select_e area_outcome = MBS_AREA_SELECT_ONE;
                 const mb_smf_sc_mbs_service_area_t *select_area = _mbs_area_for_selection(xact, sess ? sess->session.mbs_service_area : NULL);
-                int discovered = select_area ? _nnrf_disc_handle_for_area(xact, &message, response, select_area, &area_outcome)
+                int discovered = select_area ? _nnrf_disc_handle_for_area(xact, &message, response, select_area, &area_outcome,
+                                                                           sess ? &sess->session.area_groups : NULL)
                                              : _nnrf_disc_handle(xact, &message, response);
                 if (discovered == OGS_OK) {
                     xact = NULL;

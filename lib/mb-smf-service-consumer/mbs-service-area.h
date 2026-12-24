@@ -50,6 +50,16 @@ typedef struct mb_smf_sc_mbs_service_area_s {
     ogs_list_t intended_service_areas; /**< List of mb_smf_sc_intended_service_area_t objects */
 } mb_smf_sc_mbs_service_area_t;
 
+/** The groups of an MBS Service Area that a refusal of it as too large carries
+ *
+ * Each group is the part of the requested MBS Service Area that one MB-SMF serves with its MB-SMF service area. Together the groups
+ * hold every TAI of the requested area that an MB-SMF serves, each TAI in one group.
+ */
+typedef struct mb_smf_sc_mbs_service_area_groups_s {
+    size_t count;                       /**< The number of groups */
+    mb_smf_sc_mbs_service_area_t **areas; /**< The groups, @a count MBS Service Areas */
+} mb_smf_sc_mbs_service_area_groups_t;
+
 /* mb_smf_sc_mbs_service_area Type functions */
 
 /** Create an empty MBS Service Area

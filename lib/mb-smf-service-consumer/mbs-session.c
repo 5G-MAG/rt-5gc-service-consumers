@@ -380,6 +380,9 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
     _mbs_service_area_free(session->red_mbs_service_area);
     session->red_mbs_service_area = NULL;
 
+    _mbs_area_groups_free(session->area_groups);
+    session->area_groups = NULL;
+
     if (session->nid) {
         ogs_free(session->nid);
         session->nid = NULL;

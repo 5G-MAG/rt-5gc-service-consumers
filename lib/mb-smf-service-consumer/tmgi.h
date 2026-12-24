@@ -15,6 +15,7 @@
 #include "ogs-sbi.h"
 
 #include "macros.h"
+#include "mbs-service-area.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -35,6 +36,9 @@ typedef struct mb_smf_sc_tmgi_s {
     char *mbs_service_id;  /**< The MBS-Service-ID for this TMGI */
     ogs_plmn_id_t plmn;    /**< The PLMN for this TMGI */
     time_t expiry_time;    /**< The expiry time for this TMGI */
+    mb_smf_sc_mbs_service_area_groups_t *area_groups; /**< The groups of the MBS service area, one per MB-SMF, when the allocation was refused
+                                                       *   because no single MB-SMF covers the MBS service area set with
+                                                       *   mb_smf_sc_tmgi_set_mbs_service_area(); `NULL` otherwise. Owned by the TMGI. */
 } mb_smf_sc_tmgi_t;
 
 /** TMGI result callback
@@ -150,6 +154,22 @@ MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_plmn(mb_smf_sc_tmgi_t *tm
  * @return @p tmgi.
  */
 MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_expiry_time(mb_smf_sc_tmgi_t *tmgi, time_t expiry_time);
+
+/** Set the MBS service area that the TMGI is to be allocated for
+ * @memberof mb_smf_sc_tmgi_s
+ * @public
+ *
+ * The Nmbsmf_TMGI_Allocate request has no service area attribute, so the area is used to choose the MB-SMF that the request goes to: the one
+ * whose MB-SMF service area covers the whole area. When no single MB-SMF does, the allocation is not sent and the callback reports an
+ * OGS_ERROR with the problem details of a 403 whose cause is MBS_SERVICE_AREA_TOO_LARGE (or MBS_SERVICE_AREA_NOT_SUPPORTED when a TAI of the
+ * area is served by no MB-SMF); for the first, mb_smf_sc_tmgi_s::area_groups holds the groups of the area that each MB-SMF can serve.
+ * Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2.
+ *
+ * @param tmgi The TMGI to set the area for, before the allocation is sent.
+ * @param area The MBS service area, copied; `NULL` for none.
+ * @return @p tmgi
+ */
+MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_mbs_service_area(mb_smf_sc_tmgi_t *tmgi, const mb_smf_sc_mbs_service_area_t *area);
 
 /** Set the callback function for operation results
  * @memberof mb_smf_sc_tmgi_s

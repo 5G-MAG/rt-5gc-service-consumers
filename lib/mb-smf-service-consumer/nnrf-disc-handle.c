@@ -37,7 +37,8 @@ static bool _mbs_area_instance_serves(const void *instance, const ogs_5gs_tai_t 
 static ogs_sbi_nf_instance_t *__find_covering_instance(OpenAPI_search_result_t *search_result, OpenAPI_nf_type_e target_nf_type,
                                                        OpenAPI_nf_type_e requester_nf_type,
                                                        ogs_sbi_discovery_option_t *discovery_option,
-                                                       const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome)
+                                                       const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome,
+                                                       mb_smf_sc_mbs_service_area_groups_t **groups)
 {
     ogs_5gs_tai_t *tais = NULL;
     size_t num_tais = _mbs_service_area_collect_tais(area, &tais);
@@ -60,8 +61,25 @@ static ogs_sbi_nf_instance_t *__find_covering_instance(OpenAPI_search_result_t *
         }
     }
 
+    /* what an earlier refusal left is out of date */
+    if (groups) {
+        _mbs_area_groups_free(*groups);
+        *groups = NULL;
+    }
+
     *outcome = _mbs_area_select(tais, num_tais, candidates, num_candidates, _mbs_area_instance_serves, &chosen);
-    if (*outcome == MBS_AREA_SELECT_ONE) found = (ogs_sbi_nf_instance_t *)candidates[chosen];
+    if (*outcome == MBS_AREA_SELECT_ONE) {
+        found = (ogs_sbi_nf_instance_t *)candidates[chosen];
+    } else if (*outcome == MBS_AREA_SELECT_TOO_LARGE && groups && num_tais) {
+        /* The consumer is told the groups of the area that one MB-SMF serves each.
+           Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+        size_t *group_of = ogs_calloc(num_tais, sizeof(*group_of));
+        if (group_of) {
+            size_t num_groups = _mbs_area_group_tais(tais, num_tais, candidates, num_candidates, _mbs_area_instance_serves, group_of);
+            *groups = _mbs_area_groups_build(area, tais, num_tais, group_of, num_groups);
+            ogs_free(group_of);
+        }
+    }
 
     if (candidates) ogs_free(candidates);
     if (tais) ogs_free(tais);
@@ -69,7 +87,8 @@ static ogs_sbi_nf_instance_t *__find_covering_instance(OpenAPI_search_result_t *
 }
 
 static int __handle(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_response_t *response,
-                    const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome)
+                    const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome,
+                    mb_smf_sc_mbs_service_area_groups_t **groups)
 {
     int ret = OGS_ERROR;
     ogs_debug("NRF Discovery response for MB-SMF API");
@@ -100,7 +119,7 @@ static int __handle(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_re
             ogs_nnrf_disc_handle_nf_discover_search_result(SearchResult);
             ogs_sbi_nf_instance_t *nf_instance = NULL;
             if (area && outcome) {
-                nf_instance = __find_covering_instance(SearchResult, target_nf_type, requester_nf_type, discovery_option, area, outcome);
+                nf_instance = __find_covering_instance(SearchResult, target_nf_type, requester_nf_type, discovery_option, area, outcome, groups);
                 if (!nf_instance) {
                     ogs_error("(NF discover) No MB-SMF whose service area covers the MBS service area [%s]",
                               _mbs_area_select_cause(*outcome) ? _mbs_area_select_cause(*outcome) : "none");
@@ -131,13 +150,14 @@ static int __handle(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_re
 
 int _nnrf_disc_handle(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_response_t *response)
 {
-    return __handle(xact, message, response, NULL, NULL);
+    return __handle(xact, message, response, NULL, NULL, NULL);
 }
 
 int _nnrf_disc_handle_for_area(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message, ogs_sbi_response_t *response,
-                               const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome)
+                               const mb_smf_sc_mbs_service_area_t *area, _mbs_area_select_e *outcome,
+                               mb_smf_sc_mbs_service_area_groups_t **groups)
 {
-    return __handle(xact, message, response, area, outcome);
+    return __handle(xact, message, response, area, outcome, groups);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

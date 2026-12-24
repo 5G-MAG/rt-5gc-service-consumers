@@ -7,6 +7,7 @@
  * program. If this file is missing then the license can be retrieved from
  * https://drive.google.com/file/d/1cinCiA778IErENZ3JN52VFW-1ffHpx7Z/view
  */
+#include <string.h>
 #include <time.h>
 
 #include "ogs-proto.h"
@@ -14,6 +15,8 @@
 
 #include "macros.h"
 #include "context.h"
+#include "mbs-area-select.h"
+#include "priv_mbs-service-area.h"
 #include "nmbsmf-tmgi-build.h"
 #include "utils.h"
 
@@ -59,6 +62,14 @@ MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_plmn(mb_smf_sc_tmgi_t *tm
 MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_expiry_time(mb_smf_sc_tmgi_t *tmgi, time_t expiry_time)
 {
     _tmgi_set_expiry_time(_priv_tmgi_from_public(tmgi), expiry_time);
+    return tmgi;
+}
+
+MB_SMF_CLIENT_API mb_smf_sc_tmgi_t *mb_smf_sc_tmgi_set_mbs_service_area(mb_smf_sc_tmgi_t *tmgi, const mb_smf_sc_mbs_service_area_t *area)
+{
+    _priv_tmgi_t *priv = _priv_tmgi_from_public(tmgi);
+    if (!priv) return tmgi;
+    _mbs_service_area_copy(&priv->mbs_service_area, area);
     return tmgi;
 }
 
@@ -108,6 +119,11 @@ void _tmgi_free(_priv_tmgi_t *tmgi)
         ogs_free(tmgi->tmgi.mbs_service_id);
         tmgi->tmgi.mbs_service_id = NULL;
     }
+
+    _mbs_service_area_free(tmgi->mbs_service_area);
+    tmgi->mbs_service_area = NULL;
+    _mbs_area_groups_free(tmgi->tmgi.area_groups);
+    tmgi->tmgi.area_groups = NULL;
 
     if (tmgi->cache) {
         if (tmgi->cache->repr) {
@@ -262,7 +278,56 @@ void _tmgi_send_deallocate(_priv_tmgi_t *tmgi)
     _tmgi_list_send_deallocate(&del_list);
 }
 
+/* The MBS service area of a TMGI that is to be allocated, when it has TAIs to choose the MB-SMF by */
+static bool __tmgi_has_area(const _priv_tmgi_t *tmgi)
+{
+    return tmgi->mbs_service_area &&
+           ogs_list_count(&tmgi->mbs_service_area->tais) + ogs_list_count(&tmgi->mbs_service_area->ncgi_tais) > 0;
+}
+
+static void __tmgi_list_send_allocate_one_request(const ogs_list_t *new_tmgis, const ogs_list_t *refresh_tmgis);
+
 void _tmgi_list_send_allocate(const ogs_list_t *new_tmgis, const ogs_list_t *refresh_tmgis)
+{
+    if (!new_tmgis && !refresh_tmgis) return;
+
+    /* A TMGI for an MBS service area is a request of its own, as its MB-SMF is chosen by the area, which TmgiAllocate does not carry.
+       Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+    if (new_tmgis) {
+        _priv_tmgi_t *node;
+        size_t num_with_area = 0, i = 0;
+        ogs_list_for_each(new_tmgis, node) {
+            if (__tmgi_has_area(node)) num_with_area++;
+        }
+        if (num_with_area > 0) {
+            _priv_tmgi_t **with_area = ogs_calloc(num_with_area, sizeof(*with_area));
+            _priv_tmgi_t **without_area = ogs_calloc(ogs_list_count(new_tmgis) - num_with_area + 1, sizeof(*without_area));
+            size_t num_without_area = 0;
+            ogs_list_t others = {};
+            ogs_list_t single;
+
+            ogs_list_for_each(new_tmgis, node) {
+                if (__tmgi_has_area(node)) with_area[i++] = node;
+                else without_area[num_without_area++] = node;
+            }
+            /* the nodes are put into lists of their own: the list that was passed is not used again */
+            for (i = 0; i < num_without_area; i++) ogs_list_add(&others, without_area[i]);
+            if (num_without_area || refresh_tmgis) __tmgi_list_send_allocate_one_request(num_without_area ? &others : NULL, refresh_tmgis);
+            for (i = 0; i < num_with_area; i++) {
+                memset(&single, 0, sizeof(single));
+                ogs_list_add(&single, with_area[i]);
+                __tmgi_list_send_allocate_one_request(&single, NULL);
+            }
+            ogs_free(with_area);
+            ogs_free(without_area);
+            return;
+        }
+    }
+
+    __tmgi_list_send_allocate_one_request(new_tmgis, refresh_tmgis);
+}
+
+static void __tmgi_list_send_allocate_one_request(const ogs_list_t *new_tmgis, const ogs_list_t *refresh_tmgis)
 {
     if (!new_tmgis && !refresh_tmgis) return;
 
@@ -297,10 +362,27 @@ void _tmgi_list_send_allocate(const ogs_list_t *new_tmgis, const ogs_list_t *ref
         sbi_object = _ref_count_sbi_object_ptr(((_priv_tmgi_t*)ogs_list_first(refresh_tmgis))->sbi_object);
     }
 
+    /* The MB-SMF of an allocation for an area is chosen among the candidates of the NRF, or asked for by the first TAI of the area.
+       Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+    bool read_the_candidates = false;
+    if (new_tmgis && discovery_option) {
+        _priv_tmgi_t *first = ogs_list_first(new_tmgis);
+        if (first && __tmgi_has_area(first)) {
+            ogs_5gs_tai_t *area_tais = NULL;
+            size_t num_area_tais = _mbs_service_area_collect_tais(first->mbs_service_area, &area_tais);
+            read_the_candidates = _mbs_area_prepare_discovery(discovery_option, area_tais, num_area_tais);
+            if (area_tais) ogs_free(area_tais);
+        }
+    }
+
     ogs_sbi_xact_t *xact = ogs_sbi_xact_add(0, sbi_object, service_type, discovery_option, _nmbsmf_tmgi_build_create,
                                             (void*)new_tmgis, (void*)refresh_tmgis);
 
-    ogs_sbi_discover_and_send(xact);
+    if (read_the_candidates) {
+        ogs_sbi_discover_only(xact);
+    } else {
+        ogs_sbi_discover_and_send(xact);
+    }
 }
 
 void _tmgi_list_send_deallocate(const ogs_list_t *tmgis)
