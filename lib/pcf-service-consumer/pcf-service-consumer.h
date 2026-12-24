@@ -368,6 +368,7 @@ typedef struct pcf_app_session_options_s {
      */
     const OpenAPI_events_subsc_req_data_t *events_subscription;
     const char *asp_id;             /**< The identity of the application service provider (aspId), or NULL. */
+    const char *af_app_id;          /**< The AF application identifier of the AppSessionContextReqData (afAppId, TS 29.514 table 5.6.2.3-1), or NULL to send none. */
     const char *spon_id;            /**< The sponsor of the data connectivity (sponId), or NULL. */
     bool sponsoring_enabled;        /**< With asp_id and spon_id: the sponsoring status is SPONSOR_ENABLED, else SPONSOR_DISABLED. Without them no sponsoring status is sent. */
     /**

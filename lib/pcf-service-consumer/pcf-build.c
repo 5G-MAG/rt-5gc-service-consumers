@@ -272,6 +272,8 @@ ogs_sbi_request_t *pcf_policyauthorization_request_create(
     /* TS 29.514 V19.8.0 clause 4.2.2.5: the sponsor is given with the identity of the application service provider */
     AscReqData.asp_id = (char *)options->asp_id;
     AscReqData.spon_id = (char *)options->spon_id;
+    /* the AF application identifier that the application gives goes into the AppSessionContextReqData as it is */
+    AscReqData.af_app_id = (char *)options->af_app_id;
     /*
      * Implementation choice, text silent, see CONSUMERS audit O7 (no CR): table 5.6.2.3-1 gives sponStatus for the SponsoredConnectivity feature and
      * says that its absence means that sponsored connectivity is enabled; clause 4.2.2.5 has the sponsor given with aspId and sponId. Without

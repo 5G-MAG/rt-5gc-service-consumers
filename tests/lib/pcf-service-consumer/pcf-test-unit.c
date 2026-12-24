@@ -45,6 +45,7 @@ static void update_sponsor_func(abts_case *tc, void *data);
 static void update_answer_func(abts_case *tc, void *data);
 static void update_request_func(abts_case *tc, void *data);
 static void create_options_func(abts_case *tc, void *data);
+static void af_app_id_39db383ffc68_func(abts_case *tc, void *data);
 static void ipv6_pcf_func(abts_case *tc, void *data);
 static void location_func(abts_case *tc, void *data);
 static void create_no_features_func(abts_case *tc, void *data);
@@ -114,6 +115,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, update_sponsor_func, NULL);
     abts_run_test(suite, update_answer_func, NULL);
     abts_run_test(suite, create_options_func, NULL);
+    abts_run_test(suite, af_app_id_39db383ffc68_func, NULL);
     abts_run_test(suite, ipv6_pcf_func, NULL);
     abts_run_test(suite, location_func, NULL);
     abts_run_test(suite, create_no_features_func, NULL);
@@ -704,6 +706,34 @@ static void create_options_func(abts_case *tc, void *data)
         if (json) cJSON_Delete(json);
         if (request) ogs_sbi_request_free(request);
         pcf_media_components_rm_free(media_component_rm);
+        _pcf_app_session_free(sess);
+    }
+}
+
+/*
+ * 39db383ffc68 (issue 469), 19123154149a (issue 198) and c0fbeab58faa (issue 38): the AF application identifier of the AppSessionContextReqData
+ * (afAppId, TS 29.514 table 5.6.2.3-1) is the one that the application gives, and is left out when it gives none.
+ */
+static void af_app_id_39db383ffc68_func(abts_case *tc, void *data)
+{
+    static const char *const cases[] = { NULL, "com.example.app", "0123456789abcdef" };
+    int i;
+
+    for (i = 0; i < (int)(sizeof(cases) / sizeof(cases[0])); i++) {
+        pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+        pcf_app_session_options_t options;
+        ogs_sbi_request_t *request;
+        cJSON *json, *req_data;
+
+        memset(&options, 0, sizeof(options));
+        options.af_app_id = cases[i];
+        request = pcf_policyauthorization_request_create(sess, NULL, &options);
+        json = content_of(tc, request);
+        req_data = cJSON_GetObjectItemCaseSensitive(json, "ascReqData");
+        ABTS_PTR_NOTNULL(tc, req_data);
+        if (req_data) ABTS_STR_EQUAL(tc, cases[i] ? cases[i] : "(none)", string_of(req_data, "afAppId") ? string_of(req_data, "afAppId") : "(none)");
+        if (json) cJSON_Delete(json);
+        if (request) ogs_sbi_request_free(request);
         _pcf_app_session_free(sess);
     }
 }
