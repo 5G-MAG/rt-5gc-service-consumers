@@ -9,6 +9,7 @@
  */
 #define _DEFAULT_SOURCE     /* See feature_test_macros(7) */
 #define _XOPEN_SOURCE       /* See feature_test_macros(7) */
+#include <ctype.h>
 #include <stdint.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -28,6 +29,19 @@
 #include "priv_tmgi.h"
 
 #include "nmbsmf-mbs-session-handle.h"
+
+/* A NID is 11 hexadecimal digits (44 bits) */
+static bool __nid_from_string(const char *str, uint64_t *nid)
+{
+    size_t i;
+
+    if (!str || strlen(str) != 11) return false;
+    for (i = 0; i < 11; i++) {
+        if (!isxdigit((unsigned char)str[i])) return false;
+    }
+    *nid = ogs_uint64_from_string_hexadecimal((char*)str) & 0xFFFFFFFFFFFULL;
+    return true;
+}
 
 int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *sess)
 {
@@ -162,6 +176,20 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
             ogs_freeaddrinfo(addr);
         } else {
             ogs_warn("Unable to extract SSM details from the MbsSession");
+        }
+    }
+
+    /* The NID of an SNPN that the MB-SMF gives in the MBS Session ID is kept with the session.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.1. */
+    if (mbs_session->mbs_session_id->nid) {
+        uint64_t nid;
+
+        if (__nid_from_string(mbs_session->mbs_session_id->nid, &nid)) {
+            if (!sess->session.nid) sess->session.nid = ogs_calloc(1, sizeof(*sess->session.nid));
+            *sess->session.nid = nid;
+        } else {
+            ogs_warn("MBS Session ID of the MB-SMF holds a NID that is not 11 hexadecimal digits: %s",
+                     mbs_session->mbs_session_id->nid);
         }
     }
 

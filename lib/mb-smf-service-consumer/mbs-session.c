@@ -19,6 +19,7 @@
 #include "ssm-addr.h"
 #include "tai.h"
 #include "tmgi.h"
+#include "utils.h"
 #include "mbs-status-subscription.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "priv_associated-session-id.h"
@@ -49,6 +50,7 @@ static cJSON *__activity_status_to_cJSON(mb_smf_sc_activity_status_e act_status)
 static cJSON *__nr_red_cap_ue_info_to_cJSON(mb_smf_sc_nr_red_cap_ue_info_e info);
 static bool __string_equal(const char *a, const char *b);
 static bool __ogs_time_equal(const ogs_time_t *a, const ogs_time_t *b);
+static bool __uint64_equal(const uint64_t *a, const uint64_t *b);
 static bool __snssai_equal(const ogs_s_nssai_t *a, const ogs_s_nssai_t *b);
 
 /*================ Public mbs_session functions =================*/
@@ -372,6 +374,11 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
     _mbs_service_area_free(session->red_mbs_service_area);
     session->red_mbs_service_area = NULL;
 
+    if (session->nid) {
+        ogs_free(session->nid);
+        session->nid = NULL;
+    }
+
     if (session->dnn) {
         ogs_free(session->dnn);
         session->dnn = NULL;
@@ -482,6 +489,15 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
     /* copy the MB-SMF supplied reduced mbs service area */
     _mbs_service_area_copy(&dst->red_mbs_service_area, src->red_mbs_service_area);
 
+    /* copy NID (each copy owns its own, both are freed with the session) */
+    if (src->nid) {
+        if (!dst->nid) dst->nid = ogs_calloc(1, sizeof(*dst->nid));
+        *dst->nid = *src->nid;
+    } else if (dst->nid) {
+        ogs_free(dst->nid);
+        dst->nid = NULL;
+    }
+
     /* copy dnn */
     if (dst->dnn) {
         ogs_free(dst->dnn);
@@ -561,6 +577,7 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (!a->tmgi != !b->tmgi) return false;
     if (!a->mb_upf_udp_tunnel != !b->mb_upf_udp_tunnel) return false;
     if (!a->area_session_id != !b->area_session_id) return false;
+    if (!a->nid != !b->nid) return false;
     if (!a->mbs_service_area != !b->mbs_service_area) return false;
     if (!a->ext_mbs_service_area != !b->ext_mbs_service_area) return false;
     if (!a->dnn != !b->dnn) return false;
@@ -575,6 +592,7 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
 
     /* check pointed to types, simple types first */
     if (a->area_session_id && *a->area_session_id != *b->area_session_id) return false;
+    if (a->nid && *a->nid != *b->nid) return false;
     if (a->start_time && *a->start_time != *b->start_time) return false;
     if (a->termination_time && *a->termination_time != *b->termination_time) return false;
     if (a->dnn && strcmp(a->dnn, b->dnn)) return false;
@@ -676,6 +694,7 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         FIELD_NOT_UPDATEABLE(any_ue_ind, "any UE indicator flag");
         PATCH_FIELD(contact_pcf_ind, "contactPcfInd", cJSON_CreateBool);
         /* area_session_id is read-only */
+        FIELD_STRUCT_NOT_UPDATEABLE(nid, "NID", __uint64_equal);
         APPEND_PATCH_LIST(mbs_service_area, "mbsServiceArea", _mbs_service_area_patch_list);
         /* extMbsServiceArea is for N33 only, so no patch is made for it over Nmbsmf.
          * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6. */
@@ -1102,7 +1121,10 @@ OpenAPI_mbs_session_id_t *_mbs_session_create_mbs_session_id(_priv_mbs_session_t
     bool include_ssm_in_session_id = session->session.ssm &&
         session->session.service_type != MBS_SERVICE_TYPE_BROADCAST;
     if (include_ssm_in_session_id || session->session.tmgi) {
-        mbs_session_id = OpenAPI_mbs_session_id_create(NULL /*tmgi*/, NULL /*ssm*/, NULL /*nid*/);
+        /* The NID of an SNPN goes with the TMGI or the SSM.
+         * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6. */
+        mbs_session_id = OpenAPI_mbs_session_id_create(NULL /*tmgi*/, NULL /*ssm*/,
+                session->session.nid ? _uint64_to_hex_str(*session->session.nid, 11, 11) : NULL);
     }
     if (include_ssm_in_session_id) {
         OpenAPI_ip_addr_t *src = NULL, *dest = NULL;
@@ -1188,6 +1210,13 @@ static bool __string_equal(const char *a, const char *b)
 }
 
 static bool __ogs_time_equal(const ogs_time_t *a, const ogs_time_t *b)
+{
+    if (a == b) return true;
+    if (!a || !b) return false;
+    return *a == *b;
+}
+
+static bool __uint64_equal(const uint64_t *a, const uint64_t *b)
 {
     if (a == b) return true;
     if (!a || !b) return false;

@@ -161,6 +161,9 @@ typedef struct mb_smf_sc_mbs_session_s {
     uint32_t supported_features;       /**< The features of Nmbsmf_MBSSession (mb_smf_sc_mbs_session_feature_e) that the MB-SMF
                                         *   confirmed in the Create response, 0 until then. Set by the library: setting it has
                                         *   no effect. */
+    uint64_t *nid;                     /**< The Network Identifier (44 bits) of the SNPN that the MBS Session belongs to, `NULL` for a
+                                        *   PLMN. It is sent in the MBS Session ID with the TMGI or the SSM, and set from the MBS Session ID
+                                        *   of the Create response when the MB-SMF gives one. */
     /* mb_smf_sc_mbs_security_context_t *mbs_security_context; **< The optional MBS Security Context */
     /* uint16_t *area_session_policy_id; **< The optional Area Session Policy Id (for Rel 18, currently unused) */
 } mb_smf_sc_mbs_session_t;
