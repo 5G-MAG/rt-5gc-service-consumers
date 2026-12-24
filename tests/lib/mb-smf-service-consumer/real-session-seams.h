@@ -10,6 +10,7 @@
  * The seams of mb-smf-sc-session-tests: the library sources are compiled as they are, and what they would put on the
  * wire is taken from the SBI transaction before it is sent. A test then reads the request that the library built.
  */
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "ogs-sbi.h"
@@ -26,6 +27,10 @@ size_t ut_sent_count(void);
 const ogs_sbi_request_t *ut_sent_request(size_t n);
 /** The service the n-th request was sent to */
 OpenAPI_service_name_e ut_sent_service(size_t n);
+/** Whether the n-th request was handed over for a discovery by the NRF only (ogs_sbi_discover_only()), its MB-SMF to be chosen by the caller */
+bool ut_sent_discover_only(size_t n);
+/** Whether the discovery of the n-th request asks for one TAI, and that TAI when it does (`tai` may be NULL) */
+bool ut_sent_discovery_tai(size_t n, ogs_5gs_tai_t *tai);
 
 #ifdef __cplusplus
 }

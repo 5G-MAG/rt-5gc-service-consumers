@@ -97,6 +97,9 @@ void _mbs_status_subscription_send_delete(_priv_mbs_status_subscription_t *subsc
 typedef struct ut_sent_entry_s {
     ogs_sbi_request_t *request;
     OpenAPI_service_name_e service_name;
+    bool discover_only;
+    bool has_tai;
+    ogs_5gs_tai_t tai;
 } ut_sent_entry_t;
 
 static ut_sent_entry_t __sent[32];
@@ -115,11 +118,14 @@ ogs_sbi_xact_t *ogs_sbi_xact_add(ogs_pool_id_t sbi_object_id, ogs_sbi_object_t *
     return xact;
 }
 
-int ogs_sbi_discover_and_send(ogs_sbi_xact_t *xact)
+static int __record(ogs_sbi_xact_t *xact, bool discover_only)
 {
     if (__num_sent < sizeof(__sent)/sizeof(__sent[0])) {
         __sent[__num_sent].request = xact->request;
         __sent[__num_sent].service_name = xact->service_name;
+        __sent[__num_sent].discover_only = discover_only;
+        __sent[__num_sent].has_tai = xact->discovery_option && xact->discovery_option->tai_presence;
+        if (__sent[__num_sent].has_tai) __sent[__num_sent].tai = xact->discovery_option->tai;
         __num_sent++;
     } else if (xact->request) {
         ogs_sbi_request_free(xact->request);
@@ -127,6 +133,28 @@ int ogs_sbi_discover_and_send(ogs_sbi_xact_t *xact)
     if (xact->discovery_option) ogs_sbi_discovery_option_free(xact->discovery_option);
     ogs_free(xact);
     return OGS_OK;
+}
+
+int ogs_sbi_discover_and_send(ogs_sbi_xact_t *xact)
+{
+    return __record(xact, false);
+}
+
+int ogs_sbi_discover_only(ogs_sbi_xact_t *xact)
+{
+    return __record(xact, true);
+}
+
+bool ut_sent_discover_only(size_t n)
+{
+    return (n < __num_sent) ? __sent[n].discover_only : false;
+}
+
+bool ut_sent_discovery_tai(size_t n, ogs_5gs_tai_t *tai)
+{
+    if (n >= __num_sent || !__sent[n].has_tai) return false;
+    if (tai) *tai = __sent[n].tai;
+    return true;
 }
 
 void ut_sent_clear(void)

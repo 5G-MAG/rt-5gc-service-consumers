@@ -22,6 +22,7 @@
 #include "nmbsmf-mbs-session-build.h"
 #include "nmbsmf-mbs-session-handle.h"
 #include "nmbsmf-tmgi-handle.h"
+#include "mbs-area-select.h"
 #include "nnrf-disc-handle.h"
 #include "priv_mbs-context.h"
 
@@ -205,7 +206,12 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
             }
             SWITCH(message.h.service.name)
             CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
-                if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+                /* The create of a session with an MBS service area goes to the MB-SMF that covers the whole area. */
+                _mbs_area_select_e area_outcome = MBS_AREA_SELECT_ONE;
+                const mb_smf_sc_mbs_service_area_t *select_area = _mbs_area_for_selection(xact, sess ? sess->session.mbs_service_area : NULL);
+                int discovered = select_area ? _nnrf_disc_handle_for_area(xact, &message, response, select_area, &area_outcome)
+                                             : _nnrf_disc_handle(xact, &message, response);
+                if (discovered == OGS_OK) {
                     xact = NULL;
                 } else {
                     /* Discovery found no MB-SMF, so the request waiting on it was never sent. The
@@ -220,7 +226,10 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                     const char *c2 = xact->request ? xact->request->h.resource.component[2] : NULL;
                     if (method && !strcmp(method, OGS_SBI_HTTP_METHOD_POST) && !c1) {
                         ogs_error("No MB-SMF found; reporting the MBS Session create as failed");
-                        _mbs_session_do_create_error_callback(sess, NULL);
+                        /* An area that the MB-SMFs cannot cover is refused with the reason, as the problem details of a 403. */
+                        OpenAPI_problem_details_t *refusal = select_area ? _mbs_area_refusal(area_outcome) : NULL;
+                        _mbs_session_do_create_error_callback(sess, refusal);
+                        if (refusal) OpenAPI_problem_details_free(refusal);
                     } else if (method && !strcmp(method, OGS_SBI_HTTP_METHOD_PATCH) && c1 && !c2) {
                         ogs_error("No MB-SMF found; reporting the MBS Session update as failed");
                         _mbs_session_do_update_error_callback(sess, NULL);

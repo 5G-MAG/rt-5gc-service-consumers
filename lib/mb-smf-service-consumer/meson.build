@@ -45,6 +45,8 @@ libscmbsmf_sources = files('''
     log.c
     log.h
     macros.h
+    mbs-area-select.c
+    mbs-area-select.h
     mbs-context.c
     mbs-context.h
     mbs-fsa-id.c

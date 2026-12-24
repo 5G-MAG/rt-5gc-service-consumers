@@ -94,6 +94,7 @@ mb_smf_session_src = files('''
 
     real-json-patch.c
     real-mbs-context.c
+    real-mbs-area-select.c
     real-mbs-qos-req.c
     real-mbs-session.c
     real-nmbsmf-mbs-context-build.c
@@ -109,6 +110,7 @@ mb_smf_session_src = files('''
     context-nmbsmf.c
     session-area-policy.c
     session-contact-pcf-ind.c
+    session-area-select.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
                                     link_with: libcore,

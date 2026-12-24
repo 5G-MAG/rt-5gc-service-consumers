@@ -16,6 +16,7 @@
 #include "macros.h"
 #include "context.h"
 #include "log.h"
+#include "mbs-area-select.h"
 #include "ssm-addr.h"
 #include "tai.h"
 #include "tmgi.h"
@@ -365,12 +366,12 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
         session->area_session_id = NULL;
     }
 
-    _mbs_service_area_free(session->mbs_service_area);
     if (session->area_session_policy_id) {
         ogs_free(session->area_session_policy_id);
         session->area_session_policy_id = NULL;
     }
 
+    _mbs_service_area_free(session->mbs_service_area);
     session->mbs_service_area = NULL;
 
     _ext_mbs_service_area_free(session->ext_mbs_service_area);
@@ -485,7 +486,6 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
         dst->area_session_id = NULL;
     }
 
-    /* copy mbs service area lists */
     if (src->area_session_policy_id) {
         if (!dst->area_session_policy_id) dst->area_session_policy_id = ogs_calloc(1, sizeof(*dst->area_session_policy_id));
         *dst->area_session_policy_id = *src->area_session_policy_id;
@@ -494,6 +494,7 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
         dst->area_session_policy_id = NULL;
     }
 
+    /* copy mbs service area lists */
     _mbs_service_area_copy(&dst->mbs_service_area, src->mbs_service_area);
 
     /* copy external mbs service area lists */
@@ -922,6 +923,13 @@ void _mbs_session_send_create(_priv_mbs_session_t *session)
         ogs_sbi_discovery_option_add_target_plmn_list(discovery_option, &session->session.tmgi->plmn);
     }
 
+    /* The MB-SMF of a session with an MBS service area is one whose MB-SMF service area covers the whole of it.
+     * Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+    ogs_5gs_tai_t *area_tais = NULL;
+    size_t num_area_tais = _mbs_service_area_collect_tais(session->session.mbs_service_area, &area_tais);
+    bool read_the_candidates = _mbs_area_prepare_discovery(discovery_option, area_tais, num_area_tais);
+    if (area_tais) ogs_free(area_tais);
+
     if (!session->sbi_object) session->sbi_object = _ref_count_sbi_object_new();
 
     ogs_sbi_object_t *sbi_object = _ref_count_sbi_object_ptr(session->sbi_object);
@@ -929,7 +937,11 @@ void _mbs_session_send_create(_priv_mbs_session_t *session)
     ogs_sbi_xact_t *xact = ogs_sbi_xact_add(0, sbi_object, service_type, discovery_option,
                                             _nmbsmf_mbs_session_build_create, session, NULL);
 
-    ogs_sbi_discover_and_send(xact);
+    if (read_the_candidates) {
+        ogs_sbi_discover_only(xact);
+    } else {
+        ogs_sbi_discover_and_send(xact);
+    }
 }
 
 void _mbs_session_send_update(_priv_mbs_session_t *session)
