@@ -480,6 +480,11 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
     bool have_tun_req = session->session.tunnel_req;
     bool have_any_ue_ind = session->session.any_ue_ind;
     bool have_contact_pcf_ind = (for_update && session->session.contact_pcf_ind); /* only in update */
+    /* The Area Session Policy ID that the PCF assigned goes to the MB-SMF in the Create request of a location dependent MBS Session.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.6.2.4. */
+    bool have_area_session_policy_id = (!for_update && session->session.location_dependent &&
+                                        session->session.area_session_policy_id != NULL);
+    int area_session_policy_id = have_area_session_policy_id ? *session->session.area_session_policy_id : 0;
     int tmgi_req = session->session.tmgi_req?1:0;
     int tun_req = session->session.tunnel_req?1:0;
     int locn_dependent = session->session.location_dependent?1:0;
@@ -587,8 +592,8 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
         mbs_security_ctx,     /* mbs_security_context */
         have_contact_pcf_ind, /* is_contact_pcf_ind */
         contact_pcf_ind,      /* contact_pcf_ind */
-        false,                /* is_area_session_policy_id */
-        0                     /* area_session_policy_id */);
+        have_area_session_policy_id, /* is_area_session_policy_id */
+        area_session_policy_id /* area_session_policy_id */);
     if (!ext_mbs_session) {
         ogs_error("Failed to allocate ExtMbsSession");
         return NULL;

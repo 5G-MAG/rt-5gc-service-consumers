@@ -107,6 +107,7 @@ mb_smf_session_src = files('''
     session-nmbsmf.c
     session-status-subscription.c
     context-nmbsmf.c
+    session-area-policy.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
                                     link_with: libcore,

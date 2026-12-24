@@ -140,6 +140,8 @@ typedef struct mb_smf_sc_mbs_session_s {
     bool any_ue_ind;                   /**< `true` if this MBS Session is for any UE */
     bool contact_pcf_ind;              /**< `true` if the MB-SMF should contact the PCF during an update of this MBS Session */
     uint16_t *area_session_id;         /**< The Area Session Identifier when location_dependent is true */
+    uint16_t *area_session_policy_id;  /**< The Area Session Policy ID that the PCF assigned to a location dependent MBS Session, which the consumer
+                                        *   gives in the Create request when it has obtained it from the PCF, `NULL` for none. */
     mb_smf_sc_mbs_service_area_t *mbs_service_area; /**< The optional MBS Service Area */
     mb_smf_sc_ext_mbs_service_area_t *ext_mbs_service_area; /**< The optional External MBS Service Area */
     mb_smf_sc_mbs_service_area_t *red_mbs_service_area; /**< The reduced MBS Service Area the MB-SMF created the session
@@ -165,7 +167,6 @@ typedef struct mb_smf_sc_mbs_session_s {
                                         *   PLMN. It is sent in the MBS Session ID with the TMGI or the SSM, and set from the MBS Session ID
                                         *   of the Create response when the MB-SMF gives one. */
     /* mb_smf_sc_mbs_security_context_t *mbs_security_context; **< The optional MBS Security Context */
-    /* uint16_t *area_session_policy_id; **< The optional Area Session Policy Id (for Rel 18, currently unused) */
 } mb_smf_sc_mbs_session_t;
 
 /* mb_smf_sc_mbs_session Type functions */

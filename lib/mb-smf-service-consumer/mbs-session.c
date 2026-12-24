@@ -366,6 +366,11 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
     }
 
     _mbs_service_area_free(session->mbs_service_area);
+    if (session->area_session_policy_id) {
+        ogs_free(session->area_session_policy_id);
+        session->area_session_policy_id = NULL;
+    }
+
     session->mbs_service_area = NULL;
 
     _ext_mbs_service_area_free(session->ext_mbs_service_area);
@@ -481,6 +486,14 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
     }
 
     /* copy mbs service area lists */
+    if (src->area_session_policy_id) {
+        if (!dst->area_session_policy_id) dst->area_session_policy_id = ogs_calloc(1, sizeof(*dst->area_session_policy_id));
+        *dst->area_session_policy_id = *src->area_session_policy_id;
+    } else if (dst->area_session_policy_id) {
+        ogs_free(dst->area_session_policy_id);
+        dst->area_session_policy_id = NULL;
+    }
+
     _mbs_service_area_copy(&dst->mbs_service_area, src->mbs_service_area);
 
     /* copy external mbs service area lists */
@@ -579,6 +592,7 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (!a->area_session_id != !b->area_session_id) return false;
     if (!a->nid != !b->nid) return false;
     if (!a->mbs_service_area != !b->mbs_service_area) return false;
+    if (!a->area_session_policy_id != !b->area_session_policy_id) return false;
     if (!a->ext_mbs_service_area != !b->ext_mbs_service_area) return false;
     if (!a->dnn != !b->dnn) return false;
     if (!a->snssai != !b->snssai) return false;
@@ -594,6 +608,7 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (a->area_session_id && *a->area_session_id != *b->area_session_id) return false;
     if (a->nid && *a->nid != *b->nid) return false;
     if (a->start_time && *a->start_time != *b->start_time) return false;
+    if (a->area_session_policy_id && *a->area_session_policy_id != *b->area_session_policy_id) return false;
     if (a->termination_time && *a->termination_time != *b->termination_time) return false;
     if (a->dnn && strcmp(a->dnn, b->dnn)) return false;
     if (a->ssm && !mb_smf_sc_ssm_equal(a->ssm, b->ssm)) return false;
@@ -722,7 +737,7 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         }
         /* associated_session_id not present in current Open5GS model */
         /* mbs_security_context not currently implemented */
-        /* area_session_policy_id not present in current Open5GS model */
+        /* area_session_policy_id is given in the Create request only: the Update has no attribute for it */
 
 #undef FIELD_NOT_UPDATEABLE
 #undef FIELD_STRUCT_NOT_UPDATEABLE
