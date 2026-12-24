@@ -8,7 +8,8 @@
  * The MBS Session ID and the status subscriptions of the Nmbsmf_MBSSession consumer, run on the library sources as they
  * are: what the library puts in the MBS Session ID and in the subscription request it sends, and what it makes of a
  * notification of the MB-SMF.
- * Basis: 3GPP TS 29.532 V19.3.0, clauses 5.3.2.2.1 and 5.3.2.6.2; 3GPP TS 29.571 V19.8.0, clauses 5.9.4.1 and 5.9.4.6.
+ * Basis: 3GPP TS 29.532 V19.3.0, clauses 5.3.2.2.1 and 5.3.2.6.2; 3GPP TS 29.571 V19.8.0, clauses 5.9.4.1, 5.9.4.6 and
+ * 5.9.4.7.
  * Baseline: TS 29.532 V19.3.0, TS 29.571 V19.8.0
  */
 #include <stdbool.h>
@@ -201,6 +202,61 @@ static bool test_c9f5ab4b3c91_nid_is_read_from_the_create_response(unit_test_ctx
     return true;
 }
 
+/*
+ * Case 6355f1eb16da: the subscription request for a location dependent MBS session carries its Area Session ID, the
+ * one the MB-SMF gave when it created the session, also when that is 0; a session that is not location dependent gives
+ * none.
+ * Basis: TS 29.571 V19.8.0 clause 5.9.4.7: “It shall be present for a location dependent MBS session, except for an MBS session subscription request that is sent within an MBS session creation request”
+ */
+static bool test_6355f1eb16da_subscription_carries_the_area_session_id(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_session(true);
+    _priv_mbs_status_subscription_t subsc;
+    cJSON *json;
+    const cJSON *area;
+
+    memset(&subsc, 0, sizeof(subsc));
+    subsc.flags = MBS_SESSION_EVENT_BROADCAST_DELIVERY_STATUS;
+    subsc.session = session;
+
+    /* the Area Session ID of the session, which the subscription does not repeat */
+    session->session.area_session_id = ogs_calloc(1, sizeof(*session->session.area_session_id));
+    *session->session.area_session_id = 9;
+    json = __request_json(_nmbsmf_mbs_session_build_status_subscription_create((void*)session, &subsc));
+    area = __path(json, "subscription", "areaSessionId", NULL);
+    UT_PTR_NOT_NULL(area);
+    UT_BOOL_TRUE(cJSON_IsNumber(area));
+    UT_INT_EQUAL((int)area->valuedouble, 9);
+    cJSON_Delete(json);
+
+    /* 0 is an Area Session ID as well */
+    *session->session.area_session_id = 0;
+    json = __request_json(_nmbsmf_mbs_session_build_status_subscription_create((void*)session, &subsc));
+    area = __path(json, "subscription", "areaSessionId", NULL);
+    UT_PTR_NOT_NULL(area);
+    UT_INT_EQUAL((int)area->valuedouble, 0);
+    cJSON_Delete(json);
+
+    /* the one of the subscription, when it has one, is the one sent */
+    subsc.area_session_id = 4;
+    json = __request_json(_nmbsmf_mbs_session_build_status_subscription_create((void*)session, &subsc));
+    area = __path(json, "subscription", "areaSessionId", NULL);
+    UT_PTR_NOT_NULL(area);
+    UT_INT_EQUAL((int)area->valuedouble, 4);
+    cJSON_Delete(json);
+
+    /* a session that is not location dependent: none */
+    subsc.area_session_id = 0;
+    session->session.location_dependent = false;
+    json = __request_json(_nmbsmf_mbs_session_build_status_subscription_create((void*)session, &subsc));
+    UT_PTR_NOT_NULL(__path(json, "subscription", "mbsSessionId", NULL));
+    UT_PTR_NULL(__path(json, "subscription", "areaSessionId", NULL));
+    cJSON_Delete(json);
+
+    __delete_session(session);
+    return true;
+}
+
 static const unit_test_t test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id_desc = {
     .name = "status-subscription: the NID of the session is sent in the MBS Session ID of the Create and of the subscription",
     .fn = test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id
@@ -211,11 +267,17 @@ static const unit_test_t test_c9f5ab4b3c91_nid_is_read_from_the_create_response_
     .fn = test_c9f5ab4b3c91_nid_is_read_from_the_create_response
 };
 
+static const unit_test_t test_6355f1eb16da_subscription_carries_the_area_session_id_desc = {
+    .name = "status-subscription: the subscription to a location dependent session carries its Area Session ID",
+    .fn = test_6355f1eb16da_subscription_carries_the_area_session_id
+};
+
 __attribute__ ((constructor))
 static void _init_session_status_subscription_tests()
 {
     register_unit_test(&test_c9f5ab4b3c91_nid_is_sent_in_the_mbs_session_id_desc);
     register_unit_test(&test_c9f5ab4b3c91_nid_is_read_from_the_create_response_desc);
+    register_unit_test(&test_6355f1eb16da_subscription_carries_the_area_session_id_desc);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

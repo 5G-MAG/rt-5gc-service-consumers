@@ -221,6 +221,13 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_create(void *co
     bool has_area_session_id = (subsc->area_session_id != 0);
     int area_session_id = subsc->area_session_id;
 
+    /* The subscription to a location dependent MBS session names its Area Session ID, by default that of the session.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.7. */
+    if (!has_area_session_id && session->session.location_dependent && session->session.area_session_id) {
+        has_area_session_id = true;
+        area_session_id = *session->session.area_session_id;
+    }
+
     OpenAPI_list_t *event_list = NULL;
     static const struct {
         mb_smf_sc_mbs_session_event_type_t t;
