@@ -16,12 +16,15 @@
 #include "macros.h"
 #include "context.h"
 #include "log.h"
+#include "mbs-area-select.h"
 #include "ssm-addr.h"
 #include "tai.h"
 #include "tmgi.h"
+#include "utils.h"
 #include "mbs-status-subscription.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "priv_associated-session-id.h"
+#include "priv_mbs-security-context.h"
 #include "priv_ext-mbs-service-area.h"
 #include "priv_mbs-fsa-id.h"
 #include "priv_mbs-session.h"
@@ -46,8 +49,10 @@ static int __update_status_subscription(void *rec, const void *key, int klen, co
 static int __free_status_subscription(void *rec, const void *key, int klen, const void *value);
 
 static cJSON *__activity_status_to_cJSON(mb_smf_sc_activity_status_e act_status);
+static cJSON *__nr_red_cap_ue_info_to_cJSON(mb_smf_sc_nr_red_cap_ue_info_e info);
 static bool __string_equal(const char *a, const char *b);
 static bool __ogs_time_equal(const ogs_time_t *a, const ogs_time_t *b);
+static bool __uint64_equal(const uint64_t *a, const uint64_t *b);
 static bool __snssai_equal(const ogs_s_nssai_t *a, const ogs_s_nssai_t *b);
 
 /*================ Public mbs_session functions =================*/
@@ -362,6 +367,11 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
         session->area_session_id = NULL;
     }
 
+    if (session->area_session_policy_id) {
+        ogs_free(session->area_session_policy_id);
+        session->area_session_policy_id = NULL;
+    }
+
     _mbs_service_area_free(session->mbs_service_area);
     session->mbs_service_area = NULL;
 
@@ -370,6 +380,14 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
 
     _mbs_service_area_free(session->red_mbs_service_area);
     session->red_mbs_service_area = NULL;
+
+    _mbs_area_groups_free(session->area_groups);
+    session->area_groups = NULL;
+
+    if (session->nid) {
+        ogs_free(session->nid);
+        session->nid = NULL;
+    }
 
     if (session->dnn) {
         ogs_free(session->dnn);
@@ -398,6 +416,9 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
 
     _associated_session_id_free(session->associated_session_id);
     session->associated_session_id = NULL;
+
+    _mbs_security_context_free(session->mbs_security_context);
+    session->mbs_security_context = NULL;
 }
 
 void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mbs_session_t * const src)
@@ -463,8 +484,22 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
     /* copy contact PCF on update flag */
     dst->contact_pcf_ind = src->contact_pcf_ind;
 
-    /* copy area session id */
-    dst->area_session_id = src->area_session_id;
+    /* copy area session id (each copy owns its own, both are freed with the session) */
+    if (src->area_session_id) {
+        if (!dst->area_session_id) dst->area_session_id = ogs_calloc(1, sizeof(*dst->area_session_id));
+        *dst->area_session_id = *src->area_session_id;
+    } else if (dst->area_session_id) {
+        ogs_free(dst->area_session_id);
+        dst->area_session_id = NULL;
+    }
+
+    if (src->area_session_policy_id) {
+        if (!dst->area_session_policy_id) dst->area_session_policy_id = ogs_calloc(1, sizeof(*dst->area_session_policy_id));
+        *dst->area_session_policy_id = *src->area_session_policy_id;
+    } else if (dst->area_session_policy_id) {
+        ogs_free(dst->area_session_policy_id);
+        dst->area_session_policy_id = NULL;
+    }
 
     /* copy mbs service area lists */
     _mbs_service_area_copy(&dst->mbs_service_area, src->mbs_service_area);
@@ -474,6 +509,15 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
 
     /* copy the MB-SMF supplied reduced mbs service area */
     _mbs_service_area_copy(&dst->red_mbs_service_area, src->red_mbs_service_area);
+
+    /* copy NID (each copy owns its own, both are freed with the session) */
+    if (src->nid) {
+        if (!dst->nid) dst->nid = ogs_calloc(1, sizeof(*dst->nid));
+        *dst->nid = *src->nid;
+    } else if (dst->nid) {
+        ogs_free(dst->nid);
+        dst->nid = NULL;
+    }
 
     /* copy dnn */
     if (dst->dnn) {
@@ -525,6 +569,13 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
 
     /* copy associated session id */
     _associated_session_id_copy(&dst->associated_session_id, src->associated_session_id);
+
+    /* copy the multicast session security context */
+    _mbs_security_context_copy(&dst->mbs_security_context, src->mbs_security_context);
+
+    /* copy NR RedCap UE information and the features that the MB-SMF confirmed */
+    dst->nr_red_cap_ue_info = src->nr_red_cap_ue_info;
+    dst->supported_features = src->supported_features;
 }
 
 bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc_mbs_session_t *b)
@@ -542,13 +593,17 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (a->any_ue_ind != b->any_ue_ind) return false;
     if (a->contact_pcf_ind != b->contact_pcf_ind) return false;
     if (a->activity_status != b->activity_status) return false;
+    /* NR RedCap UE information is only an Update where the MB-SMF confirmed the feature (see the patch list) */
+    if ((b->supported_features & MB_SMF_SC_FEATURE_REDCAP) && a->nr_red_cap_ue_info != b->nr_red_cap_ue_info) return false;
 
     /* check pointers for optional fields, not equal if one set and one NULL */
     if (!a->ssm != !b->ssm) return false;
     if (!a->tmgi != !b->tmgi) return false;
     if (!a->mb_upf_udp_tunnel != !b->mb_upf_udp_tunnel) return false;
     if (!a->area_session_id != !b->area_session_id) return false;
+    if (!a->nid != !b->nid) return false;
     if (!a->mbs_service_area != !b->mbs_service_area) return false;
+    if (!a->area_session_policy_id != !b->area_session_policy_id) return false;
     if (!a->ext_mbs_service_area != !b->ext_mbs_service_area) return false;
     if (!a->dnn != !b->dnn) return false;
     if (!a->snssai != !b->snssai) return false;
@@ -556,13 +611,16 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (!a->termination_time != !b->termination_time) return false;
     if (!a->mbs_service_info != !b->mbs_service_info) return false;
     if (!a->associated_session_id != !b->associated_session_id) return false;
+    if (!a->mbs_security_context != !b->mbs_security_context) return false;
 
     /* check array sizes */
     if (ogs_list_count(&a->mbs_fsa_ids) != ogs_list_count(&b->mbs_fsa_ids)) return false;
 
     /* check pointed to types, simple types first */
     if (a->area_session_id && *a->area_session_id != *b->area_session_id) return false;
+    if (a->nid && *a->nid != *b->nid) return false;
     if (a->start_time && *a->start_time != *b->start_time) return false;
+    if (a->area_session_policy_id && *a->area_session_policy_id != *b->area_session_policy_id) return false;
     if (a->termination_time && *a->termination_time != *b->termination_time) return false;
     if (a->dnn && strcmp(a->dnn, b->dnn)) return false;
     if (a->ssm && !mb_smf_sc_ssm_equal(a->ssm, b->ssm)) return false;
@@ -574,6 +632,8 @@ bool _mbs_session_public_equal(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc
     if (a->snssai && memcmp(a->snssai, b->snssai, sizeof(*a->snssai))) return false;
     if (a->mbs_service_info && !_mbs_service_info_equal(a->mbs_service_info, b->mbs_service_info)) return false;
     if (a->associated_session_id && !_associated_session_id_equal(a->associated_session_id, b->associated_session_id))
+        return false;
+    if (a->mbs_security_context && !_mbs_security_context_equal(a->mbs_security_context, b->mbs_security_context))
         return false;
 
     /* check array contents */
@@ -663,6 +723,7 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         FIELD_NOT_UPDATEABLE(any_ue_ind, "any UE indicator flag");
         PATCH_FIELD(contact_pcf_ind, "contactPcfInd", cJSON_CreateBool);
         /* area_session_id is read-only */
+        FIELD_STRUCT_NOT_UPDATEABLE(nid, "NID", __uint64_equal);
         APPEND_PATCH_LIST(mbs_service_area, "mbsServiceArea", _mbs_service_area_patch_list);
         /* extMbsServiceArea is for N33 only, so no patch is made for it over Nmbsmf.
          * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6. */
@@ -675,13 +736,40 @@ ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, con
         if (a->service_type == MBS_SERVICE_TYPE_BROADCAST) {
             FIELD_NOT_UPDATEABLE(activity_status, "activity status");
             APPEND_INLINE_PATCH_LIST(mbs_fsa_ids, "mbsFsaIdList", _mbs_fsa_ids_patch_list);
+            /* NR RedCap UE information of a broadcast session is updated only as a feature the MB-SMF confirmed.
+             * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.3.1; 3GPP TS 29.500 V19.7.1, clause 6.6.2. */
+            if (b->supported_features & MB_SMF_SC_FEATURE_REDCAP) {
+                PATCH_NULLABLE_FIELD(nr_red_cap_ue_info, "nrRedCapUeInfo", __nr_red_cap_ue_info_to_cJSON,
+                                     MBS_SESSION_NR_RED_CAP_UE_INFO_NONE);
+            } else {
+                FIELD_NOT_UPDATEABLE(nr_red_cap_ue_info, "NR RedCap UE information (feature REDCAP not confirmed by the MB-SMF)");
+            }
         } else {
+            FIELD_NOT_UPDATEABLE(nr_red_cap_ue_info, "NR RedCap UE information (broadcast MBS Sessions only)");
             PATCH_NULLABLE_FIELD(activity_status, "activityStatus", __activity_status_to_cJSON, MBS_SESSION_ACTIVITY_STATUS_NONE);
             FIELD_INLINE_NOT_UPDATEABLE(mbs_fsa_ids, "MBS FSA Ids", _mbs_fsa_ids_equal);
         }
         /* associated_session_id not present in current Open5GS model */
-        /* mbs_security_context not currently implemented */
-        /* area_session_policy_id not present in current Open5GS model */
+        /* The multicast session security context is replaced as a whole where it is another one: the MBSF gives the MB-SMF the
+         * updated context when the MSK or the MTK changes. A broadcast MBS session has none to modify.
+         * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.3.1. */
+        if (a->service_type != MBS_SERVICE_TYPE_BROADCAST && !_mbs_security_context_equal(a->mbs_security_context, b->mbs_security_context)) {
+            OpenAPI_mbs_security_context_t *openapi = _mbs_security_context_to_openapi(b->mbs_security_context);
+            _json_patch_t *patch = NULL;
+
+            if (openapi) {
+                patch = _json_patch_new(a->mbs_security_context ? OpenAPI_patch_operation_replace : OpenAPI_patch_operation_add,
+                                        "/mbsSecurityContext", OpenAPI_mbs_security_context_convertToJSON(openapi));
+                OpenAPI_mbs_security_context_free(openapi);
+            } else if (a->mbs_security_context) {
+                patch = _json_patch_new(OpenAPI_patch_operation__remove, "/mbsSecurityContext", NULL);
+            }
+            if (patch) {
+                if (!patches) patches = (ogs_list_t*)ogs_calloc(1,sizeof(*patches));
+                ogs_list_add(patches, patch);
+            }
+        }
+        /* area_session_policy_id is given in the Create request only: the Update has no attribute for it */
 
 #undef FIELD_NOT_UPDATEABLE
 #undef FIELD_STRUCT_NOT_UPDATEABLE
@@ -866,6 +954,13 @@ void _mbs_session_send_create(_priv_mbs_session_t *session)
         ogs_sbi_discovery_option_add_target_plmn_list(discovery_option, &session->session.tmgi->plmn);
     }
 
+    /* The MB-SMF of a session with an MBS service area is one whose MB-SMF service area covers the whole of it.
+     * Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+    ogs_5gs_tai_t *area_tais = NULL;
+    size_t num_area_tais = _mbs_service_area_collect_tais(session->session.mbs_service_area, &area_tais);
+    bool read_the_candidates = _mbs_area_prepare_discovery(discovery_option, area_tais, num_area_tais);
+    if (area_tais) ogs_free(area_tais);
+
     if (!session->sbi_object) session->sbi_object = _ref_count_sbi_object_new();
 
     ogs_sbi_object_t *sbi_object = _ref_count_sbi_object_ptr(session->sbi_object);
@@ -873,7 +968,11 @@ void _mbs_session_send_create(_priv_mbs_session_t *session)
     ogs_sbi_xact_t *xact = ogs_sbi_xact_add(0, sbi_object, service_type, discovery_option,
                                             _nmbsmf_mbs_session_build_create, session, NULL);
 
-    ogs_sbi_discover_and_send(xact);
+    if (read_the_candidates) {
+        ogs_sbi_discover_only(xact);
+    } else {
+        ogs_sbi_discover_and_send(xact);
+    }
 }
 
 void _mbs_session_send_update(_priv_mbs_session_t *session)
@@ -1080,7 +1179,10 @@ OpenAPI_mbs_session_id_t *_mbs_session_create_mbs_session_id(_priv_mbs_session_t
     bool include_ssm_in_session_id = session->session.ssm &&
         session->session.service_type != MBS_SERVICE_TYPE_BROADCAST;
     if (include_ssm_in_session_id || session->session.tmgi) {
-        mbs_session_id = OpenAPI_mbs_session_id_create(NULL /*tmgi*/, NULL /*ssm*/, NULL /*nid*/);
+        /* The NID of an SNPN goes with the TMGI or the SSM.
+         * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.6. */
+        mbs_session_id = OpenAPI_mbs_session_id_create(NULL /*tmgi*/, NULL /*ssm*/,
+                session->session.nid ? _uint64_to_hex_str(*session->session.nid, 11, 11) : NULL);
     }
     if (include_ssm_in_session_id) {
         OpenAPI_ip_addr_t *src = NULL, *dest = NULL;
@@ -1151,6 +1253,13 @@ static cJSON *__activity_status_to_cJSON(mb_smf_sc_activity_status_e act_status)
     return cJSON_CreateNull();
 }
 
+static cJSON *__nr_red_cap_ue_info_to_cJSON(mb_smf_sc_nr_red_cap_ue_info_e info)
+{
+    OpenAPI_nr_red_cap_ue_info_e value = _mbs_session_nr_red_cap_to_openapi(info);
+    if (value == OpenAPI_nr_red_cap_ue_info_NULL) return cJSON_CreateNull();
+    return cJSON_CreateString(OpenAPI_nr_red_cap_ue_info_ToString(value));
+}
+
 static bool __string_equal(const char *a, const char *b)
 {
     if (a == b) return true;
@@ -1159,6 +1268,13 @@ static bool __string_equal(const char *a, const char *b)
 }
 
 static bool __ogs_time_equal(const ogs_time_t *a, const ogs_time_t *b)
+{
+    if (a == b) return true;
+    if (!a || !b) return false;
+    return *a == *b;
+}
+
+static bool __uint64_equal(const uint64_t *a, const uint64_t *b)
 {
     if (a == b) return true;
     if (!a || !b) return false;

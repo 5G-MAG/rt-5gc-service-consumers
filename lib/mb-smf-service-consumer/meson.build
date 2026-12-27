@@ -45,6 +45,10 @@ libscmbsmf_sources = files('''
     log.c
     log.h
     macros.h
+    mbs-area-select.c
+    mbs-area-select.h
+    mbs-context.c
+    mbs-context.h
     mbs-fsa-id.c
     mbs-fsa-id.h
     mbs-media-comp.c
@@ -53,6 +57,8 @@ libscmbsmf_sources = files('''
     mbs-media-info.h
     mbs-qos-req.c
     mbs-qos-req.h
+    mbs-security-context.c
+    mbs-security-context.h
     mbs-service-area.c
     mbs-service-area.h
     mbs-service-info.c
@@ -65,6 +71,10 @@ libscmbsmf_sources = files('''
     ncgi.h
     ncgi-tai.c
     ncgi-tai.h
+    nmbsmf-mbs-context-build.c
+    nmbsmf-mbs-context-build.h
+    nmbsmf-mbs-context-handle.c
+    nmbsmf-mbs-context-handle.h
     nmbsmf-mbs-session-build.c
     nmbsmf-mbs-session-build.h
     nmbsmf-mbs-session-handle.c
@@ -82,10 +92,12 @@ libscmbsmf_sources = files('''
     priv_flow-description.h
     priv_geographic-area.h
     priv_geographic-coordinate.h
+    priv_mbs-context.h
     priv_mbs-fsa-id.h
     priv_mbs-media-comp.h
     priv_mbs-media-info.h
     priv_mbs-qos-req.h
+    priv_mbs-security-context.h
     priv_mbs-service-area.h
     priv_mbs-service-info.h
     priv_mbs-session.h
@@ -119,10 +131,12 @@ libscmbsmf_public_hdrs = files('''
     flow-description.h
     geographic-area.h
     geographic-coordinate.h
+    mbs-context.h
     mbs-fsa-id.h
     mbs-media-comp.h
     mbs-media-info.h
     mbs-qos-req.h
+    mbs-security-context.h
     mb-smf-service-consumer.h
     mbs-service-area.h
     mbs-service-info.h

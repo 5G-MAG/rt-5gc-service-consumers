@@ -23,6 +23,7 @@
 #include "priv_tai.h"
 #include "priv_ssm-addr.h"
 #include "priv_associated-session-id.h"
+#include "priv_mbs-security-context.h"
 #include "priv_mbs-session.h"
 #include "priv_civic-address.h"
 #include "priv_ext-mbs-service-area.h"
@@ -117,7 +118,10 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_create(void *context, void *data)
     }
 
     /* Create the request */
-    msg.CreateReqData = OpenAPI_create_req_data_create(ext_mbs_session, NULL);
+    /* The Create request declares the optional features of the API that this consumer supports.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.6.2.2. */
+    msg.CreateReqData = OpenAPI_create_req_data_create(ext_mbs_session,
+                                                       ogs_msprintf("%x", MB_SMF_SC_FEATURE_MOCNS | MB_SMF_SC_FEATURE_REDCAP));
 
     /* message => request for CreateReqData is not implemented, so do so here */
     cJSON *json = OpenAPI_create_req_data_convertToJSON(msg.CreateReqData);
@@ -217,6 +221,13 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_create(void *co
 
     bool has_area_session_id = (subsc->area_session_id != 0);
     int area_session_id = subsc->area_session_id;
+
+    /* The subscription to a location dependent MBS session names its Area Session ID, by default that of the session.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.7. */
+    if (!has_area_session_id && session->session.location_dependent && session->session.area_session_id) {
+        has_area_session_id = true;
+        area_session_id = *session->session.area_session_id;
+    }
 
     OpenAPI_list_t *event_list = NULL;
     static const struct {
@@ -457,12 +468,24 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
 
     OpenAPI_ssm_t *ssm = NULL;
     OpenAPI_mbs_session_id_t *mbs_session_id = __make_mbs_session_id(session, &ssm);
-    OpenAPI_associated_session_id_t *associated_session_id = _associated_session_id_to_openapi(session->session.associated_session_id);
+    /* The Associated Session ID and the NR RedCap UE information are those of a broadcast MBS Session (features MOCNS, REDCAP).
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    bool is_broadcast = (session->session.service_type == MBS_SERVICE_TYPE_BROADCAST);
+    OpenAPI_associated_session_id_t *associated_session_id =
+        is_broadcast ? _associated_session_id_to_openapi(session->session.associated_session_id) : NULL;
+    OpenAPI_nr_red_cap_ue_info_e nr_red_cap_ue_info =
+        is_broadcast ? _mbs_session_nr_red_cap_to_openapi(session->session.nr_red_cap_ue_info)
+                     : OpenAPI_nr_red_cap_ue_info_NULL;
     bool have_tmgi_req = session->session.tmgi_req;
     bool have_locn_dependent = session->session.location_dependent;
     bool have_tun_req = session->session.tunnel_req;
     bool have_any_ue_ind = session->session.any_ue_ind;
     bool have_contact_pcf_ind = (for_update && session->session.contact_pcf_ind); /* only in update */
+    /* The Area Session Policy ID that the PCF assigned goes to the MB-SMF in the Create request of a location dependent MBS Session.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.6.2.4. */
+    bool have_area_session_policy_id = (!for_update && session->session.location_dependent &&
+                                        session->session.area_session_policy_id != NULL);
+    int area_session_policy_id = have_area_session_policy_id ? *session->session.area_session_policy_id : 0;
     int tmgi_req = session->session.tmgi_req?1:0;
     int tun_req = session->session.tunnel_req?1:0;
     int locn_dependent = session->session.location_dependent?1:0;
@@ -490,7 +513,10 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
     char *term_time = NULL;
     OpenAPI_mbs_service_info_t *mbs_service_info = NULL;
     OpenAPI_list_t *mbs_fsa_ids = NULL;
-    OpenAPI_mbs_security_context_t *mbs_security_ctx = NULL;
+    /* The security context is that of a multicast MBS Session, which the MBSF gives the MB-SMF in the Create request where security protection is applied.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    OpenAPI_mbs_security_context_t *mbs_security_ctx =
+        is_broadcast ? NULL : _mbs_security_context_to_openapi(session->session.mbs_security_context);
 
     if (session->session.activity_status == MBS_SESSION_ACTIVITY_STATUS_ACTIVE)
         activity_status = OpenAPI_mbs_session_activity_status_ACTIVE;
@@ -566,12 +592,12 @@ static OpenAPI_ext_mbs_session_t *__make_ext_mbs_session(_priv_mbs_session_t *se
         any_ue_ind,           /* any_ue_ind */
         mbs_fsa_ids,          /* mbs_fsa_id_list */
         associated_session_id, /* associated_session_id */
-        OpenAPI_nr_red_cap_ue_info_NULL, /* nr_red_cap_ue_info */
+        nr_red_cap_ue_info,   /* nr_red_cap_ue_info */
         mbs_security_ctx,     /* mbs_security_context */
         have_contact_pcf_ind, /* is_contact_pcf_ind */
         contact_pcf_ind,      /* contact_pcf_ind */
-        false,                /* is_area_session_policy_id */
-        0                     /* area_session_policy_id */);
+        have_area_session_policy_id, /* is_area_session_policy_id */
+        area_session_policy_id /* area_session_policy_id */);
     if (!ext_mbs_session) {
         ogs_error("Failed to allocate ExtMbsSession");
         return NULL;

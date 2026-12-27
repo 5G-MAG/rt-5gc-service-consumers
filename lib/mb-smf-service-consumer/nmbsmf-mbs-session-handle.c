@@ -9,6 +9,8 @@
  */
 #define _DEFAULT_SOURCE     /* See feature_test_macros(7) */
 #define _XOPEN_SOURCE       /* See feature_test_macros(7) */
+#include <ctype.h>
+#include <stdint.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netdb.h>
@@ -27,6 +29,19 @@
 #include "priv_tmgi.h"
 
 #include "nmbsmf-mbs-session-handle.h"
+
+/* A NID is 11 hexadecimal digits (44 bits) */
+static bool __nid_from_string(const char *str, uint64_t *nid)
+{
+    size_t i;
+
+    if (!str || strlen(str) != 11) return false;
+    for (i = 0; i < 11; i++) {
+        if (!isxdigit((unsigned char)str[i])) return false;
+    }
+    *nid = ogs_uint64_from_string_hexadecimal((char*)str) & 0xFFFFFFFFFFFULL;
+    return true;
+}
 
 int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *sess)
 {
@@ -119,6 +134,20 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
         sess->session.tmgi = _priv_tmgi_to_public(tmgi);
     }
 
+    /* The MB-SMF answers with the Area Session ID of a location dependent session: it names that part of the session later.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.2.1. */
+    if (sess->session.location_dependent) {
+        if (!mbs_session->is_area_session_id || mbs_session->area_session_id < 0 ||
+                mbs_session->area_session_id > UINT16_MAX) {
+            ogs_error("Location dependent MBS Session created but no valid areaSessionId in the response from the MB-SMF");
+            return OGS_ERROR;
+        }
+        if (!sess->session.area_session_id) {
+            sess->session.area_session_id = ogs_calloc(1, sizeof(*sess->session.area_session_id));
+        }
+        *sess->session.area_session_id = (uint16_t)mbs_session->area_session_id;
+    }
+
     if (mbs_session->mbs_session_id->ssm && mbs_session->mbs_session_id->ssm->source_ip_addr &&
             mbs_session->mbs_session_id->ssm->dest_ip_addr) {
         ogs_sockaddr_t *addr = NULL;
@@ -150,6 +179,34 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
         }
     }
 
+    /* The NID of an SNPN that the MB-SMF gives in the MBS Session ID is kept with the session.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.1. */
+    if (mbs_session->mbs_session_id->nid) {
+        uint64_t nid;
+
+        if (__nid_from_string(mbs_session->mbs_session_id->nid, &nid)) {
+            if (!sess->session.nid) sess->session.nid = ogs_calloc(1, sizeof(*sess->session.nid));
+            *sess->session.nid = nid;
+        } else {
+            ogs_warn("MBS Session ID of the MB-SMF holds a NID that is not 11 hexadecimal digits: %s",
+                     mbs_session->mbs_session_id->nid);
+        }
+    }
+
+    /* Only the features that the MB-SMF confirms in its response are used afterwards.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.6.2. */
+    sess->session.supported_features = 0;
+    if (create_rsp_data->supported_features) {
+        char *end = NULL;
+        unsigned long features = strtoul(create_rsp_data->supported_features, &end, 16);
+        if (end && !*end && end != create_rsp_data->supported_features) {
+            sess->session.supported_features = (uint32_t)(features & (MB_SMF_SC_FEATURE_MOCNS | MB_SMF_SC_FEATURE_REDCAP));
+        } else {
+            ogs_warn("Create response of the MB-SMF holds a supportedFeatures that is not hexadecimal: %s",
+                     create_rsp_data->supported_features);
+        }
+    }
+
     /* TS 29.532 V18.6.0 clause 5.3.2.2.1, step 2a: where the MB-SMF cannot cover the requested MBS
      * service area it reduces it and reports the part it did create in redMbsServArea. This is kept
      * apart from the requested mbs_service_area, which stays as the consumer set it, because
@@ -177,6 +234,18 @@ void _nmbsmf_mbs_session_delete_response(_priv_mbs_session_t *sess, ogs_sbi_mess
     /* Tell application that the MBS Session was deleted */
     _mbs_session_do_deleted_callback(sess);
 
+    /* An AF may follow the release of an MBS Session with the de-allocation of its TMGI, which the session asks for.
+     * Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.4; 3GPP TS 29.532 V19.3.0, clause 5.2.2.3.1. */
+    if (sess->session.deallocate_tmgi_on_delete && sess->session.tmgi && response->status >= 200 && response->status < 300) {
+        _priv_tmgi_t *tmgi = _priv_tmgi_from_public(sess->session.tmgi);
+        if (sess->session.tmgi_req) {
+            /* The session owns the TMGI and frees it with itself: the context keeps it until the MB-SMF has answered. */
+            tmgi->release_after_deallocate = true;
+            sess->session.tmgi = NULL;
+        }
+        _tmgi_send_deallocate(tmgi);
+    }
+
     /* Remove session from context */
     _context_remove_mbs_session(sess);
 }
@@ -198,6 +267,8 @@ void _nmbsmf_mbs_session_patch_response(_priv_mbs_session_t *sess, ogs_sbi_messa
                 _mbs_service_area_from_openapi(message->UpdateRspData->mbs_session->red_mbs_serv_area);
         }
 
+        /* The indication that the PCF has to be contacted is for the update that carried it: it is spent once the MB-SMF accepted it. */
+        sess->session.contact_pcf_ind = false;
         _mbs_session_public_copy(&sess->previous_session, &sess->session);
     } else if (message->res_status <= 199 || (message->res_status >= 300 && message->res_status <= 399)) {
         /* no change */
@@ -233,19 +304,24 @@ int _nmbsmf_mbs_session_subscription_report_list_handler(_priv_mbs_status_subscr
     OpenAPI_lnode_t *node = NULL;
     OpenAPI_list_for_each(event_report_list, node) {
         OpenAPI_mbs_session_event_report_t *report = (OpenAPI_mbs_session_event_report_t*)node->data;
-        /* Parse event time */
+        /* Parse event time. A report without timeStamp is valid and is given the time it arrived.
+         * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.10. */
         struct tm report_tm = {};
-        char *rest = ogs_strptime(report->time_stamp, "%Y-%m-%dT%H:%M:%SZ", &report_tm);
-        if (!rest || rest[0]) {
-            ogs_warn("Received notification from MB-SMF with bad timestamp: %s", report->time_stamp);
-            continue;
+        time_t event_time = time(NULL);
+        if (report->time_stamp) {
+            char *rest = ogs_strptime(report->time_stamp, "%Y-%m-%dT%H:%M:%SZ", &report_tm);
+            if (!rest || rest[0]) {
+                ogs_warn("Received notification from MB-SMF with bad timestamp: %s", report->time_stamp);
+                continue;
+            }
+            event_time = ogs_mktime(&report_tm);
         }
 
         /* Build a notification result to send to the app callback */
         mb_smf_sc_mbs_status_notification_result_t notification = {
             .mbs_session = _priv_mbs_session_to_public(subsc->session),
             .correlation_id = subsc->correlation_id,
-            .event_time = ogs_mktime(&report_tm)
+            .event_time = event_time
         };
 
         /* Add event specific results to notification result */

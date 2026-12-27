@@ -18,15 +18,19 @@
 #include "macros.h"
 #include "context.h"
 #include "log.h"
+#include "nmbsmf-mbs-context-handle.h"
 #include "nmbsmf-mbs-session-build.h"
 #include "nmbsmf-mbs-session-handle.h"
 #include "nmbsmf-tmgi-handle.h"
+#include "mbs-area-select.h"
 #include "nnrf-disc-handle.h"
+#include "priv_mbs-context.h"
 
 /* Header for this implementation */
 #include "mb-smf-service-consumer.h"
 
 static int __upgrade_to_full_response_parse(ogs_sbi_message_t *message, ogs_sbi_response_t *response);
+static bool __process_mbs_context_response(ogs_sbi_xact_t *xact, ogs_sbi_response_t *response, _priv_mbs_context_t *context);
 
 // service consumer lifecycle
 MB_SMF_CLIENT_API bool mb_smf_sc_parse_config(const char *mb_smf_client_sect)
@@ -42,6 +46,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_parse_config(const char *mb_smf_client_sect)
 MB_SMF_CLIENT_API void mb_smf_sc_terminate(void)
 {
     _tidy_fixed_notification_server();
+    _mbs_context_free_all();
     _context_destroy();
 }
 
@@ -50,6 +55,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
     ogs_sbi_xact_t *xact = NULL;
     ogs_sbi_response_t *response = NULL;
     _ref_count_sbi_object_t *sbi_object = NULL;
+    _priv_tmgi_t *unanswered_tmgi = NULL; /* handed over by an MBS Session, no answer for it is to come: freed once the transaction is gone */
 
     if (!e) return false;
 
@@ -129,6 +135,15 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
         xact = ogs_sbi_xact_find_by_id(xact_id);
         if (!xact) return false;
 
+        _priv_mbs_context_t *mbs_context = _mbs_context_from_sbi_object(xact->sbi_object);
+        if (mbs_context) {
+            /* An answer to a request of an MBS session context. The callback may free the context, so hold its object. */
+            sbi_object = _ref_count_sbi_object_ref(mbs_context->sbi_object);
+            if (__process_mbs_context_response(xact, response, mbs_context)) xact = NULL; /* discovery goes on with it */
+            if (response) ogs_sbi_response_free(response);
+            break;
+        }
+
         _priv_mbs_session_t *sess = _context_sbi_object_to_session(xact->sbi_object);
         _priv_tmgi_t *tmgi = _context_sbi_object_to_tmgi(xact->sbi_object);
         if (!sess && !tmgi) return false;
@@ -148,18 +163,29 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                 if (tmgi->callback) {
                     tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, NULL, tmgi->callback_data);
                 }
+                if (tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                 ogs_sbi_message_free(&message);
                 break;
             }
 
             SWITCH(message.h.service.name)
             CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
-                if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+                /* The TMGI of an MBS service area is allocated by the MB-SMF that covers the whole area, as for the create of a session.
+                   Basis: 3GPP TS 23.247 V19.3.0, clause 7.1.1.2. */
+                _mbs_area_select_e tmgi_area_outcome = MBS_AREA_SELECT_ONE;
+                const mb_smf_sc_mbs_service_area_t *tmgi_area = _mbs_area_for_selection(xact, tmgi ? tmgi->mbs_service_area : NULL);
+                int tmgi_discovered = tmgi_area ? _nnrf_disc_handle_for_area(xact, &message, response, tmgi_area, &tmgi_area_outcome,
+                                                                              &tmgi->tmgi.area_groups)
+                                                : _nnrf_disc_handle(xact, &message, response);
+                if (tmgi_discovered == OGS_OK) {
                     xact = NULL;
                 } else if (tmgi->callback) {
-                    /* No MB-SMF was found, so the TMGI request was never sent; see the MBS Session case. */
-                    tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, NULL, tmgi->callback_data);
+                    /* No MB-SMF was found, so the TMGI request was never sent; an area that they cannot cover is refused with the cause. */
+                    OpenAPI_problem_details_t *refusal = tmgi_area ? _mbs_area_refusal(tmgi_area_outcome) : NULL;
+                    tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, refusal, tmgi->callback_data);
+                    if (refusal) OpenAPI_problem_details_free(refusal);
                 }
+                if (xact && tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                 break;
             CASE(OGS_SBI_SERVICE_NAME_NMBSMF_TMGI)
                 /* process response to TMGI request */
@@ -189,7 +215,13 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
             }
             SWITCH(message.h.service.name)
             CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
-                if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+                /* The create of a session with an MBS service area goes to the MB-SMF that covers the whole area. */
+                _mbs_area_select_e area_outcome = MBS_AREA_SELECT_ONE;
+                const mb_smf_sc_mbs_service_area_t *select_area = _mbs_area_for_selection(xact, sess ? sess->session.mbs_service_area : NULL);
+                int discovered = select_area ? _nnrf_disc_handle_for_area(xact, &message, response, select_area, &area_outcome,
+                                                                           sess ? &sess->session.area_groups : NULL)
+                                             : _nnrf_disc_handle(xact, &message, response);
+                if (discovered == OGS_OK) {
                     xact = NULL;
                 } else {
                     /* Discovery found no MB-SMF, so the request waiting on it was never sent. The
@@ -204,7 +236,10 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                     const char *c2 = xact->request ? xact->request->h.resource.component[2] : NULL;
                     if (method && !strcmp(method, OGS_SBI_HTTP_METHOD_POST) && !c1) {
                         ogs_error("No MB-SMF found; reporting the MBS Session create as failed");
-                        _mbs_session_do_create_error_callback(sess, NULL);
+                        /* An area that the MB-SMFs cannot cover is refused with the reason, as the problem details of a 403. */
+                        OpenAPI_problem_details_t *refusal = select_area ? _mbs_area_refusal(area_outcome) : NULL;
+                        _mbs_session_do_create_error_callback(sess, refusal);
+                        if (refusal) OpenAPI_problem_details_free(refusal);
                     } else if (method && !strcmp(method, OGS_SBI_HTTP_METHOD_PATCH) && c1 && !c2) {
                         ogs_error("No MB-SMF found; reporting the MBS Session update as failed");
                         _mbs_session_do_update_error_callback(sess, NULL);
@@ -324,9 +359,18 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
             xact = ogs_sbi_xact_find_by_id(xact_id);
             if (!xact) return false;
 
+            _priv_mbs_context_t *mbs_context = _mbs_context_from_sbi_object(xact->sbi_object);
+            if (mbs_context) {
+                /* A request of an MBS session context that nobody answered. The callback may free the context. */
+                sbi_object = _ref_count_sbi_object_ref(mbs_context->sbi_object);
+                _nmbsmf_mbs_context_request_timed_out(mbs_context, xact->request);
+                break;
+            }
+
             _priv_mbs_session_t *sess = _context_sbi_object_to_session(xact->sbi_object);
             _priv_tmgi_t *tmgi = _context_sbi_object_to_tmgi(xact->sbi_object);
-            if (!sess) return false;
+            /* A TMGI request has no session: a request for a TMGI that nobody answered is ours as well */
+            if (!sess && !tmgi) return false;
 
             ogs_debug("Client response timeout for MBS Session [%p (%p)]", sess, _priv_mbs_session_to_public(sess));
 
@@ -342,9 +386,17 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                         CASE(OGS_SBI_HTTP_METHOD_POST)
                             /* Allocate/Refresh TMGIs */
                             ogs_warn("Allocate TMGI request timed out");
-                            if (tmgi->callback) {
+                            if (tmgi && tmgi->callback) {
                                 tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ETIMEDOUT, NULL, tmgi->callback_data);
                             }
+                            break;
+                        CASE(OGS_SBI_HTTP_METHOD_DELETE)
+                            /* Deallocate TMGIs */
+                            ogs_warn("Deallocate TMGI request timed out");
+                            if (tmgi && tmgi->callback) {
+                                tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ETIMEDOUT, NULL, tmgi->callback_data);
+                            }
+                            if (tmgi && tmgi->release_after_deallocate) unanswered_tmgi = tmgi;
                             break;
                         DEFAULT
                             break;
@@ -401,6 +453,7 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
 
     if (xact) ogs_sbi_xact_remove(xact);
     if (sbi_object) _ref_count_sbi_object_unref(sbi_object);
+    if (unanswered_tmgi) _tmgi_free(unanswered_tmgi); /* after the transaction: it names the object that this releases */
 
     return true;
 }
@@ -425,6 +478,40 @@ static int __upgrade_to_full_response_parse(ogs_sbi_message_t *message, ogs_sbi_
     ogs_sbi_header_free(&response->h);
     response->h.method = method;
     return ogs_sbi_parse_response(message, response);
+}
+
+/* The answer to a request of an MBS session context, or the answer of the NRF to the discovery of the MB-SMF for it.
+ * Returns true if the transaction goes on (the discovery found the MB-SMF and the request is sent again with it). */
+static bool __process_mbs_context_response(ogs_sbi_xact_t *xact, ogs_sbi_response_t *response, _priv_mbs_context_t *context)
+{
+    ogs_sbi_message_t message = {};
+    bool xact_goes_on = false;
+
+    if (!response || ogs_sbi_parse_header(&message, &response->h) != OGS_OK) {
+        ogs_error("Failed to parse header from client response for MB-SMF MBS session context transaction");
+        _nmbsmf_mbs_context_request_failed(context, xact->request);
+        ogs_sbi_message_free(&message);
+        return false;
+    }
+
+    SWITCH(message.h.service.name)
+    CASE(OpenAPI_service_name_ToString(OpenAPI_service_name_nnrf_disc))
+        if (_nnrf_disc_handle(xact, &message, response) == OGS_OK) {
+            xact_goes_on = true;
+        } else {
+            ogs_error("No MB-SMF found for a request of an MBS session context; it was not sent");
+            _nmbsmf_mbs_context_request_failed(context, xact->request);
+        }
+        break;
+    CASE(OGS_SBI_SERVICE_NAME_NMBSMF_MBS_SESSION)
+        _nmbsmf_mbs_context_answer(context, xact->request, response);
+        break;
+    DEFAULT
+        break;
+    END
+
+    ogs_sbi_message_free(&message);
+    return xact_goes_on;
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

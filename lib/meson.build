@@ -7,6 +7,7 @@
 # https://drive.google.com/file/d/1cinCiA778IErENZ3JN52VFW-1ffHpx7Z/view
 #
 
+subdir('mbs-af-service-consumer')
 subdir('bsf-service-consumer')
 subdir('pcf-service-consumer')
 subdir('mb-smf-service-consumer')

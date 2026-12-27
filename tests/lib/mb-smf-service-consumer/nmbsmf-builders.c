@@ -23,6 +23,7 @@
 #include "priv_ncgi.h"
 #include "priv_tai.h"
 #include "priv_mbs-fsa-id.h"
+#include "priv_mbs-security-context.h"
 #include "priv_mbs-session.h"
 #include "priv_mbs-status-subscription.h"
 #include "priv_ssm-addr.h"
@@ -164,6 +165,9 @@ void _mbs_session_public_clear(mb_smf_sc_mbs_session_t *session)
 
     _associated_session_id_free(session->associated_session_id);
     session->associated_session_id = NULL;
+
+    _mbs_security_context_free(session->mbs_security_context);
+    session->mbs_security_context = NULL;
 }
 
 ogs_list_t *_mbs_session_public_patch_list(const mb_smf_sc_mbs_session_t *a, const mb_smf_sc_mbs_session_t *b)
@@ -381,6 +385,7 @@ void _mbs_session_public_copy(mb_smf_sc_mbs_session_t **dest, const mb_smf_sc_mb
 
     /* copy associated session id */
     _associated_session_id_copy(&dst->associated_session_id, src->associated_session_id);
+    _mbs_security_context_copy(&dst->mbs_security_context, src->mbs_security_context);
 }
 
 OpenAPI_mbs_session_id_t *_mbs_session_create_mbs_session_id(_priv_mbs_session_t *session)

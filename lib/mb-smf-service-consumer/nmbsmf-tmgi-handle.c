@@ -121,6 +121,7 @@ int _nmbsmf_tmgi_deallocated(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message)
                 ogs_error("tmgi-list structure not understood: %s", str);
                 cJSON_free(str);
             }
+            cJSON_Delete(json);
         }
     } else {
         ogs_warn("TMGI deallocate with no TMGI list");
@@ -150,7 +151,12 @@ static void __do_tmgi_remove(cJSON *json, ogs_sbi_message_t *message)
         } else {
             if (tmgi->callback) tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_ERROR, message->ProblemDetails, tmgi->callback_data);
         }
-        _context_remove_tmgi(tmgi);
+        if (tmgi->release_after_deallocate) {
+            /* handed over by an MBS Session that no longer exists: nobody else holds it (_tmgi_free() takes it out of the context) */
+            _tmgi_free(tmgi);
+        } else {
+            _context_remove_tmgi(tmgi);
+        }
     } else {
         if (api_tmgi) {
             char *api_tmgi_str = ogs_msprintf("%s %s", api_tmgi->plmn_id->mcc, api_tmgi->plmn_id->mnc);
@@ -163,6 +169,7 @@ static void __do_tmgi_remove(cJSON *json, ogs_sbi_message_t *message)
             ogs_error("TMGI not understood");
         }
     }
+    if (api_tmgi) OpenAPI_tmgi_free(api_tmgi);
 }
 
 

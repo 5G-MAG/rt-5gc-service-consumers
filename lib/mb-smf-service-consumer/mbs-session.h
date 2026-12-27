@@ -23,6 +23,8 @@ extern "C" {
 typedef struct mb_smf_sc_associated_session_id_s mb_smf_sc_associated_session_id_t;
 typedef struct mb_smf_sc_ext_mbs_service_area_s mb_smf_sc_ext_mbs_service_area_t;
 typedef struct mb_smf_sc_mbs_service_area_s mb_smf_sc_mbs_service_area_t;
+typedef struct mb_smf_sc_mbs_security_context_s mb_smf_sc_mbs_security_context_t;
+typedef struct mb_smf_sc_mbs_service_area_groups_s mb_smf_sc_mbs_service_area_groups_t;
 typedef struct mb_smf_sc_mbs_service_info_s mb_smf_sc_mbs_service_info_t;
 typedef struct mb_smf_sc_mbs_session_s mb_smf_sc_mbs_session_t;
 typedef struct mb_smf_sc_mbs_status_subscription_s mb_smf_sc_mbs_status_subscription_t;
@@ -47,6 +49,25 @@ typedef enum {
     MBS_SERVICE_TYPE_BROADCAST, /**< Broadcast MBS Service */
     MBS_SERVICE_TYPE_MULTICAST  /**< Multicast MBS Service using an SSM */
 } mb_smf_sc_mbs_service_type_e;
+
+/** NR RedCap UE information of a broadcast MBS Session
+ *
+ * Whether the broadcast MBS Session is intended only for NR (e)RedCap UEs, only for UEs that are neither NR RedCap UEs nor
+ * NR eRedCap UEs, or for any kind of UEs (the NrRedCapUeInfo of TS 29.571 clause 5.9.3.5).
+ */
+typedef enum {
+    MBS_SESSION_NR_RED_CAP_UE_INFO_NONE = 0,       /**< Not given, nothing is sent */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_REDCAP_ONLY,    /**< `NR_REDCAP_UE_ONLY` */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_BOTH,           /**< `BOTH_NR_REDCAP_UE_AND_NON_REDCAP_UE` */
+    MBS_SESSION_NR_RED_CAP_UE_INFO_NON_REDCAP_ONLY /**< `NON_REDCAP_UE_ONLY` */
+} mb_smf_sc_nr_red_cap_ue_info_e;
+
+/** Optional features of the Nmbsmf_MBSSession API (TS 29.532 clause 6.2.8), as the bits of the supportedFeatures mask
+ */
+typedef enum {
+    MB_SMF_SC_FEATURE_MOCNS  = 0x01, /**< Feature 1, "MOCNS": the associatedSessionId attribute of broadcast MBS Sessions */
+    MB_SMF_SC_FEATURE_REDCAP = 0x02  /**< Feature 2, "REDCAP": the nrRedCapUeInfo attribute of broadcast MBS Sessions */
+} mb_smf_sc_mbs_session_feature_e;
 
 /** MBS Session activity status enumeration
  */
@@ -113,16 +134,26 @@ typedef struct mb_smf_sc_mbs_session_s {
     ogs_sockaddr_t *mb_upf_udp_tunnel; /**< Tunnel address assigned by the MB-UPF for this session */
     bool tunnel_req;                   /**< Tunnel required, true to ask the MB-SMF for a UDP tunnel if mb_upf_udp_tunnel is NULL */
     bool tmgi_req;                     /**< Request a TMGI be allocated, must be false if tmgi is not `NULL` */
+    bool deallocate_tmgi_on_delete;    /**< `true` to have the TMGI of this session de-allocated at the MB-SMF once the MB-SMF has
+                                        *   released the session (the TMGI de-allocation that may follow an MBS Session Deletion).
+                                        *   Leave it `false` where the TMGI is also used by other MBS Sessions, e.g. the sessions
+                                        *   for the other MBS service areas of a location dependent service. */
     bool location_dependent;           /**< `true` if this MBS Session is location dependent */
     bool any_ue_ind;                   /**< `true` if this MBS Session is for any UE */
     bool contact_pcf_ind;              /**< `true` if the MB-SMF should contact the PCF during an update of this MBS Session */
     uint16_t *area_session_id;         /**< The Area Session Identifier when location_dependent is true */
+    uint16_t *area_session_policy_id;  /**< The Area Session Policy ID that the PCF assigned to a location dependent MBS Session, which the consumer
+                                        *   gives in the Create request when it has obtained it from the PCF, `NULL` for none. */
     mb_smf_sc_mbs_service_area_t *mbs_service_area; /**< The optional MBS Service Area */
     mb_smf_sc_ext_mbs_service_area_t *ext_mbs_service_area; /**< The optional External MBS Service Area */
     mb_smf_sc_mbs_service_area_t *red_mbs_service_area; /**< The reduced MBS Service Area the MB-SMF created the session
                                                          *   with, `NULL` unless the MB-SMF trimmed @a mbs_service_area to
                                                          *   fit its own MB-SMF service area. Supplied by the MB-SMF and
                                                          *   never sent by this library: setting it has no effect. */
+    mb_smf_sc_mbs_service_area_groups_t *area_groups; /**< The groups of @a mbs_service_area, one per MB-SMF, when the create of the
+                                                       *   session was refused because no single MB-SMF covers the area (the cause
+                                                       *   MBS_SERVICE_AREA_TOO_LARGE); `NULL` otherwise. Supplied by the library
+                                                       *   and owned by the session: setting it has no effect. */
     char *dnn;                         /**< The network name that this MBS Session is for */
     ogs_s_nssai_t *snssai;             /**< The S-NSSAI that this MBS Session is for */
     ogs_time_t *start_time;            /**< The time at which the MBS Session activates */
@@ -130,9 +161,20 @@ typedef struct mb_smf_sc_mbs_session_s {
     mb_smf_sc_mbs_service_info_t *mbs_service_info; /**< The media components and QoS parameters for the MBS Session */
     mb_smf_sc_activity_status_e activity_status; /**< The activity status of a multicast MBS Session (service_type == multicast) */
     ogs_list_t mbs_fsa_ids;            /**< The MBS FSA Ids list for a broadcast MBS Session (service_type == broadcast) */
-    mb_smf_sc_associated_session_id_t *associated_session_id; /**< The Associated Session Id (for Rel 18, currently unused) */
-    /* mb_smf_sc_mbs_security_context_t *mbs_security_context; **< The optional MBS Security Context */
-    /* uint16_t *area_session_policy_id; **< The optional Area Session Policy Id (for Rel 18, currently unused) */
+    mb_smf_sc_associated_session_id_t *associated_session_id; /**< The Associated Session Id of a broadcast MBS Session (feature MOCNS) */
+    mb_smf_sc_nr_red_cap_ue_info_e nr_red_cap_ue_info; /**< The NR RedCap UE information of a broadcast MBS Session (feature
+                                                        *   REDCAP), `MBS_SESSION_NR_RED_CAP_UE_INFO_NONE` for none. It is sent
+                                                        *   in the Create request, and in an Update only where the MB-SMF has
+                                                        *   confirmed the feature in @a supported_features. */
+    uint32_t supported_features;       /**< The features of Nmbsmf_MBSSession (mb_smf_sc_mbs_session_feature_e) that the MB-SMF
+                                        *   confirmed in the Create response, 0 until then. Set by the library: setting it has
+                                        *   no effect. */
+    uint64_t *nid;                     /**< The Network Identifier (44 bits) of the SNPN that the MBS Session belongs to, `NULL` for a
+                                        *   PLMN. It is sent in the MBS Session ID with the TMGI or the SSM, and set from the MBS Session ID
+                                        *   of the Create response when the MB-SMF gives one. */
+    mb_smf_sc_mbs_security_context_t *mbs_security_context; /**< The multicast session security context (MSK and MTK with their identifiers) of a
+                                                             *   multicast MBS Session, `NULL` for none. It is sent in the Create request, and in an
+                                                             *   Update where it is another one. Owned by the session. */
 } mb_smf_sc_mbs_session_t;
 
 /* mb_smf_sc_mbs_session Type functions */

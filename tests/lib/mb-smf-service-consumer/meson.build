@@ -42,6 +42,7 @@ nmbsmf_builders_src = files('''
     lib-mbs-media-comp.c
     lib-mbs-media-info.c
     lib-mbs-qos-req.c
+    lib-mbs-security-context.c
     lib-mbs-service-area.c
     lib-mbs-service-info.c
     lib-ncgi.c
@@ -55,6 +56,7 @@ nmbsmf_builders_src = files('''
     lib-tmgi.c
     lib-utils.c
     ogs-openapi-model-status_subscribe_req_data.c
+    real-mbs-area-select.c
 '''.split())
 nmbsmf_builders_lib = static_library('mbsmfbuild', nmbsmf_builders_src,
                                      link_with: libcore,
@@ -68,3 +70,59 @@ mb_smf_test_harness_exe = executable('mb-smf-sc-unit-tests', mb_smf_test_harness
                                      dependencies: [ libsbi_dep, libproto_dep, libsbi_openapi_dep, pcre2_dep ],
                                      include_directories: [ libcore_inc, libscmbsmf_inc, libinc ])
 test('mb-smf-sc-unit-tests', mb_smf_test_harness_exe, suite: 'unit', args: ['-c'] + files('unit-test.yaml'))
+
+# The same library sources as they are (not copies), for the tests that need the MBS Session itself, its response
+# handlers and the requests that it sends: the sending is intercepted in real-session-seams.c.
+mb_smf_session_src = files('''
+    lib-arp.c
+    lib-associated-session-id.c
+    lib-civic-address.c
+    lib-ext-mbs-service-area.c
+    lib-flow-description.c
+    lib-geographic-area.c
+    lib-geographic-coordinate.c
+    lib-mbs-fsa-id.c
+    lib-mbs-media-comp.c
+    lib-mbs-media-info.c
+    lib-mbs-security-context.c
+    lib-mbs-service-area.c
+    lib-mbs-service-info.c
+    lib-ncgi.c
+    lib-ncgi-tai.c
+    lib-ssm-addr.c
+    lib-tai.c
+    lib-tmgi.c
+    lib-utils.c
+    ogs-openapi-model-status_subscribe_req_data.c
+
+    real-json-patch.c
+    real-mbs-context.c
+    real-mbs-area-select.c
+    real-mbs-qos-req.c
+    real-mbs-session.c
+    real-nmbsmf-mbs-context-build.c
+    real-nmbsmf-mbs-context-handle.c
+    real-nmbsmf-mbs-session-build.c
+    real-nmbsmf-mbs-session-handle.c
+    real-nmbsmf-tmgi-build.c
+    real-nmbsmf-tmgi-handle.c
+    real-session-seams.c
+
+    session-nmbsmf.c
+    session-security-context.c
+    session-status-subscription.c
+    context-nmbsmf.c
+    session-area-policy.c
+    session-contact-pcf-ind.c
+    session-area-select.c
+'''.split())
+mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
+                                    link_with: libcore,
+                                    dependencies: [ libsbi_dep, libproto_dep, libsbi_openapi_dep, pcre2_dep ],
+                                    include_directories: [ libcore_inc, libscmbsmf_inc, libinc ])
+mb_smf_session_exe = executable('mb-smf-sc-session-tests', mb_smf_test_harness_src,
+                                link_whole: [mb_smf_session_lib],
+                                link_with: libcore,
+                                dependencies: [ libsbi_dep, libproto_dep, libsbi_openapi_dep, pcre2_dep ],
+                                include_directories: [ libcore_inc, libscmbsmf_inc, libinc ])
+test('mb-smf-sc-session-tests', mb_smf_session_exe, suite: 'unit', args: ['-c'] + files('unit-test.yaml'))
