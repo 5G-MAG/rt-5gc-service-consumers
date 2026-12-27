@@ -515,6 +515,30 @@ void pcf_bdt_policy_free(pcf_bdt_policy_t *policy)
         policy_release(policy);
 }
 
+int _pcf_bdt_policies_count(void)
+{
+    pcf_bdt_policy_t *p = NULL;
+    int count = 0;
+
+    ogs_list_for_each(&all_policies, p)
+        count++;
+    return count;
+}
+
+void pcf_bdt_policy_release(pcf_bdt_policy_t *policy)
+{
+    if (!policy_exists(policy))
+        return;
+    if (policy->operation != PCF_BDT_OP_NONE) {
+        /* a request waits for its answer: the object goes with the answer, and nobody is told of it nor of a notification of the PCF */
+        policy->released = true;
+        policy->callback = NULL;
+        policy->warning_callback = NULL;
+        return;
+    }
+    policy_release(policy);
+}
+
 /* The BdtPolicy of an answer into the object */
 static bool policy_read(pcf_bdt_policy_t *policy, const char *content)
 {
@@ -704,6 +728,13 @@ bool _pcf_bdt_process_client_event(ogs_event_t *e)
     memset(&result, 0, sizeof(result));
     result.operation = policy->operation;
     policy->warn_in_answer = -1;
+    if (policy->released) {
+        /* the object was released while the request waited: whatever the answer is, it ends here */
+        policy_release(policy);
+        if (response)
+            ogs_sbi_response_free(response);
+        return true;
+    }
     if (e->sbi.state == OGS_DONE) {
         /* the application shuts down: the request was cut off, nobody is told */
         policy_release(policy);

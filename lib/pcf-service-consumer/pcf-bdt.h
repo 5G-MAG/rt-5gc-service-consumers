@@ -48,10 +48,14 @@ struct pcf_bdt_policy_s {
     pcf_bdt_operation_t operation;
     pcf_bdt_result_callback callback;
     void *user_data;
+    bool released;                  /* pcf_bdt_policy_release() while an operation waited: the object goes with the answer, without the callback */
 };
 
 /* A policy that waits for the answer to an operation; library internal, used by the tests */
 pcf_bdt_policy_t *_pcf_bdt_policy_new(pcf_session_t *session, pcf_bdt_operation_t operation, pcf_bdt_result_callback callback, void *user_data);
+
+/* How many BDT policy objects the library holds; library internal, used by the tests */
+int _pcf_bdt_policies_count(void);
 
 /* The callback of the client library for every request (the event goes to _pcf_process_event()) */
 int client_notify_cb(int status, ogs_sbi_response_t *response, void *data);

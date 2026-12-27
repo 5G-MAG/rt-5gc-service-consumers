@@ -66,7 +66,7 @@ static bool wait_result(int *count)
 /*
  * TS 29.554 V19.2.1 clauses 4.2.2.2, 4.2.3.2 and 4.2.5.2: the library asks for the transfer policies of a Background Data Transfer,
  * reads the Individual BDT policy, selects an offered transfer policy, is told of an equivalent resource (303 See Other) and of a
- * resource that does not exist (404 BDT_POLICY_NOT_FOUND), and deletes the policy.
+ * resource that does not exist (404 BDT_POLICY_NOT_FOUND), and deletes the policy (but not when the object that read it is released).
  */
 void pcf_test_bdt_func(abts_case *tc, void *data)
 {
@@ -156,6 +156,14 @@ void pcf_test_bdt_func(abts_case *tc, void *data)
     ABTS_TRUE(tc, last.success);
     ABTS_INT_EQUAL(tc, OGS_SBI_HTTP_STATUS_OK, last.http_status);
     ABTS_STR_EQUAL(tc, pcf_bdt_policy_get_ref_id(policy), pcf_bdt_policy_get_ref_id(last.policy));
+    ABTS_INT_EQUAL(tc, 2, pcf_bdt_policy_get_selected_transfer_policy_id(last.policy));
+    /* a policy that was only read is let go of without deleting it: nothing is sent, and the resource is still in the PCF for the next reader */
+    pcf_bdt_policy_release(last.policy);
+    ABTS_TRUE(tc, call(pcf_session_get_bdt_policy(session, id, result_cb, NULL)));
+    ABTS_TRUE(tc, wait_result(&count));
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_GET, last.operation);
+    ABTS_TRUE(tc, last.success);
+    ABTS_INT_EQUAL(tc, OGS_SBI_HTTP_STATUS_OK, last.http_status);
     ABTS_INT_EQUAL(tc, 2, pcf_bdt_policy_get_selected_transfer_policy_id(last.policy));
     pcf_bdt_policy_free(last.policy);
     ogs_pollset_notify(ogs_app()->pollset);

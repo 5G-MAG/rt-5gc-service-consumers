@@ -61,6 +61,7 @@ static void companion_events_func(abts_case *tc, void *data);
 static void update_without_patch_correction_func(abts_case *tc, void *data);
 static void ue_identifier_func(abts_case *tc, void *data);
 static void bdt_select_func(abts_case *tc, void *data);
+static void bdt_release_func(abts_case *tc, void *data);
 static void server_requests_func(abts_case *tc, void *data);
 static void notif_url_ipv6_func(abts_case *tc, void *data);
 static void qosmon_request_func(abts_case *tc, void *data);
@@ -131,6 +132,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, update_without_patch_correction_func, NULL);
     abts_run_test(suite, ue_identifier_func, NULL);
     abts_run_test(suite, bdt_select_func, NULL);
+    abts_run_test(suite, bdt_release_func, NULL);
     abts_run_test(suite, server_requests_func, NULL);
     abts_run_test(suite, notif_url_ipv6_func, NULL);
     abts_run_test(suite, qosmon_request_func, NULL);
@@ -1486,6 +1488,54 @@ static void bdt_select_func(abts_case *tc, void *data)
     bdt_answer(tc, policy, "DELETE", 204, NULL, NULL);
     ABTS_INT_EQUAL(tc, 1, outcome.calls);
     ABTS_TRUE(tc, outcome.success);
+}
+
+/*
+ * TS 29.554 V19.2.1 clause 4.2.5.2: the NF service consumer deletes a BDT policy by sending DELETE for the resource. A consumer that only read a policy
+ * that another party made (and that others may use) lets go of its object without that: the object is gone at once and nothing is sent, and if a request
+ * of the object waits for its answer the object goes with the answer and the result callback is not called for it.
+ */
+static void bdt_release_func(abts_case *tc, void *data)
+{
+    bdt_outcome_t outcome;
+    pcf_bdt_policy_t *policy;
+    int before = _pcf_bdt_policies_count();
+
+    memset(&outcome, 0, sizeof(outcome));
+
+    /* a policy that was read, with nothing waiting: released at once, and the callback is not called again */
+    policy = _pcf_bdt_policy_new(session, PCF_BDT_OP_GET, bdt_callback, &outcome);
+    ABTS_PTR_NOTNULL(tc, policy);
+    if (!policy) return;
+    bdt_answer(tc, policy, "GET", 200, NULL,
+               "{\"bdtPolData\":{\"bdtRefId\":\"ref-1\",\"transfPolicies\":[{\"transPolicyId\":1,\"ratingGroup\":10}],\"suppFeat\":\"8\"}}");
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_TRUE(tc, outcome.success);
+    ABTS_INT_EQUAL(tc, before + 1, _pcf_bdt_policies_count());
+    pcf_bdt_policy_release(policy);
+    ABTS_INT_EQUAL(tc, before, _pcf_bdt_policies_count());
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    /* the same object again, and NULL, are ignored */
+    pcf_bdt_policy_release(policy);
+    pcf_bdt_policy_release(NULL);
+    ABTS_INT_EQUAL(tc, before, _pcf_bdt_policies_count());
+
+    /* a policy with a selection that waits for the PCF: kept until the answer, which is not passed on, and then gone */
+    outcome.calls = 0;
+    policy = _pcf_bdt_policy_new(session, PCF_BDT_OP_CREATE, bdt_callback, &outcome);
+    ABTS_PTR_NOTNULL(tc, policy);
+    if (!policy) return;
+    bdt_answer(tc, policy, "POST", 201, "http://127.0.0.13:7777/npcf-bdtpolicycontrol/v1/bdtpolicies/1",
+               "{\"bdtPolData\":{\"bdtRefId\":\"ref-1\",\"transfPolicies\":[{\"transPolicyId\":1,\"ratingGroup\":10},"
+               "{\"transPolicyId\":2,\"ratingGroup\":11}],\"suppFeat\":\"8\"}}");
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    policy->operation = PCF_BDT_OP_SELECT;
+    policy->pending_selected = 2;
+    pcf_bdt_policy_release(policy);
+    ABTS_INT_EQUAL(tc, before + 1, _pcf_bdt_policies_count());
+    bdt_answer(tc, policy, "PATCH", 204, NULL, NULL);
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_INT_EQUAL(tc, before, _pcf_bdt_policies_count());
 }
 
 /*

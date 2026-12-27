@@ -661,6 +661,16 @@ PCF_SVC_CONSUMER_API void pcf_bdt_policy_set_user_data(pcf_bdt_policy_t *policy,
  */
 PCF_SVC_CONSUMER_API void pcf_bdt_policy_free(pcf_bdt_policy_t *policy);
 
+/**
+ * Let go of the object of an Individual BDT policy, without deleting the policy in the PCF
+ *
+ * For a policy that this consumer did not create, such as one that it only read (pcf_session_get_bdt_policy(), pcf_discover_get_bdt_policy()),
+ * and for any policy that is to stay in the PCF: nothing is sent to it. The object is released at once; if a request of the object waits for
+ * its answer, the object is released when the answer has come and the result callback is not called for it. A BDT warning notification that
+ * the PCF still sends for the policy is answered as one for a policy that this consumer has not enabled it for.
+ */
+PCF_SVC_CONSUMER_API void pcf_bdt_policy_release(pcf_bdt_policy_t *policy);
+
 #ifdef __cplusplus
 }
 #endif
