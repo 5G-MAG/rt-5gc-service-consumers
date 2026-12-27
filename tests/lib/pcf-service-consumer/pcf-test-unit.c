@@ -2105,6 +2105,7 @@ static void qosmon_gate_func(abts_case *tc, void *data)
     ABTS_TRUE(tc, !pcf_events_subscription_allowed(0, subsc, PCF_LIB_FEATURES, PCF_LIB_FEATURES_HI, what, sizeof(what)));
     ABTS_TRUE(tc, strstr(what, "feature 80") != NULL);
     OpenAPI_list_free(info.avl_bitrate_dl_thrs);
+    info.avl_bitrate_dl_thrs = NULL;    /* info is used again below as pdvMon: it must not keep the released list */
     subsc->qos_mon = NULL;
 
     /* averaging window of the data rate: EnQoSMon */
