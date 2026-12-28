@@ -33,6 +33,10 @@
 static pcf_session_t *session = NULL;
 
 static void bdt_warning_notification_f39381517850_func(abts_case *tc, void *data);
+static void test_24861a204986_the_get_of_a_bdt_policy_is_a_get_on_the_individual_policy_resource_without_a_body(abts_case *tc, void *data);
+static void test_ef65bdfc35ea_numofues_of_the_create_is_the_number_of_ues_of_the_request(abts_case *tc, void *data);
+static void test_aa7695d70818_destimeint_of_the_create_is_the_start_and_the_stop_time_of_the_window_of_the_request(abts_case *tc, void *data);
+static void test_15819e775354_volperue_of_the_create_is_the_volumes_and_the_duration_of_the_request(abts_case *tc, void *data);
 static void create_ipv4_func(abts_case *tc, void *data);
 static void create_ipv6_func(abts_case *tc, void *data);
 static void create_answer_func(abts_case *tc, void *data);
@@ -104,6 +108,10 @@ abts_suite *test_pcf_unit(abts_suite *suite)
 
     /* first: the notification URI of a BDT policy is on the first SBI server of the application, which this test starts */
     abts_run_test(suite, bdt_warning_notification_f39381517850_func, NULL);
+    abts_run_test(suite, test_24861a204986_the_get_of_a_bdt_policy_is_a_get_on_the_individual_policy_resource_without_a_body, NULL);
+    abts_run_test(suite, test_ef65bdfc35ea_numofues_of_the_create_is_the_number_of_ues_of_the_request, NULL);
+    abts_run_test(suite, test_aa7695d70818_destimeint_of_the_create_is_the_start_and_the_stop_time_of_the_window_of_the_request, NULL);
+    abts_run_test(suite, test_15819e775354_volperue_of_the_create_is_the_volumes_and_the_duration_of_the_request, NULL);
     abts_run_test(suite, create_ipv4_func, NULL);
     abts_run_test(suite, create_ipv6_func, NULL);
     abts_run_test(suite, create_answer_func, NULL);
@@ -2996,4 +3004,328 @@ end:
     pcf_session_free(pcf_session);
     ogs_sbi_server_remove(pcf.server);
     ogs_sbi_server_remove(app_server);
+}
+
+/*
+ * The Create and the Get that the Media AF has the PCF consumer library send for a Background Data Transfer policy (TS 26.510 clauses 5.5.2 and
+ * 5.5.3.2). The PCF of the test records the request that it got and the body is read back. The fields of the request are given here; how the
+ * Media AF takes them from the schedule of a policy template (the numberOfUes, the estimatedDataVolumePerUe, the start time and the duration of
+ * a window) is in src/mediaaf/bdt-schedule.c of rt-5gms-application-function.
+ */
+static pcf_session_t *bdt_pcf_start(abts_case *tc, pcf_double_t *pcf)
+{
+    ogs_sockaddr_t *address = NULL;
+    pcf_session_t *pcf_session;
+
+    memset(pcf, 0, sizeof(*pcf));
+    pcf->server = start_loopback_server(&pcf->port);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_INET, "127.0.0.1", pcf->port, 0));
+    pcf_session = pcf_session_new(address);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, pcf_session);
+    return pcf_session;
+}
+
+static void bdt_pcf_stop(pcf_double_t *pcf, pcf_session_t *pcf_session)
+{
+    pcf_session_free(pcf_session);
+    /* stopped before it is removed: the socket and its place in the poll set are given back */
+    pcf->server->actions->stop(pcf->server);
+    ogs_sbi_server_remove(pcf->server);
+}
+
+/* A request for a policy: a window of twelve hours, five UEs and a total volume; the volumes and the duration that are not given are negative */
+static void bdt_request_init(pcf_bdt_request_t *request)
+{
+    memset(request, 0, sizeof(*request));
+    request->asp_id = "asp";
+    request->start_time = "2030-03-05T00:00:00Z";
+    request->stop_time = "2030-03-05T12:00:00Z";
+    request->num_of_ues = 5;
+    request->total_volume = 1000;
+    request->downlink_volume = request->uplink_volume = request->duration = -1;
+}
+
+/* The Create of the request, answered by the PCF of the test: the body that the PCF got, as JSON (NULL if there is none) */
+static cJSON *bdt_create_sent(abts_case *tc, pcf_session_t *pcf_session, pcf_double_t *pcf, const pcf_bdt_request_t *request)
+{
+    bdt_warn_t w;
+    int before = pcf->requests;
+
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    pcf->answer_status = 201;
+    location_for(pcf, "p1");
+    pcf->answer_body = BDT_ANSWER("15", "");
+    ABTS_TRUE(tc, pcf_session_create_bdt_policy(pcf_session, request, bdt_result_cb, &w));
+    wait_for_result(tc, pcf, &w, 1);
+    ABTS_INT_EQUAL(tc, before + 1, pcf->requests);
+    ABTS_STR_EQUAL(tc, "POST", pcf->method);
+    ABTS_PTR_NOTNULL(tc, strstr(pcf->uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies"));
+    ABTS_TRUE(tc, w.success);
+    if (w.policy) pcf_bdt_policy_release(w.policy);
+    return before + 1 == pcf->requests ? double_body(tc, pcf) : NULL;
+}
+
+/* The attribute is a number that is exactly this value (the volumes and the duration are whole numbers) */
+static bool bdt_number_is(const cJSON *object, const char *name, double want)
+{
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive((cJSON *)object, name);
+
+    return cJSON_IsNumber(item) && item->valuedouble == want;
+}
+
+static bool bdt_ends_with(const char *text, const char *suffix)
+{
+    size_t n = strlen(text), m = strlen(suffix);
+
+    return n >= m && !strcmp(text + n - m, suffix);
+}
+
+static bool bdt_member_absent(const cJSON *object, const char *name)
+{
+    return cJSON_GetObjectItemCaseSensitive((cJSON *)object, name) == NULL;
+}
+
+/*
+ * TS 26.510 clause 5.5.3.2: the policy that a template names with its bdtPolicyId is retrieved with the Npcf_BDTPolicyControl operation of
+ * clause 5.3.3.3.1 of TS 29.554, which is a GET on the Individual BDT policy resource: no body, no query parameter, and the BdtPolicy of the 200
+ * answer is read; a 404 is a failure of the operation.
+ */
+static void test_24861a204986_the_get_of_a_bdt_policy_is_a_get_on_the_individual_policy_resource_without_a_body(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    bdt_warn_t w;
+
+    if (!pcf_session) return;
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    pcf.answer_status = 200;
+    pcf.answer_body = BDT_ANSWER("15", "");
+    ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p7", bdt_result_cb, &w));
+    wait_for_result(tc, &pcf, &w, 1);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "GET", pcf.method);
+    ABTS_PTR_NOTNULL(tc, strstr(pcf.uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies/p7"));
+    ABTS_TRUE(tc, bdt_ends_with(pcf.uri, "/bdtpolicies/p7"));
+    ABTS_TRUE(tc, strchr(pcf.uri, '?') == NULL);
+    ABTS_STR_EQUAL(tc, "", pcf.content);
+    ABTS_TRUE(tc, w.success);
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_GET, w.operation);
+    ABTS_INT_EQUAL(tc, 200, w.http_status);
+    ABTS_PTR_NOTNULL(tc, w.policy);
+    if (w.policy) {
+        /* the BdtPolicy of the answer is the one that the consumer has */
+        ABTS_STR_EQUAL(tc, "ref-9", pcf_bdt_policy_get_ref_id(w.policy) ? pcf_bdt_policy_get_ref_id(w.policy) : "(none)");
+        ABTS_INT_EQUAL(tc, 1, pcf_bdt_policy_get_num_transfer_policies(w.policy));
+        pcf_bdt_policy_release(w.policy);
+    }
+
+    /* an Individual BDT policy that the PCF does not have: the failure is the answer of the PCF */
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    pcf.requests = 0;
+    pcf.answer_status = 404;
+    pcf.answer_body = "{\"title\":\"Not Found\",\"status\":404}";
+    ABTS_TRUE(tc, pcf_session_get_bdt_policy(pcf_session, "p8", bdt_result_cb, &w));
+    wait_for_result(tc, &pcf, &w, 1);
+    ABTS_INT_EQUAL(tc, 1, pcf.requests);
+    ABTS_STR_EQUAL(tc, "GET", pcf.method);
+    ABTS_TRUE(tc, bdt_ends_with(pcf.uri, "/bdtpolicies/p8"));
+    ABTS_TRUE(tc, !w.success);
+    ABTS_INT_EQUAL(tc, PCF_BDT_OP_GET, w.operation);
+    ABTS_INT_EQUAL(tc, 404, w.http_status);
+
+    bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/*
+ * TS 26.510 clause 5.5.2: numOfUes of the bdtReqData is populated from the numberOfUes of the window; the Create of the library carries the
+ * number of UEs of the request as the integer numOfUes (table 5.6.2.3-1 of TS 29.554). A request without a UE is not sent (implementation choice,
+ * the specification is silent: the numberOfUes of a window is at least 1).
+ */
+static void test_ef65bdfc35ea_numofues_of_the_create_is_the_number_of_ues_of_the_request(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    pcf_bdt_request_t request;
+    bdt_warn_t w;
+    cJSON *json;
+    int before;
+
+    if (!pcf_session) return;
+    bdt_request_init(&request);
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        ABTS_TRUE(tc, bdt_number_is(json, "numOfUes", 5));
+        cJSON_Delete(json);
+    }
+    /* another number: it is not a constant */
+    request.num_of_ues = 120000;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        ABTS_TRUE(tc, bdt_number_is(json, "numOfUes", 120000));
+        cJSON_Delete(json);
+    }
+    request.num_of_ues = 1;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        ABTS_TRUE(tc, bdt_number_is(json, "numOfUes", 1));
+        cJSON_Delete(json);
+    }
+    /* no UE, or a negative number: nothing is sent to the PCF */
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    before = pcf.requests;
+    request.num_of_ues = 0;
+    ABTS_TRUE(tc, !pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w));
+    request.num_of_ues = -3;
+    ABTS_TRUE(tc, !pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w));
+    ABTS_INT_EQUAL(tc, before, pcf.requests);
+    ABTS_INT_EQUAL(tc, 0, w.calls);
+
+    bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/*
+ * TS 26.510 clause 5.5.2: desTimeInt of the bdtReqData is populated from the start time of the window on the date of the occurrence and its
+ * duration: the TimeWindow of the Create has the start time and the stop time (the end of the window) of the request, as they were given. The
+ * Media AF makes the two of them from the date of the occurrence and the duration of the window (src/mediaaf/bdt-schedule.c).
+ */
+static void test_aa7695d70818_destimeint_of_the_create_is_the_start_and_the_stop_time_of_the_window_of_the_request(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    pcf_bdt_request_t request;
+    cJSON *json, *window;
+
+    if (!pcf_session) return;
+    bdt_request_init(&request);
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        window = cJSON_GetObjectItemCaseSensitive(json, "desTimeInt");
+        ABTS_TRUE(tc, cJSON_IsObject(window));
+        if (window) {
+            ABTS_STR_EQUAL(tc, "2030-03-05T00:00:00Z", string_of(window, "startTime") ? string_of(window, "startTime") : "(none)");
+            ABTS_STR_EQUAL(tc, "2030-03-05T12:00:00Z", string_of(window, "stopTime") ? string_of(window, "stopTime") : "(none)");
+            /* the TimeWindow has these two and nothing else */
+            ABTS_INT_EQUAL(tc, 2, cJSON_GetArraySize(window));
+        }
+        /* the time window is not the other times of the request: no top level startTime or stopTime */
+        ABTS_TRUE(tc, bdt_member_absent(json, "startTime") && bdt_member_absent(json, "stopTime"));
+        cJSON_Delete(json);
+    }
+    /* another window, on another date and with other minutes: what was given is what is sent */
+    request.start_time = "2031-11-30T22:15:00Z";
+    request.stop_time = "2031-12-01T01:45:00Z";
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        window = cJSON_GetObjectItemCaseSensitive(json, "desTimeInt");
+        ABTS_TRUE(tc, cJSON_IsObject(window));
+        if (window) {
+            ABTS_STR_EQUAL(tc, "2031-11-30T22:15:00Z", string_of(window, "startTime") ? string_of(window, "startTime") : "(none)");
+            ABTS_STR_EQUAL(tc, "2031-12-01T01:45:00Z", string_of(window, "stopTime") ? string_of(window, "stopTime") : "(none)");
+        }
+        cJSON_Delete(json);
+    }
+
+    bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/*
+ * TS 26.510 clause 5.5.2: volPerUe of the bdtReqData is populated from the estimatedDataVolumePerUe of the window, which has the total, the
+ * downlink and the uplink volume and the duration: the volPerUe of the Create has the volumes and the duration of the request that were given,
+ * as whole numbers (also above 32 bits), and has nothing for those that were not given. A request with none of them is not sent (implementation
+ * choice, the specification is silent: the library requires at least one of the four).
+ */
+static void test_15819e775354_volperue_of_the_create_is_the_volumes_and_the_duration_of_the_request(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    pcf_bdt_request_t request;
+    bdt_warn_t w;
+    cJSON *json, *volume;
+    int before;
+
+    if (!pcf_session) return;
+    bdt_request_init(&request);
+    /* the four of them */
+    request.total_volume = 5000000000LL;
+    request.downlink_volume = 3000000000LL;
+    request.uplink_volume = 2000000000LL;
+    request.duration = 3600;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        volume = cJSON_GetObjectItemCaseSensitive(json, "volPerUe");
+        ABTS_TRUE(tc, cJSON_IsObject(volume));
+        if (volume) {
+            ABTS_TRUE(tc, bdt_number_is(volume, "totalVolume", 5000000000.0));
+            ABTS_TRUE(tc, bdt_number_is(volume, "downlinkVolume", 3000000000.0));
+            ABTS_TRUE(tc, bdt_number_is(volume, "uplinkVolume", 2000000000.0));
+            ABTS_TRUE(tc, bdt_number_is(volume, "duration", 3600));
+            ABTS_INT_EQUAL(tc, 4, cJSON_GetArraySize(volume));
+        }
+        cJSON_Delete(json);
+    }
+    /* each of them alone: only that one is there */
+    bdt_request_init(&request);
+    request.total_volume = -1;
+    request.downlink_volume = 750;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        volume = cJSON_GetObjectItemCaseSensitive(json, "volPerUe");
+        ABTS_TRUE(tc, cJSON_IsObject(volume));
+        if (volume) {
+            ABTS_TRUE(tc, bdt_number_is(volume, "downlinkVolume", 750));
+            ABTS_TRUE(tc, bdt_member_absent(volume, "totalVolume") && bdt_member_absent(volume, "uplinkVolume") && bdt_member_absent(volume, "duration"));
+        }
+        cJSON_Delete(json);
+    }
+    bdt_request_init(&request);
+    request.total_volume = -1;
+    request.uplink_volume = 250;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        volume = cJSON_GetObjectItemCaseSensitive(json, "volPerUe");
+        ABTS_TRUE(tc, cJSON_IsObject(volume));
+        if (volume) {
+            ABTS_TRUE(tc, bdt_number_is(volume, "uplinkVolume", 250));
+            ABTS_TRUE(tc, bdt_member_absent(volume, "totalVolume") && bdt_member_absent(volume, "downlinkVolume") && bdt_member_absent(volume, "duration"));
+        }
+        cJSON_Delete(json);
+    }
+    bdt_request_init(&request);
+    request.total_volume = -1;
+    request.duration = 7200;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        volume = cJSON_GetObjectItemCaseSensitive(json, "volPerUe");
+        ABTS_TRUE(tc, cJSON_IsObject(volume));
+        if (volume) {
+            ABTS_TRUE(tc, bdt_number_is(volume, "duration", 7200));
+            ABTS_TRUE(tc, bdt_member_absent(volume, "totalVolume") && bdt_member_absent(volume, "downlinkVolume") && bdt_member_absent(volume, "uplinkVolume"));
+        }
+        cJSON_Delete(json);
+    }
+    /* a volume of zero is a volume that was given */
+    bdt_request_init(&request);
+    request.total_volume = 0;
+    json = bdt_create_sent(tc, pcf_session, &pcf, &request);
+    if (json) {
+        volume = cJSON_GetObjectItemCaseSensitive(json, "volPerUe");
+        ABTS_TRUE(tc, cJSON_IsObject(volume) && bdt_number_is(volume, "totalVolume", 0));
+        cJSON_Delete(json);
+    }
+    /* none of the four: nothing is sent to the PCF */
+    bdt_request_init(&request);
+    request.total_volume = -1;
+    memset(&w, 0, sizeof(w));
+    w.select_in_callback = -1;
+    before = pcf.requests;
+    ABTS_TRUE(tc, !pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w));
+    ABTS_INT_EQUAL(tc, before, pcf.requests);
+    ABTS_INT_EQUAL(tc, 0, w.calls);
+
+    bdt_pcf_stop(&pcf, pcf_session);
 }
