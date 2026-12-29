@@ -75,7 +75,8 @@ static bool test_retrieve_is_a_get_of_the_individual_delivery(unit_test_ctx *ctx
 
 /*
  * The modification of an MBS Group Message Delivery is a PATCH of the MbsGroupMsgDelPatch
- * Cases: a17460e76f2e 2ad93127a5c8 f90e8131b6aa
+ * Cases: a17460e76f2e 2ad93127a5c8 f90e8131b6aa 21ff89bf860e
+ * TS 29.522 V19.7.0 clause 5.29.2.3.3.2: “Successful response. The "Individual MBS Group Message Delivery" resource is successfully modified and no content is returned in the response body.”
  * TS 29.522 V19.7.0 clause 4.4.29.7.3: “This procedure is used by an AF to request the modification of an existing "Individual MBS Group Message Delivery" resource at the NEF (see also clause 7.5.2 of 3GPP TS 23.247 [53]).”
  * TS 29.522 V19.7.0 clause 4.4.29.7.3: “In order to modify a previously submitted MBS Group Message Delivery, an AF shall invoke the Nnef_MBSGroupMsgDelivery_Update service operation by sending an HTTP PATCH request message to the NEF, targeting the corresponding "Individual MBS Group Message Delivery" resource, with the request body inc”
  * TS 29.522 V19.7.0 clause 5.29.2.3.3.2: “This method enables an AF to request the modification of an existing "Individual MBS Group Message Delivery" resource at the NEF.”
@@ -154,7 +155,7 @@ static const unit_test_t nnef_mbsgroupmsg_tests[] = {
       .fn = test_create_is_a_post_of_the_group_message_delivery },
     { .name = "nnef-mbsgroupmsg: retrieve is a get of the individual delivery [1b5741f69d3e 4f0615fe24c7]",
       .fn = test_retrieve_is_a_get_of_the_individual_delivery },
-    { .name = "nnef-mbsgroupmsg: update is a patch of the individual delivery [a17460e76f2e 2ad93127a5c8]",
+    { .name = "nnef-mbsgroupmsg: update is a patch of the individual delivery [a17460e76f2e 2ad93127a5c8 21ff89bf860e]",
       .fn = test_update_is_a_patch_of_the_individual_delivery },
     { .name = "nnef-mbsgroupmsg: delete is a delete of the individual delivery [ca2750c134f3 5a7d304b0ffa]",
       .fn = test_delete_is_a_delete_of_the_individual_delivery },

@@ -37,7 +37,8 @@ static ogs_sbi_request_t *build(mbs_af_sc_op_id_t op, const char *target, const 
 
 /*
  * The creation of an MBS session is a POST on the MBS Sessions collection, with the AF and the session
- * Cases: c93e16e16f7d 9d2ca84c1cbb 782af722e2d0 529c4ee7b1b5 875fd09fd094 afcd829094ea
+ * Cases: c93e16e16f7d 9d2ca84c1cbb 782af722e2d0 529c4ee7b1b5 875fd09fd094 afcd829094ea d33d89e2be3e
+ * TS 29.522 V19.7.0 clause 4.4.29.3.2: “This procedure is used by an AF to request the creation of a multicast or a broadcast MBS session or, for a location dependent MBS session, the part of an MBS Session within an MBS service area.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “In order to request the creation of an MBS Session, an AF shall send a Nnef_MBSSession_Create request to the NEF using the HTTP POST method and targeting the "MBS Sessions" collection resource with the request message body including the MbsSessionCreateReq data structure that shall contain:”
  * TS 29.522 V19.7.0 clause 5.20.2.2.3.1: "This method enables an AF to request the creation of an MBS session resource at the NEF."
  * TS 29.522 V19.7.0 clause 4.4.29.3.1: "The procedures described in the clauses below are used by an AF to create, update or delete MBS session(s) and to subscribe to / unsubscribe from MBS Session Status event(s) reporting at the NEF."
@@ -130,6 +131,37 @@ static bool test_create_follows_the_rules_of_the_session_attributes(unit_test_ct
 }
 
 /*
+ * The Associated Session ID of a broadcast MBS session is given in the creation only where the feature 5MBS2 is supported
+ * Cases: 53f2b4ff6a66
+ * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- when the "5MBS2" feature is supported:”
+ * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- within the "associatedSessionId" attribute, the Associated Session ID; and”
+ */
+static bool test_associated_session_id_needs_the_5mbs2_feature(unit_test_ctx *ctx)
+{
+    char emsg[MBS_AF_SC_ERR_LEN];
+    ogs_sbi_request_t *req;
+
+    UT_PTR_NULL(build(MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION, AF_API_ROOT,
+        "{\"afId\":\"af1\",\"mbsSession\":{\"tmgiAllocReq\":true,\"serviceType\":\"BROADCAST\","
+        "\"associatedSessionId\":\"mocn-session-1\"}}", emsg));
+    AF_CONTAINS(emsg, "5MBS2");
+    req = build(MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION, AF_API_ROOT,
+        "{\"afId\":\"af1\",\"suppFeat\":\"1\",\"mbsSession\":{\"tmgiAllocReq\":true,\"serviceType\":\"BROADCAST\","
+        "\"associatedSessionId\":\"mocn-session-1\"}}", emsg);
+    UT_PTR_NOT_NULL(req);
+    AF_CONTAINS(req->http.content, "\"associatedSessionId\":\"mocn-session-1\"");
+    ogs_sbi_request_free(req);
+    /* an identifier given as an SSM is one as well */
+    req = build(MBS_AF_SC_OP_SESSION_CREATE_MBS_SESSION, AF_API_ROOT,
+        "{\"afId\":\"af1\",\"suppFeat\":\"1\",\"mbsSession\":{\"tmgiAllocReq\":true,\"serviceType\":\"BROADCAST\","
+        "\"associatedSessionId\":{\"sourceIpAddr\":{\"ipv4Addr\":\"10.1.2.3\"},\"destIpAddr\":{\"ipv4Addr\":\"232.9.8.7\"}}}}", emsg);
+    UT_PTR_NOT_NULL(req);
+    AF_CONTAINS(req->http.content, "\"associatedSessionId\":{");
+    ogs_sbi_request_free(req);
+    return true;
+}
+
+/*
  * The response to a creation holds the TMGI, the area session ID and the ingress address that were asked for
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- the allocated TMGI for the MBS session, if the MBS session creation request included a "tmgiAllocReq" attribute requesting TMGI allocation for the MBS session, within the "tmgi" attribute;”
  * TS 29.522 V19.7.0 clause 4.4.29.3.2: “- the area session ID assigned by the MB-SMF in the case of a location dependent MBS within the "areaSessionId" attribute;”
@@ -181,7 +213,8 @@ static bool test_create_response_has_what_the_request_asked_for(unit_test_ctx *c
 
 /*
  * The modification of an MBS session is a PATCH of the Individual MBS Session with patch items
- * Cases: 56a44cea9397 fe53d865b0b7
+ * Cases: 56a44cea9397 fe53d865b0b7 e38722f39e5e
+ * TS 29.522 V19.7.0 clause 4.4.29.3.3: “This procedure is used by an AF to request the modification of an existing multicast or a broadcast MBS session or, for a location dependent MBS session, the part of an MBS Session within an MBS service area.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.3: “In order to request the modification of an existing MBS Session, an AF shall send a Nnef_MBSSession_Update request using the HTTP PATCH method and targeting the URI of the corresponding "Individual MBS Session" resource and the request message body including an array of PatchItem data structure(s)”
  * TS 29.522 V19.7.0 clause 5.20.2.3.3.1: "The HTTP PATCH method enables an AF to request the modification of an existing Individual MBS Session resource at the NEF."
  */
@@ -228,7 +261,8 @@ static bool test_only_the_modifiable_attributes_of_a_session_are_patched(unit_te
 
 /*
  * The deletion of an MBS session is a DELETE of the Individual MBS Session
- * Cases: 2568a0b06722 6ba5cd3b88db
+ * Cases: 2568a0b06722 6ba5cd3b88db 5a7e53591712
+ * TS 29.522 V19.7.0 clause 4.4.29.3.4: “This procedure is used by an AF to request the deletion of an existing multicast or a broadcast MBS session or, for a location dependent MBS session, the part of an MBS Session within an MBS service area.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.4: “In order to request the deletion of an existing MBS Session, an AF shall send a Nnef_MBSSession_Delete request using the HTTP DELETE method and targeting the URI of the corresponding "Individual MBS Session" resource.”
  * TS 29.522 V19.7.0 clause 5.20.2.3.3.3: "This method enables an AF to request the deletion of an Individual MBS Session resource at the NEF."
  */
@@ -317,7 +351,8 @@ static bool test_status_unsubscribe_is_a_delete_of_the_subscription(unit_test_ct
 
 /*
  * The AF acknowledges a status notification with 204 and refuses an incomplete event report
- * Cases: 1ab18304bcdd 0ea72f6d75ba
+ * Cases: 1ab18304bcdd 0ea72f6d75ba 0fa645db8968
+ * TS 29.522 V19.7.0 clause 5.20.4.2.3.1: “The MBS Session Status notification is successfully received.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.7: “Upon reception of this notification request, the AF shall acknowledge its successful reception by sending a Nnef_MBSSession_StatusNotify response with an HTTP "204 No Content" status code.”
  * TS 29.522 V19.7.0 clause 4.4.29.3.7: "On failure, the AF shall take proper error handling actions, as specified in clause 5.20.7, and respond to the NEF with an appropriate error status code."
  * TS 29.571 V19.8.0 clause 5.9.4.10: “ingressTunAddrInfo | IngressTunAddrInfo | C | 0..1 | This IE shall be present if the eventType IE indicates "INGRESS_TUNNEL_ADD_CHANGE".”
@@ -484,17 +519,19 @@ static bool test_parameters_provisioning_is_deleted_with_a_delete(unit_test_ctx 
 }
 
 static const unit_test_t nnef_mbssession_tests[] = {
-    { .name = "nnef-mbssession: create is a post of the create request on the sessions collection [c93e16e16f7d 9d2ca84c1cbb]",
+    { .name = "nnef-mbssession: create is a post of the create request on the sessions collection [c93e16e16f7d 9d2ca84c1cbb d33d89e2be3e]",
       .fn = test_create_is_a_post_of_the_create_request_on_the_sessions_collection },
     { .name = "nnef-mbssession: the creation follows the rules of the session attributes [c8ac258382a8 1c40e1a2750b]",
       .fn = test_create_follows_the_rules_of_the_session_attributes },
+    { .name = "nnef-mbssession: the associated session id of a broadcast session needs the 5MBS2 feature [53f2b4ff6a66]",
+      .fn = test_associated_session_id_needs_the_5mbs2_feature },
     { .name = "nnef-mbssession: the creation response has what the request asked for",
       .fn = test_create_response_has_what_the_request_asked_for },
-    { .name = "nnef-mbssession: update is a patch of the individual session resource [56a44cea9397 fe53d865b0b7]",
+    { .name = "nnef-mbssession: update is a patch of the individual session resource [56a44cea9397 fe53d865b0b7 e38722f39e5e]",
       .fn = test_update_is_a_patch_of_the_individual_session_resource },
     { .name = "nnef-mbssession: only the modifiable attributes of a session are patched [a869e35f6333 9adf5412176c]",
       .fn = test_only_the_modifiable_attributes_of_a_session_are_patched },
-    { .name = "nnef-mbssession: delete is a delete of the individual session resource [2568a0b06722 6ba5cd3b88db]",
+    { .name = "nnef-mbssession: delete is a delete of the individual session resource [2568a0b06722 6ba5cd3b88db 5a7e53591712]",
       .fn = test_delete_is_a_delete_of_the_individual_session_resource },
     { .name = "nnef-mbssession: status subscribe is a post on the subscriptions collection [696124716b95 5f35e83581d9]",
       .fn = test_status_subscribe_is_a_post_on_the_subscriptions_collection },
@@ -504,7 +541,7 @@ static const unit_test_t nnef_mbssession_tests[] = {
       .fn = test_status_subscription_is_read_with_a_get_of_its_resource },
     { .name = "nnef-mbssession: status unsubscribe is a delete of the subscription [997a383e6152 21d6ebc7a4fd]",
       .fn = test_status_unsubscribe_is_a_delete_of_the_subscription },
-    { .name = "nnef-mbssession: the status notification is acknowledged with 204 [1ab18304bcdd 0ea72f6d75ba]",
+    { .name = "nnef-mbssession: the status notification is acknowledged with 204 [1ab18304bcdd 0ea72f6d75ba 0fa645db8968]",
       .fn = test_status_notification_is_acknowledged_with_204 },
     { .name = "nnef-mbssession: parameters provisioning is a post on the mbs pp collection [257ebf957a94 c2b930c78771]",
       .fn = test_parameters_provisioning_is_a_post_on_the_mbs_pp_collection },

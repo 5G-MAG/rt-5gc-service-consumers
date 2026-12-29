@@ -87,7 +87,7 @@ static bool test_update_is_a_put_of_the_ingest_session(unit_test_ctx *ctx)
 
 /*
  * The modification of an MBS User Data Ingest Session is a PATCH
- * Cases: 1bf4ac842407
+ * Cases: 1bf4ac842407 0c5fed85ddcb
  * TS 29.522 V19.7.0 clause 5.27.2.3.3.3: “This method enables an AF to request the modification of an existing "Individual MBS User Data Ingest Session" resource at the NEF.”
  * TS 29.522 V19.7.0 clause 4.4.29.6.4: “In order to request the modification of an existing MBS User Data Ingest Session, an AF shall send a Nnef_MBSUserDataIngestSession_Update request message using the HTTP PATCH method and targeting the URI of the corresponding "Individual MBS User Data Ingest Session" resource, with the request body including the MBSUserDataIngSessionPatchEnh data structure, as specified in clause 5.27.2.3.3.3.”
  */
@@ -202,7 +202,8 @@ static bool test_status_unsubscribe_is_a_delete_of_the_status_subscription(unit_
 
 /*
  * The AF acknowledges a status notification of an ingest session with 204 and refuses an invalid one
- * Cases: 66d244309bd6 560175189acb
+ * Cases: 66d244309bd6 560175189acb f8348504d552
+ * TS 29.522 V19.7.0 clause 5.27.4.2.3.1: “The MBS User Data Ingest Session Status Change Notification is successfully received.”
  * TS 29.522 V19.7.0 clause 4.4.29.6.9: “Upon successful reception of this notification request, the AF shall acknowledge its successful reception by sending a Nnef_MBSUserDataIngestSession_StatusNotify response message with an HTTP "204 No Content" status code, as specified in clause 5.27.4.2.3.1.”
  * TS 29.522 V19.7.0 clause 4.4.29.6.9: "On failure, the AF shall take proper error handling actions, as specified in clause 5.27.7, and respond to the NEF with an appropriate error status code."
  */
@@ -236,7 +237,7 @@ static const unit_test_t nnef_mbsuserdataingest_tests[] = {
       .fn = test_retrieve_is_a_get_of_the_ingest_session },
     { .name = "nnef-mbsuserdataingest: update is a put of the ingest session [1158d084813d 58413a0e01ca]",
       .fn = test_update_is_a_put_of_the_ingest_session },
-    { .name = "nnef-mbsuserdataingest: modify is a patch of the ingest session [1bf4ac842407]",
+    { .name = "nnef-mbsuserdataingest: modify is a patch of the ingest session [1bf4ac842407 0c5fed85ddcb]",
       .fn = test_modify_is_a_patch_of_the_ingest_session },
     { .name = "nnef-mbsuserdataingest: delete is a delete of the ingest session [a389a10beeb9 d999092dabab]",
       .fn = test_delete_is_a_delete_of_the_ingest_session },
@@ -250,7 +251,7 @@ static const unit_test_t nnef_mbsuserdataingest_tests[] = {
       .fn = test_status_subscription_is_modified_with_a_patch },
     { .name = "nnef-mbsuserdataingest: status unsubscribe is a delete of the status subscription [0edac95783f7 12c3457cbc08]",
       .fn = test_status_unsubscribe_is_a_delete_of_the_status_subscription },
-    { .name = "nnef-mbsuserdataingest: the status notification is acknowledged with 204 [66d244309bd6 560175189acb]",
+    { .name = "nnef-mbsuserdataingest: the status notification is acknowledged with 204 [66d244309bd6 560175189acb f8348504d552]",
       .fn = test_status_notification_is_acknowledged_with_204 },
 };
 

@@ -30,7 +30,8 @@ static ogs_sbi_request_t *build(mbs_af_sc_op_id_t op, const char *body_json, cha
 }
 
 /*
- * Cases 6159a8bfe39b, 746ffbe8e8a0, 6236c349d4c9 and 9743686b373d: the allocation of TMGIs is a POST of a TmgiAllocRequest
+ * Cases 6159a8bfe39b, 746ffbe8e8a0, 6236c349d4c9, 9743686b373d and 13949ed3f334: the allocation of TMGIs is a POST of a TmgiAllocRequest
+ * TS 23.247 V19.3.0 clause 9.4.2.2: “Inputs, Required: Number of TMGIs (may be zero if only a refresh of expiry time is requested).”
  * TS 29.522 V19.7.0 clause 4.4.29.2.1: "The procedures described in the clauses below are used by an AF to request and manage TMGI(s) for MBS session(s) as defined in clause 7.1 of 3GPP TS 23.247 [53]."
  * TS 29.522 V19.7.0 clause 4.4.29.2.2: "This procedure is used by an AF to request the allocation of TMGI(s) for new MBS session(s) or the refresh of the expiry time of already allocated MBS TMGI(s)."
  * TS 29.522 V19.7.0 clause 4.4.29.2.2: "an AF shall send a Nnef_MBSTMGI_Allocation request message to the NEF using the HTTP POST method with the request body including the TmgiAllocRequest data structure"
@@ -390,7 +391,7 @@ static bool test_a_failed_expiry_notification_is_answered_with_an_error_status(u
 }
 
 static const unit_test_t tmgi_tests[] = {
-    { .name = "nnef-mbstmgi: the allocation is a POST of a TmgiAllocRequest [6159a8bfe39b]",
+    { .name = "nnef-mbstmgi: the allocation is a POST of a TmgiAllocRequest [6159a8bfe39b 13949ed3f334]",
       .fn = test_allocation_is_a_post_of_the_tmgi_alloc_request },
     { .name = "nnef-mbstmgi: the allocation needs afId and tmgiParams [c8183a06eea9 5d0e71ea5a82]",
       .fn = test_allocation_needs_the_af_id_and_the_tmgi_parameters },
