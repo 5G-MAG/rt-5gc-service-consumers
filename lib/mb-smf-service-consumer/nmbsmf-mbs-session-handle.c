@@ -450,6 +450,11 @@ void _nmbsmf_mbs_session_subscription_response(_priv_mbs_session_t *sess, ogs_sb
                 if (!subsc) {
                     ogs_error("Could not find matching subscription for response from MB-SMF to subscription creation");
                     error = true;
+                } else if (!__location_of(message, response)) {
+                    /* Without the Location there is no identifier to address the subscription by.
+                     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.6.2. */
+                    ogs_error("Response from MB-SMF, to subscription creation, has no Location header");
+                    error = true;
                 } else {
                     /* Set the resource id: the Location is in the headers of the response when the event loop parsed no more of it */
                     const char *subsc_uri = __location_of(message, response);
@@ -478,9 +483,12 @@ void _nmbsmf_mbs_session_subscription_response(_priv_mbs_session_t *sess, ogs_sb
                         }
                     }
 
-                    /* send notifications */
-                    _nmbsmf_mbs_session_subscription_report_list_handler(subsc,
-                                                                         status_subscribe_rsp_data->event_list->event_report_list);
+                    /* send notifications, if the answer has event reports (the list is optional)
+                     * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.6.2. */
+                    if (status_subscribe_rsp_data->event_list) {
+                        _nmbsmf_mbs_session_subscription_report_list_handler(subsc,
+                                                                             status_subscribe_rsp_data->event_list->event_report_list);
+                    }
                 }
             }
         } else {

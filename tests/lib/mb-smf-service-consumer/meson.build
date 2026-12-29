@@ -113,6 +113,7 @@ mb_smf_session_src = files('''
 
     session-nmbsmf.c
     session-nmbsmf-content-type.c
+    session-nmbsmf-subscribe-response.c
     session-security-context.c
     session-status-subscription.c
     context-nmbsmf.c
