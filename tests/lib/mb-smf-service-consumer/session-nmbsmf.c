@@ -544,10 +544,11 @@ static void __tmgi_deallocated(int status)
 }
 
 /*
- * Cases ca479c49e90c and 4baa58b7fa24: when the MB-SMF has released an MBS Session, the TMGI of it can be de-allocated
+ * Cases ca479c49e90c and 4baa58b7fa24 and eadbc17d2901: when the MB-SMF has released an MBS Session, the TMGI of it can be de-allocated
  * at the MB-SMF; the library does so for a session that asks for it, with a DELETE on the TMGI collection that names the
  * TMGI of the session. The TMGI was handed over by the session, and goes with the answer.
  * Basis: TS 23.247 V19.3.0 clause 7.1.1.4: “This procedure may also include TMGI de-allocation.”
+ * Basis: TS 23.247 V19.3.0 clause 4.3: “Multicast Session Deletion: All information about the Multicast MBS session is removed from the 5GC, and the TMGI for the Multicast MBS session (if allocated during Multicast Session Configuration) is deallocated, see clause 7.1.1.4 or 7.1.1.5.”
  * Basis: TS 29.532 V19.3.0 clause 5.2.2.3.1: “The NF Service Consumer shall send a DELETE request to the resource representing the TMGIs collection.”
  */
 static bool test_session_release_deallocates_tmgi(unit_test_ctx *ctx)
@@ -676,7 +677,7 @@ static const unit_test_t test_update_nr_red_cap_ue_info_needs_the_feature_desc =
 };
 
 static const unit_test_t test_session_release_deallocates_tmgi_desc = {
-    .name = "nmbsmf-mbs-session: the TMGI of a released MBS Session is de-allocated when the session asks for it",
+    .name = "nmbsmf-mbs-session: the TMGI of a released MBS Session is de-allocated when the session asks for it [eadbc17d2901]",
     .fn = test_session_release_deallocates_tmgi
 };
 

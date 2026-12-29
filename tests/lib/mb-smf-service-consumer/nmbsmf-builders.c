@@ -439,6 +439,11 @@ static OpenAPI_ip_addr_t *__new_OpenAPI_ip_addr_from_in6addr(const struct in6_ad
 
 /**** Tests ****/
 
+/*
+ * Case 30200d78c9d7: the allocation of TMGIs is a POST on the TMGI collection resource (/tmgi).
+ * Basis: TS 29.532 V19.3.0 clause 5.2.2.2.1: “The NF Service Consumer (e.g. NEF, MBSF and AF) shall trigger the allocation of one or more TMGIs by using the HTTP POST method on the TMGI collection resource (/tmgi), as shown in Figure 5.2.2.2.1-1.”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_create_tmgi(unit_test_ctx *ctx)
 {
     _priv_tmgi_t *tmgi = (_priv_tmgi_t*)ogs_calloc(1, sizeof(*tmgi));
@@ -550,6 +555,11 @@ end_test_refresh_tmgi:
     return result;
 }
 
+/*
+ * Case d27b1170e4e9: the deallocation of TMGIs is a DELETE on the TMGI collection resource (/tmgi), the TMGIs in the tmgi-list.
+ * Basis: TS 29.532 V19.3.0 clause 5.2.2.3.1: “The NF Service Consumer (e.g. NEF, MBSF and AF) shall trigger the deallocation of one or more TMGIs by using the HTTP DELETE method on the TMGI collection resource (/tmgi), as shown in Figure 5.2.2.3.1-1.”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_delete_tmgi(unit_test_ctx *ctx)
 {
     _priv_tmgi_t *tmgi = (_priv_tmgi_t*)ogs_calloc(1, sizeof(*tmgi));
@@ -612,6 +622,11 @@ end_test_delete_tmgi:
     return result;
 }
 
+/*
+ * Case 2b749b1f5da4: an MBS session is created with a POST on the collection of the MBS sessions.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.2.1: “The NF Service Consumer (e.g. NEF, MBSF or AF) shall create an MBS session, or for a location dependent MBS session, the part of an MBS Session within an MBS service area, by using the HTTP POST method as shown in Figure 5.3.2.2.1-1.”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_create_sess(unit_test_ctx *ctx)
 {
     _priv_mbs_session_t *session = (_priv_mbs_session_t*)ogs_calloc(1, sizeof(*session));
@@ -715,6 +730,14 @@ static bool __associated_id_in_create(const char *string, bool ssm, cJSON **out_
     return true;
 }
 
+/*
+ * Case 150ec9c006f4 and 2ed90ca020a5 and 84f2c2ebbd91: the Associated Session ID of a session is the attribute associatedSessionId of the
+ * Create request, encoded as a string or as an SSM, whichever the session holds; a session without one sends none.
+ * Basis: TS 29.571 V19.8.0 clause 5.9.4.6: “Associated Session ID to enable NG-RAN to identify the multiple MBS sessions delivering the same content when AF creates multiple broadcast MBS Sessions via different Core Networks to deliver the same content.”
+ * Basis: TS 29.571 V19.8.0 clause 5.9.4.21.1: “AssociatedSessionId encoded as an SSM.”
+ * Basis: TS 29.571 V19.8.0 clause 5.9.4.21.1: “AssociatedSessionId encoded as a string.”
+ * Baseline: TS 29.571 V19.8.0
+ */
 static bool test_create_sess_associated_session_id(unit_test_ctx *ctx)
 {
     cJSON *assoc = NULL;
@@ -1106,6 +1129,11 @@ static bool test_create_sess_all_fields(unit_test_ctx *ctx)
 
 #define FAKE_SESSION_ID "12345678-9abc-4def-8123-456789abcdef"
 
+/*
+ * Case 73f818a30974: an MBS session is updated with a PATCH on the URI of the individual MBS session.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.3.1: “The NF Service Consumer (e.g. NEF, MBSF or AF) shall update an MBS session by using the HTTP PATCH method with the URI of the individual MBS session as shown in Figure 5.3.2.3.1-1.”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_update_sess(unit_test_ctx *ctx)
 {
     OpenAPI_patch_item_t *patch_item = NULL;
@@ -1333,6 +1361,13 @@ error:
     return false;
 }
 
+/*
+ * Case fad4515d1d22 and 41604086b7a1: an MBS session is released with a DELETE on the URI of the individual MBS session (the
+ * reference of the session), and the request has no body.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.4.1: “The NF Service Consumer (e.g. NEF, MBSF or AF) shall release an MBS session by using the HTTP DELETE method with the URI of the individual MBS session as shown in Figure 5.3.2.4.1-1.”
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.4.1: “1. The NF Service Consumer shall send a DELETE request (mbsSessionRef) to release the MBS session.”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_delete_sess(unit_test_ctx *ctx)
 {
     _priv_mbs_session_t *session = (_priv_mbs_session_t*)ogs_calloc(1, sizeof(*session));
@@ -1457,6 +1492,13 @@ static bool test_update_status_subsc(unit_test_ctx *ctx)
     return true;
 }
 
+/*
+ * Case a9f61c180708 and 286770cc45bf: the consumer unsubscribes from the notifications of the MB-SMF with a DELETE on the resource
+ * of the individual subscription (/mbs-sessions/subscriptions/{subscriptionId}), and the request has no body.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.7.1: “The NF Service Consumer (e.g. NEF, MBSF or AF) shall unsubscribe from MB-SMF service notifications by using the HTTP DELETE method as shown in Figure 5.3.2.7.1-1.”
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.7.1: “1. The NF Service Consumer shall send a DELETE request to the resource URI representing the individual subscription document resource in the MB-SMF (/subscriptions/{subscriptionID}).”
+ * Baseline: TS 29.532 V19.3.0
+ */
 static bool test_delete_status_subsc(unit_test_ctx *ctx)
 {
     _priv_mbs_session_t *session = (_priv_mbs_session_t*)ogs_calloc(1, sizeof(*session));
@@ -1535,7 +1577,7 @@ static bool __snssai_equal(const ogs_s_nssai_t *a, const ogs_s_nssai_t *b)
 /** Test descriptors **/
 
 static const unit_test_t test_create_tmgi_desc = {
-    .name = "nmbsmf-tmgi: Allocate TMGI (allocate new)",
+    .name = "nmbsmf-tmgi: Allocate TMGI (allocate new) [30200d78c9d7]",
     .fn = test_create_tmgi
 };
 
@@ -1545,12 +1587,12 @@ static const unit_test_t test_refresh_tmgi_desc = {
 };
 
 static const unit_test_t test_delete_tmgi_desc = {
-    .name = "nmbsmf-tmgi: Deallocate TMGI",
+    .name = "nmbsmf-tmgi: Deallocate TMGI [d27b1170e4e9]",
     .fn = test_delete_tmgi
 };
 
 static const unit_test_t test_create_sess_desc = {
-    .name = "nmbsmf-mbssession: create session without subscription builder",
+    .name = "nmbsmf-mbssession: create session without subscription builder [2b749b1f5da4]",
     .fn = test_create_sess
 };
 
@@ -1560,7 +1602,7 @@ static const unit_test_t test_create_sess_external_area_not_sent_desc = {
 };
 
 static const unit_test_t test_create_sess_associated_session_id_desc = {
-    .name = "nmbsmf-mbs-session: the Associated Session Id of a session is sent in the Create request",
+    .name = "nmbsmf-mbs-session: the Associated Session Id of a session is sent in the Create request [150ec9c006f4 2ed90ca020a5 84f2c2ebbd91]",
     .fn = test_create_sess_associated_session_id
 };
 
@@ -1575,12 +1617,12 @@ static const unit_test_t test_create_sess_all_fields_desc = {
 };
 
 static const unit_test_t test_update_sess_desc = {
-    .name = "nmbsmf-mbssession: update session",
+    .name = "nmbsmf-mbssession: update session [73f818a30974]",
     .fn = test_update_sess
 };
 
 static const unit_test_t test_delete_sess_desc = {
-    .name = "nmbsmf-mbssession: delete session",
+    .name = "nmbsmf-mbssession: delete session [fad4515d1d22 41604086b7a1]",
     .fn = test_delete_sess
 };
 
@@ -1595,7 +1637,7 @@ static const unit_test_t test_update_status_subsc_desc = {
 };
 
 static const unit_test_t test_delete_status_subsc_desc = {
-    .name = "nmbsmf-mbssession: delete status subscription",
+    .name = "nmbsmf-mbssession: delete status subscription [a9f61c180708 286770cc45bf]",
     .fn = test_delete_status_subsc
 };
 

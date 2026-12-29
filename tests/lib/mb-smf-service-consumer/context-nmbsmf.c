@@ -398,6 +398,7 @@ static bool test_subscribe_request(unit_test_ctx *ctx)
 
 /*
  * How each event is reported, whether its status is asked for at once, and the time up to which the subscription is wanted.
+ * Case 56b189552a1f: the subscription request holds the expiry time of the subscription.
  * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.2: “- Immediate Report Indication, to request to receive an immediate report in the response with the current event status;”
  * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.2: “- Reporting Mode, to indicate how event shall be reported (One-time Reporting or Continuous);”
  * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.2: “- Expiry time, indicating the time up to which the subscription is desired to be kept active and after which the subscribed events shall stop generating notifications.”
@@ -517,6 +518,8 @@ static bool test_subscribe_response_failures(unit_test_ctx *ctx)
 /*
  * A subscription is modified with a PATCH on the individual subscription resource: the events, the notification URI and
  * the expiry time that extends its life.
+ * Case 474631ee23aa: the modification is the PATCH method on the URI of the individual subscription resource.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.3: “The NF Service Consumer shall modify the subscription by using HTTP method PATCH with the URI of the individual subscription resource to be modified as shown in Figure 5.3.2.9.3-1.”
  * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.3: “1. The NF Service Consumer shall send a PATCH request (PatchData) targeting the URI of the individual subscription resource to be modified.”
  * Basis: TS 29.532 V19.3.0 clause 5.3.2.9.3: “2a. On success, the MB-SMF shall return a "200 OK" response, with the content (ContextStatusSubscription) containing a representation of the modified subscription.”
  */
@@ -756,10 +759,10 @@ DESC(test_update_request_terminate_area, "a ContextUpdate to terminate names the
 DESC(test_update_request_dl_tunnel, "the DL F-TEID of the UPF is sent as the base64 of the F-TEID with the interface type N19mb");
 DESC(test_update_response, "the answers to a ContextUpdate: 200 with the multicast transport address, 204, an error, no answer");
 DESC(test_subscribe_request, "a ContextStatusSubscribe names the consumer, session, events, notification URI and correlation ID");
-DESC(test_subscribe_request_event_options, "a ContextStatusSubscribe carries the reporting mode, immediate report and expiry time");
+DESC(test_subscribe_request_event_options, "a ContextStatusSubscribe carries the reporting mode, immediate report and expiry time [56b189552a1f]");
 DESC(test_subscribe_response, "the 201 of a ContextStatusSubscribe gives the subscription its id, and its reports are told as events");
 DESC(test_subscribe_response_failures, "an answer to a ContextStatusSubscribe that is no subscription leaves no subscription");
-DESC(test_subscription_modify, "a subscription is modified by a PATCH on its resource");
+DESC(test_subscription_modify, "a subscription is modified by a PATCH on its resource [474631ee23aa]");
 DESC(test_unsubscribe, "a ContextStatusUnSubscribe is a DELETE on the subscription resource, 204 ends the subscription");
 DESC(test_unsubscribe_failures, "a refused or unanswered ContextStatusUnSubscribe leaves the subscription");
 DESC(test_notify, "a ContextStatusNotify is found by its correlation ID, its events are told, and it is answered with 204");
