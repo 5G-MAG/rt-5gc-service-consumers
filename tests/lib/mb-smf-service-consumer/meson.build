@@ -115,8 +115,10 @@ mb_smf_session_src = files('''
     session-area-policy.c
     session-contact-pcf-ind.c
     session-area-select.c
+    session-request-attributes.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
+                                    c_args: [ '-DUT_OPENAPI_VALIDATOR="' + meson.current_source_dir() / 'openapi_validate.py' + '"' ],
                                     link_with: libcore,
                                     dependencies: [ libsbi_dep, libproto_dep, libsbi_openapi_dep, pcre2_dep ],
                                     include_directories: [ libcore_inc, libscmbsmf_inc, libinc ])
