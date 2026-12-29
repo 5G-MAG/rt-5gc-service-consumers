@@ -19,6 +19,7 @@
 #include "openapi/model/context_status_subscription.h"
 #include "openapi/model/problem_details.h"
 
+#include "binding-indication.h"
 #include "priv_mbs-context.h"
 
 #include "nmbsmf-mbs-context-handle.h"
@@ -153,6 +154,9 @@ void _nmbsmf_mbs_context_subscribe_response(_priv_mbs_context_t *context, ogs_sb
         } else {
             if (context->subscription_id) ogs_free(context->subscription_id);
             context->subscription_id = id;
+            /* The Binding Indication of the response that created the subscription is for the subscription.
+             * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+            _binding_indication_keep(&context->subscription_routing_binding, NULL, response, true);
             context->expiry_time = __time_of(rsp_data->subscription->expiry_time);
         }
     }
@@ -192,6 +196,9 @@ void _nmbsmf_mbs_context_modify_response(_priv_mbs_context_t *context, ogs_sbi_r
         if (json) cJSON_Delete(json);
         if (subscription) {
             context->expiry_time = __time_of(subscription->expiry_time);
+            /* A Binding Indication in the response replaces the one held for the subscription; without one it has not changed.
+             * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+            _binding_indication_keep(&context->subscription_routing_binding, NULL, response, false);
             OpenAPI_context_status_subscription_free(subscription);
         } else if (response->status == OGS_SBI_HTTP_STATUS_OK) {
             ogs_error("The 200 OK to a modification of a subscription has no valid ContextStatusSubscription");
@@ -221,6 +228,8 @@ void _nmbsmf_mbs_context_unsubscribe_response(_priv_mbs_context_t *context, ogs_
     if (result == OGS_DONE) {
         if (context->subscription_id) ogs_free(context->subscription_id);
         context->subscription_id = NULL;
+        if (context->subscription_routing_binding) ogs_free(context->subscription_routing_binding);
+        context->subscription_routing_binding = NULL;
         context->expiry_time = 0;
     }
 

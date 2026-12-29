@@ -51,6 +51,7 @@ typedef struct _priv_mbs_session_s {
     mb_smf_sc_mbs_session_cb_data_free_fn delete_cb_data_free;
     bool                     deleted;
     _ref_count_sbi_object_t *sbi_object;
+    char                    *routing_binding;      /**< 3gpp-Sbi-Routing-Binding value of the Binding Indication of the MB-SMF for the session, NULL for none */
 } _priv_mbs_session_t;
 
 static inline mb_smf_sc_mbs_session_t *_priv_mbs_session_to_public(_priv_mbs_session_t *session)

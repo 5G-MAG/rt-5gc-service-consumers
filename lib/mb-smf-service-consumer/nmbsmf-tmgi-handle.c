@@ -14,6 +14,7 @@
 #include "context.h"
 #include "priv_tmgi.h"
 #include "log.h"
+#include "binding-indication.h"
 
 #include "nmbsmf-tmgi-handle.h"
 
@@ -65,10 +66,15 @@ int _nmbsmf_tmgi_allocated(ogs_sbi_xact_t *xact, ogs_sbi_message_t *message)
                 ogs_free(api_tmgi_str);
                 continue;
             }
+            /* A TMGI that had no allocation is created by this response */
+            bool was_allocated = tmgi->allocated;
             _tmgi_set_mbs_service_id(tmgi, api_tmgi->mbs_service_id);
             _tmgi_set_plmn(tmgi, (uint16_t)ogs_uint64_from_string_decimal((char *)api_tmgi->plmn_id->mcc),
                                  (uint16_t)ogs_uint64_from_string_decimal((char *)api_tmgi->plmn_id->mnc));
             _tmgi_set_expiry_time(tmgi, expiry_time);
+            /* The Binding Indication of the response that allocated the TMGI is for it; the one of a refresh replaces it, and without one it has not changed.
+             * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+            _binding_indication_keep(&tmgi->routing_binding, message, NULL, !was_allocated);
             if (tmgi->callback) {
                 tmgi->callback(_priv_tmgi_to_public(tmgi), OGS_OK, NULL, tmgi->callback_data);
             }

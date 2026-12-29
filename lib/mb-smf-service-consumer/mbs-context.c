@@ -62,6 +62,7 @@ MB_SMF_CLIENT_API void mb_smf_sc_mbs_context_free(mb_smf_sc_mbs_context_t *ctx)
 
     if (context->mbs_session_id) OpenAPI_mbs_session_id_free(context->mbs_session_id);
     if (context->subscription_id) ogs_free(context->subscription_id);
+    if (context->subscription_routing_binding) ogs_free(context->subscription_routing_binding);
     if (context->correlation_id) ogs_free(context->correlation_id);
     if (context->notify_uri) ogs_free(context->notify_uri);
     /* the transactions that wait for an answer go with the object */

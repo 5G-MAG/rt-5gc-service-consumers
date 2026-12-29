@@ -251,6 +251,7 @@ void _mbs_status_subscription_delete(_priv_mbs_status_subscription_t *subsc)
 {
     if (subsc->correlation_id) ogs_free(subsc->correlation_id);
     if (subsc->id) ogs_free(subsc->id);
+    if (subsc->routing_binding) ogs_free(subsc->routing_binding);
     if (subsc->cache->repr_string) ogs_free(subsc->cache->repr_string);
     if (subsc->cache->notif_url) ogs_free(subsc->cache->notif_url);
     if (subsc->cache->notif_server) _notification_server_free(subsc->cache->notif_server);

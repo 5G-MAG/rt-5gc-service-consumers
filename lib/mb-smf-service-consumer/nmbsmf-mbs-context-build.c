@@ -19,6 +19,7 @@
 #include "openapi/model/patch_item.h"
 
 #include "json-patch.h"
+#include "binding-indication.h"
 #include "priv_mbs-context.h"
 
 #include "nmbsmf-mbs-context-build.h"
@@ -203,6 +204,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_context_build_modify(void *context, void *data)
     __fill_header(&msg, OGS_SBI_HTTP_METHOD_PATCH);
     msg.h.resource.component[2] = (char*)OGS_SBI_RESOURCE_NAME_SUBSCRIPTIONS;
     msg.h.resource.component[3] = ctx->subscription_id;
+    /* The subscription is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, ctx->subscription_routing_binding);
     msg.http.content_type = (char*)OGS_SBI_CONTENT_PATCH_TYPE;
     msg.PatchItemList = OpenAPI_list_create();
 
@@ -256,6 +260,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_context_build_unsubscribe(void *context, void *da
     __fill_header(&msg, OGS_SBI_HTTP_METHOD_DELETE);
     msg.h.resource.component[2] = (char*)OGS_SBI_RESOURCE_NAME_SUBSCRIPTIONS;
     msg.h.resource.component[3] = ctx->subscription_id;
+    /* The subscription is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, ctx->subscription_routing_binding);
 
     /* The DELETE targets the subscription resource, named by its subscriptionId.
      * Basis: 3GPP TS 29.532 V19.3.0, clause 5.3.2.10.1. */

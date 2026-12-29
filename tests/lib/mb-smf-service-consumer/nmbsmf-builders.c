@@ -85,6 +85,7 @@ void _mbs_status_subscription_free(_priv_mbs_status_subscription_t *subsc)
 {
     if (subsc) {
         if (subsc->id) ogs_free(subsc->id);
+        if (subsc->routing_binding) ogs_free(subsc->routing_binding);
         if (subsc->cache) {
             if (subsc->cache->repr_string) ogs_free(subsc->cache->repr_string);
             if (subsc->cache->notif_url) ogs_free(subsc->cache->notif_url);
@@ -104,6 +105,7 @@ void _mbs_session_free(_priv_mbs_session_t *session)
             _mbs_status_subscription_free(node);
         }
         if (session->id) ogs_free(session->id);
+        if (session->routing_binding) ogs_free(session->routing_binding);
         _mbs_session_public_clear(&session->session);
         ogs_free(session);
     }

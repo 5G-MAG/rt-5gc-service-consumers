@@ -12,6 +12,7 @@
 #include "ogs-sbi.h"
 
 #include "priv_tmgi.h"
+#include "binding-indication.h"
 
 /* Library Internals */
 ogs_sbi_request_t *_nmbsmf_tmgi_build_create(void *context, void *data)
@@ -70,10 +71,23 @@ ogs_sbi_request_t *_nmbsmf_tmgi_build_remove(void *context, void *data)
 
         /* tmgi-list query parameter = array(Tmgi) */
         _priv_tmgi_t *node;
+        const char *routing_binding = NULL;
+        bool first = true, same = true;
         ogs_list_for_each(tmgis, node) {
             if (!message.param.tmgi_list) message.param.tmgi_list = OpenAPI_list_create();
             OpenAPI_list_add(message.param.tmgi_list, _tmgi_to_openapi_type(node));
+            if (first) {
+                routing_binding = node->routing_binding;
+                first = false;
+            } else if ((routing_binding == NULL) != (node->routing_binding == NULL) ||
+                       (routing_binding && strcmp(routing_binding, node->routing_binding))) {
+                same = false;
+            }
         }
+
+        /* The Nmbsmf_TMGI API has one resource for all the TMGIs, so the request has the Binding Indication that every TMGI it names has and none where they differ.
+         * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+        _binding_indication_set_routing(&message, same ? routing_binding : NULL);
 
         req = ogs_sbi_build_request(&message);
 

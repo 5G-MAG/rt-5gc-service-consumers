@@ -125,6 +125,11 @@ void _tmgi_free(_priv_tmgi_t *tmgi)
     _mbs_area_groups_free(tmgi->tmgi.area_groups);
     tmgi->tmgi.area_groups = NULL;
 
+    if (tmgi->routing_binding) {
+        ogs_free(tmgi->routing_binding);
+        tmgi->routing_binding = NULL;
+    }
+
     if (tmgi->cache) {
         if (tmgi->cache->repr) {
             ogs_free(tmgi->cache->repr);

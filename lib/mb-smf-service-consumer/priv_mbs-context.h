@@ -46,6 +46,7 @@ typedef struct _priv_mbs_context_s {
     uint32_t one_time_events;
     uint32_t immediate_report_events;
     time_t expiry_time;               /* 0 if none */
+    char *subscription_routing_binding; /* 3gpp-Sbi-Routing-Binding value of the Binding Indication of the MB-SMF for the subscription, NULL for none */
     mb_smf_sc_mbs_context_notify_cb notify_callback;
     void *notify_callback_data;
 

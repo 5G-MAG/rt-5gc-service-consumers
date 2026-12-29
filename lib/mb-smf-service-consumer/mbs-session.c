@@ -329,6 +329,11 @@ void _mbs_session_delete(_priv_mbs_session_t *session)
         session->sbi_object = NULL;
     }
 
+    if (session->routing_binding) {
+        ogs_free(session->routing_binding);
+        session->routing_binding = NULL;
+    }
+
     _mbs_session_public_clear(&session->session);
 
     // session

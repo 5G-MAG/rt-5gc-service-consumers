@@ -28,6 +28,7 @@
 #include "priv_ssm-addr.h"
 #include "priv_tmgi.h"
 
+#include "binding-indication.h"
 #include "nmbsmf-mbs-session-handle.h"
 
 /* A NID is 11 hexadecimal digits (44 bits) */
@@ -66,6 +67,10 @@ int _nmbsmf_mbs_session_parse(ogs_sbi_message_t *message, _priv_mbs_session_t *s
         sess->id = ogs_strdup(msg.h.resource.component[1]);
         ogs_sbi_message_free(&msg);
         ogs_sbi_header_free(&header);
+
+        /* The Binding Indication of the response that created the session is for the session, and what an earlier MB-SMF gave is dropped.
+         * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+        _binding_indication_keep(&sess->routing_binding, message, NULL, true);
     } else {
         ogs_error("No Location header found in the Create response, unable to determine MBS Session identifier");
         return OGS_ERROR;
@@ -257,6 +262,10 @@ void _nmbsmf_mbs_session_patch_response(_priv_mbs_session_t *sess, ogs_sbi_messa
     if (message->res_status >= 200 && message->res_status <= 299) {
         /* patch success, update copy */
 
+        /* A Binding Indication in the response replaces the one held for the session; without one it has not changed.
+         * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+        _binding_indication_keep(&sess->routing_binding, message, response, false);
+
         /* TS 29.532 V18.6.0 clause 5.3.2.3.1, step 2b: an MB-SMF that cannot cover the MBS service
          * area an Update asked for answers 200 OK with a representation of the updated session
          * carrying the part it did keep. A success with no representation, the 204 of step 2a,
@@ -406,6 +415,19 @@ int _nmbsmf_mbs_session_subscription_report_list_handler(_priv_mbs_status_subscr
     return 1;
 }
 
+/* The Location of an answer: the parsed one or, when only the header of the answer was parsed, the one in its HTTP headers */
+static const char *__location_of(const ogs_sbi_message_t *message, const ogs_sbi_response_t *response)
+{
+    ogs_hash_index_t *hi;
+
+    if (message && message->http.location) return message->http.location;
+    if (!response || !response->http.headers) return NULL;
+    for (hi = ogs_hash_first(response->http.headers); hi; hi = ogs_hash_next(hi)) {
+        if (!ogs_strcasecmp(ogs_hash_this_key(hi), OGS_SBI_LOCATION)) return ogs_hash_this_val(hi);
+    }
+    return NULL;
+}
+
 void _nmbsmf_mbs_session_subscription_response(_priv_mbs_session_t *sess, ogs_sbi_message_t *message, ogs_sbi_response_t *response)
 {
     if (!sess || !message || !response) return;
@@ -429,14 +451,21 @@ void _nmbsmf_mbs_session_subscription_response(_priv_mbs_session_t *sess, ogs_sb
                     ogs_error("Could not find matching subscription for response from MB-SMF to subscription creation");
                     error = true;
                 } else {
-                    /* Set the resource id */
-                    char *location = strrchr(message->http.location, '/');
+                    /* Set the resource id: the Location is in the headers of the response when the event loop parsed no more of it */
+                    const char *subsc_uri = __location_of(message, response);
+                    char *location = subsc_uri ? strrchr(subsc_uri, '/') : NULL;
                     if (subsc->id) ogs_free(subsc->id);
                     if (location) {
                         subsc->id = ogs_sbi_url_decode(location+1);
+                    } else if (subsc_uri) {
+                        subsc->id = ogs_sbi_url_decode(subsc_uri);
                     } else {
-                        subsc->id = ogs_sbi_url_decode(message->http.location);
+                        subsc->id = NULL;
                     }
+
+                    /* The Binding Indication of the response that created the subscription is for the subscription.
+                     * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+                    _binding_indication_keep(&subsc->routing_binding, message, response, true);
 
                     /* move from new_subscriptions to established subscriptions */
                     _priv_mbs_status_subscription_t *node;
@@ -468,6 +497,21 @@ void _nmbsmf_mbs_session_subscription_response(_priv_mbs_session_t *sess, ogs_sb
          *          - move to a list of failed subscriptions?
          */
     }
+}
+
+void _nmbsmf_mbs_session_subscription_patch_response(_priv_mbs_session_t *sess, const char *subscription_id, ogs_sbi_response_t *response)
+{
+    _priv_mbs_status_subscription_t *subsc;
+
+    if (!sess || !subscription_id || !response) return;
+    if (response->status < 200 || response->status > 299) return;
+
+    subsc = _mbs_session_find_active_subscription(sess, subscription_id);
+    if (!subsc) return;
+
+    /* A Binding Indication in the response that updated the subscription replaces the one held for it; without one it has not changed.
+     * Basis: 3GPP TS 29.500 V19.7.1, clauses 6.12.1 and 6.12.2. */
+    _binding_indication_keep(&subsc->routing_binding, NULL, response, false);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

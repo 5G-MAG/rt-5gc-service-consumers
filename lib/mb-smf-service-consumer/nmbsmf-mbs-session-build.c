@@ -25,6 +25,7 @@
 #include "priv_associated-session-id.h"
 #include "priv_mbs-security-context.h"
 #include "priv_mbs-session.h"
+#include "binding-indication.h"
 #include "priv_civic-address.h"
 #include "priv_ext-mbs-service-area.h"
 #include "priv_flow-description.h"
@@ -154,6 +155,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_update(void *context, void *data)
     msg.http.content_type = (char*)OGS_SBI_CONTENT_PATCH_TYPE;
     msg.h.resource.component[0] = (char*)OGS_SBI_RESOURCE_NAME_MBS_SESSIONS;
     msg.h.resource.component[1] = session->id;
+    /* The session is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, session->routing_binding);
     msg.PatchItemList = OpenAPI_list_create();
 
     ogs_list_t *patches = _mbs_session_patch_list(session);
@@ -193,6 +197,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_remove(void *context, void *data)
     msg.h.api.version = (char *)OGS_SBI_API_V1;
     msg.h.resource.component[0] = (char *)OGS_SBI_RESOURCE_NAME_MBS_SESSIONS;
     msg.h.resource.component[1] = session->id;
+    /* The session is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, session->routing_binding);
 
     ogs_sbi_request_t *req = ogs_sbi_build_request(&msg);
 
@@ -304,6 +311,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_update(void *co
     msg.h.resource.component[0] = (char *)OGS_SBI_RESOURCE_NAME_MBS_SESSIONS;
     msg.h.resource.component[1] = (char *)OGS_SBI_RESOURCE_NAME_SUBSCRIPTIONS;
     msg.h.resource.component[2] = subsc->id;
+    /* The subscription is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, subsc->routing_binding);
     msg.http.content_type = (char*)OGS_SBI_CONTENT_PATCH_TYPE;
 
     msg.PatchItemList = OpenAPI_list_create();
@@ -338,6 +348,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_delete(void *co
     msg.h.resource.component[0] = (char *)OGS_SBI_RESOURCE_NAME_MBS_SESSIONS;
     msg.h.resource.component[1] = (char *)OGS_SBI_RESOURCE_NAME_SUBSCRIPTIONS;
     msg.h.resource.component[2] = subsc->id;
+    /* The subscription is addressed with the Binding Indication that its MB-SMF gave for it.
+     * Basis: 3GPP TS 29.500 V19.7.1, clause 6.12.2. */
+    _binding_indication_set_routing(&msg, subsc->routing_binding);
 
     ogs_sbi_request_t *req = ogs_sbi_build_request(&msg);
 

@@ -37,6 +37,7 @@ typedef struct _priv_tmgi_s {
     mb_smf_sc_mbs_service_area_t *mbs_service_area; /* the MBS service area the TMGI is allocated for, which chooses the MB-SMF; NULL for none */
     bool allocated; /* has this TMGI been allocated? */
     bool release_after_deallocate; /* an MBS Session handed this TMGI over for its de-allocation: free it once the MB-SMF answered */
+    char *routing_binding; /* 3gpp-Sbi-Routing-Binding value of the Binding Indication of the MB-SMF for the TMGI, NULL for none */
 } _priv_tmgi_t;
 
 /* internal library functions */

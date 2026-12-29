@@ -28,6 +28,8 @@ libscmbsmf_sources = files('''
     arp.h
     associated-session-id.c
     associated-session-id.h
+    binding-indication.c
+    binding-indication.h
     civic-address.c
     civic-address.h
     context.c

@@ -291,7 +291,14 @@ MB_SMF_CLIENT_API bool mb_smf_sc_process_event(ogs_event_t *e)
                             END
                             break;
                         DEFAULT
-                            /* .../mbs-sessions/subscriptions/... */
+                            /* .../mbs-sessions/subscriptions/{subscription-id} */
+                            SWITCH(xact->request->h.method)
+                            CASE(OGS_SBI_HTTP_METHOD_PATCH)
+                                _nmbsmf_mbs_session_subscription_patch_response(sess, xact->request->h.resource.component[2], response);
+                                break;
+                            DEFAULT
+                                break;
+                            END
                             break;
                         END
                         break;

@@ -29,9 +29,11 @@ nmbsmf_builders_src = files('''
     geographic-area-shapes.c
     intended-service-areas.c
     ext-service-area-patches.c
+    binding-indication-header.c
 
     lib-arp.c
     lib-associated-session-id.c
+    lib-binding-indication.c
     lib-civic-address.c
     lib-ext-mbs-service-area.c
     lib-flow-description.c
@@ -95,6 +97,7 @@ mb_smf_session_src = files('''
     lib-utils.c
     ogs-openapi-model-status_subscribe_req_data.c
 
+    real-binding-indication.c
     real-json-patch.c
     real-mbs-context.c
     real-mbs-area-select.c
@@ -116,6 +119,8 @@ mb_smf_session_src = files('''
     session-contact-pcf-ind.c
     session-area-select.c
     session-request-attributes.c
+    session-binding-indication.c
+    session-subscription-patch-binding.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
                                     c_args: [ '-DUT_OPENAPI_VALIDATOR="' + meson.current_source_dir() / 'openapi_validate.py' + '"' ],

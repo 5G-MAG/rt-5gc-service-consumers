@@ -50,6 +50,13 @@ _priv_mbs_status_subscription_t *_mbs_session_find_subscription(const _priv_mbs_
     return NULL;
 }
 
+_priv_mbs_status_subscription_t *_mbs_session_find_active_subscription(const _priv_mbs_session_t *sess, const char *id)
+{
+    (void)sess;
+    (void)id;
+    return NULL;
+}
+
 OpenAPI_status_subscribe_rsp_data_t *OpenAPI_status_subscribe_rsp_data_parseFromJSON(cJSON *json)
 {
     (void)json;

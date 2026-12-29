@@ -45,6 +45,7 @@ typedef struct _priv_mbs_status_subscription_s {
         ogs_sbi_server_t *notif_server;
         char             *notif_url;
     }                          *cache;
+    char                       *routing_binding; /* 3gpp-Sbi-Routing-Binding value of the Binding Indication of the MB-SMF for the subscription, NULL for none */
 } _priv_mbs_status_subscription_t;
 
 static inline mb_smf_sc_mbs_status_subscription_t *_priv_mbs_status_subscription_to_public(
