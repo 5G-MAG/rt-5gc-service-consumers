@@ -134,6 +134,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_create(void *context, void *data)
 
     req->http.content = body;
     req->http.content_length = body?strlen(body):0;
+    /* The body is set here, so the builder did not set the header that says it is JSON.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.2.2.2. */
+    ogs_sbi_header_set(req->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
 
     if (msg.CreateReqData) OpenAPI_create_req_data_free(msg.CreateReqData);
 
@@ -291,6 +294,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_create(void *co
     ogs_sbi_request_t *req = ogs_sbi_build_request(&msg);
     req->http.content = body;
     req->http.content_length = body?strlen(body):0;
+    /* The body is set here, so the builder did not set the header that says it is JSON.
+     * Basis: 3GPP TS 29.532 V19.3.0, clause 6.2.2.2.2. */
+    ogs_sbi_header_set(req->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
 
     OpenAPI_status_subscribe_req_data_free(req_data);
 

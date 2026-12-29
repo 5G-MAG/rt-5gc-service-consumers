@@ -112,6 +112,7 @@ mb_smf_session_src = files('''
     real-session-seams.c
 
     session-nmbsmf.c
+    session-nmbsmf-content-type.c
     session-security-context.c
     session-status-subscription.c
     context-nmbsmf.c
