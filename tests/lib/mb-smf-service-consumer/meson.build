@@ -120,6 +120,7 @@ mb_smf_session_src = files('''
     session-area-select.c
     session-request-attributes.c
     session-binding-indication.c
+    session-location-dependent-parts.c
     session-subscription-patch-binding.c
 '''.split())
 mb_smf_session_lib = static_library('mbsmfsession', mb_smf_session_src,
