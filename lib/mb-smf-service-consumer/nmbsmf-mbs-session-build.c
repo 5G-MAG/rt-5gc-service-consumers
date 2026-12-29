@@ -252,7 +252,9 @@ ogs_sbi_request_t *_nmbsmf_mbs_session_build_status_subscription_create(void *co
 
     char *notify_correlation_id = subsc->correlation_id?ogs_strdup(subsc->correlation_id):NULL;
 
-    char *expiry_time = (subsc->expiry_time!=0)?ogs_sbi_gmtime_string(subsc->expiry_time):NULL;
+    /* The expiry time of the subscription is in seconds (time_t), the time that the SBI makes a DateTime of is in microseconds.
+     * Basis: 3GPP TS 29.571 V19.8.0, clause 5.9.4.7. */
+    char *expiry_time = (subsc->expiry_time!=0)?ogs_sbi_gmtime_string(ogs_time_from_sec(subsc->expiry_time)):NULL;
 
     char *nfc_instance_id = NF_INSTANCE_ID(ogs_sbi_self()->nf_instance);
     if (nfc_instance_id) nfc_instance_id = ogs_strdup(nfc_instance_id);
