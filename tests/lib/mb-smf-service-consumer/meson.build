@@ -127,4 +127,6 @@ mb_smf_session_exe = executable('mb-smf-sc-session-tests', mb_smf_test_harness_s
                                 link_with: libcore,
                                 dependencies: [ libsbi_dep, libproto_dep, libsbi_openapi_dep, pcre2_dep ],
                                 include_directories: [ libcore_inc, libscmbsmf_inc, libinc ])
-test('mb-smf-sc-session-tests', mb_smf_session_exe, suite: 'unit', args: ['-c'] + files('unit-test.yaml'))
+# Each request that the tests build is checked against the pinned OpenAPI file by an external python3 process, which loads the whole
+# YAML file: the default 30 seconds of meson are not enough for the whole suite on a loaded machine.
+test('mb-smf-sc-session-tests', mb_smf_session_exe, suite: 'unit', args: ['-c'] + files('unit-test.yaml'), timeout: 300)
