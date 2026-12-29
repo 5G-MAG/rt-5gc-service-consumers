@@ -72,7 +72,7 @@ ogs_list_t *_mbs_media_comps_patch_list(const ogs_hash_t *a, const ogs_hash_t *b
             mb_smf_sc_mbs_media_comp_t *b_comp = (mb_smf_sc_mbs_media_comp_t*)ogs_hash_this_val(it);
             mb_smf_sc_mbs_media_comp_t *a_comp = (mb_smf_sc_mbs_media_comp_t*)ogs_hash_get((ogs_hash_t*)a, &b_comp->id, sizeof(b_comp->id));
             if (!a_comp) {
-                char *path = ogs_msprintf("/%i", a_comp->id);
+                char *path = ogs_msprintf("/%i", b_comp->id);
                 _json_patch_t *patch = _json_patch_new(OpenAPI_patch_operation_add, path, _mbs_media_comp_to_json(b_comp));
                 ogs_free(path);
                 if (!patches) patches = (typeof(patches))ogs_calloc(1, sizeof(*patches));
