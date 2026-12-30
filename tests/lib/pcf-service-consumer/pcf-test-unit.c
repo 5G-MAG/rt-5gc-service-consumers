@@ -85,6 +85,7 @@ static void no_answer_func(abts_case *tc, void *data);
 static void subscribe_refused_func(abts_case *tc, void *data);
 static void short_path_func(abts_case *tc, void *data);
 static void bdt_relative_location_func(abts_case *tc, void *data);
+static void odd_answers_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -167,6 +168,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, subscribe_refused_func, NULL);
     abts_run_test(suite, short_path_func, NULL);
     abts_run_test(suite, bdt_relative_location_func, NULL);
+    abts_run_test(suite, odd_answers_func, NULL);
 
     return suite;
 }
@@ -3783,5 +3785,129 @@ static void bdt_relative_location_func(abts_case *tc, void *data)
             ABTS_TRUE(tc, bdt_ends_with(pcf.uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies/p1"));
         }
         bdt_pcf_stop(&pcf, pcf_session);
+    }
+}
+
+typedef struct odd_s {
+    abts_case *tc;
+    pcf_app_session_operation_t operation;
+    const char *method;
+    const char *path;
+    int status;
+    const char *location;
+    const char *content;
+} odd_t;
+
+/* One answer of the PCF with the content that the case names, to an application session context in the state that its operation needs */
+static int odd_in_child(void *arg)
+{
+    const odd_t *odd = arg;
+    pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_QOS_NOTIF);
+    outcome_t outcome;
+
+    memset(&outcome, 0, sizeof(outcome));
+    if (odd->operation != PCF_APP_SESSION_OP_CREATE) sess->pcf_app_session_id = ogs_strdup("42");
+    sess->result.callback = result_callback;
+    sess->result.user_data = &outcome;
+    sess->operation = odd->operation;
+    answer(odd->tc, sess, odd->method, odd->path, odd->status, odd->location, odd->content);
+    return outcome.calls == 1 ? 0 : 1;
+}
+
+typedef struct odd_bdt_s {
+    abts_case *tc;
+    pcf_bdt_operation_t operation;
+    const char *method;
+    int status;
+    const char *location;
+    const char *content;
+} odd_bdt_t;
+
+static int odd_bdt_in_child(void *arg)
+{
+    const odd_bdt_t *odd = arg;
+    bdt_outcome_t outcome;
+    pcf_bdt_policy_t *policy;
+
+    memset(&outcome, 0, sizeof(outcome));
+    policy = _pcf_bdt_policy_new(session, odd->operation, bdt_callback, &outcome);
+    if (!policy) return 2;
+    if (odd->operation != PCF_BDT_OP_CREATE) policy->uri = ogs_strdup("http://127.0.0.13:7777/npcf-bdtpolicycontrol/v1/bdtpolicies/1");
+    if (odd->operation == PCF_BDT_OP_SELECT) policy->pending_selected = 1;
+    bdt_answer(odd->tc, policy, odd->method, odd->status, odd->location, odd->content);
+    return outcome.calls == 1 ? 0 : 1;
+}
+
+/*
+ * What the PCF answers is not always what its API says: an answer with no body, with a body that is not JSON or is not the data type, must end the
+ * operation (the callback is called once) and not stop the application. Each answer is handled in a child process, so that a crash of the library is a
+ * failed assertion and not the end of the run.
+ */
+static void odd_answers_func(abts_case *tc, void *data)
+{
+    static const char *bodies[] = {NULL, "", "not json", "{}", "[]", "null", "{\"ascReqData\":{}}", "{\"ascReqData\":{\"notifUri\":\"x\"}}",
+                                   "{\"evSubsUri\":1}", "{\"evNotifs\":[{}]}", "{\"evsNotif\":{\"evNotifs\":[{\"event\":\"QOS_NOTIF\"}]}}"};
+    static const struct {
+        pcf_app_session_operation_t operation;
+        const char *method, *path;
+        int status;
+        const char *location;
+    } steps[] = {
+        {PCF_APP_SESSION_OP_CREATE, "POST", "app-sessions", 201, CREATED_URI},
+        {PCF_APP_SESSION_OP_CREATE, "POST", "app-sessions", 201, NULL},
+        {PCF_APP_SESSION_OP_UPDATE, "PATCH", "app-sessions/42", 200, NULL},
+        {PCF_APP_SESSION_OP_DELETE, "POST", "app-sessions/42/delete", 200, NULL},
+        {PCF_APP_SESSION_OP_EVENTS, "PUT", "app-sessions/42/events-subscription", 200, NULL},
+        {PCF_APP_SESSION_OP_EVENTS, "PUT", "app-sessions/42/events-subscription", 201, CREATED_URI "/events-subscription"},
+    };
+    size_t i, j;
+
+    for (i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
+        for (j = 0; j < sizeof(bodies) / sizeof(bodies[0]); j++) {
+            odd_t odd;
+            int status;
+
+            odd.tc = tc;
+            odd.operation = steps[i].operation;
+            odd.method = steps[i].method;
+            odd.path = steps[i].path;
+            odd.status = steps[i].status;
+            odd.location = steps[i].location;
+            odd.content = bodies[j];
+            status = in_child(odd_in_child, &odd);
+            ABTS_INT_EQUAL(tc, 0, status);
+        }
+    }
+
+    /* the same for the answers about a BDT policy */
+    {
+        static const struct {
+            pcf_bdt_operation_t operation;
+            const char *method;
+            int status;
+            const char *location;
+        } bdt_steps[] = {
+            {PCF_BDT_OP_CREATE, "POST", 201, "http://127.0.0.13:7777/npcf-bdtpolicycontrol/v1/bdtpolicies/1"},
+            {PCF_BDT_OP_CREATE, "POST", 201, NULL},
+            {PCF_BDT_OP_CREATE, "POST", 303, NULL},
+            {PCF_BDT_OP_GET, "GET", 200, NULL},
+            {PCF_BDT_OP_SELECT, "PATCH", 200, NULL},
+            {PCF_BDT_OP_WARNING, "PATCH", 200, NULL},
+            {PCF_BDT_OP_DELETE, "DELETE", 200, NULL},
+        };
+
+        for (i = 0; i < sizeof(bdt_steps) / sizeof(bdt_steps[0]); i++) {
+            for (j = 0; j < sizeof(bodies) / sizeof(bodies[0]); j++) {
+                odd_bdt_t odd;
+
+                odd.tc = tc;
+                odd.operation = bdt_steps[i].operation;
+                odd.method = bdt_steps[i].method;
+                odd.status = bdt_steps[i].status;
+                odd.location = bdt_steps[i].location;
+                odd.content = bodies[j];
+                ABTS_INT_EQUAL(tc, 0, in_child(odd_bdt_in_child, &odd));
+            }
+        }
     }
 }
