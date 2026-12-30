@@ -27,7 +27,7 @@ char *_time_string(ogs_time_t t)
     char timestamp[32];
     struct tm ts_tm;
 
-    ogs_gmtime(t, &ts_tm);
+    ogs_gmtime(ogs_time_sec(t), &ts_tm);
     ogs_strftime(timestamp, sizeof(timestamp), "%c", &ts_tm);
 
     return ogs_strdup(timestamp);

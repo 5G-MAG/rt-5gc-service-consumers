@@ -36,6 +36,7 @@ static void no_client_func(abts_case *tc, void *data);
 static void no_nrf_func(abts_case *tc, void *data);
 static void empty_ok_func(abts_case *tc, void *data);
 static void date_func(abts_case *tc, void *data);
+static void time_string_func(abts_case *tc, void *data);
 static void nrf_empty_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
@@ -70,6 +71,7 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, no_nrf_func, NULL);
     abts_run_test(suite, empty_ok_func, NULL);
     abts_run_test(suite, date_func, NULL);
+    abts_run_test(suite, time_string_func, NULL);
     abts_run_test(suite, nrf_empty_func, NULL);
 
     return suite;
@@ -477,6 +479,19 @@ static void date_func(abts_case *tc, void *data)
         ABTS_TRUE(tc, expiry >= before + ogs_time_from_sec(60));
         ABTS_TRUE(tc, expiry <= after + ogs_time_from_sec(60));
         ogs_sbi_response_free(response);
+    }
+}
+
+/* The text of a time in the debug output of the cache of bindings: the time is in microseconds, and its text was made from it as if it were seconds */
+static void time_string_func(abts_case *tc, void *data)
+{
+    char *text = _time_string(ogs_time_from_sec(1798618351)); /* Wed Dec 30 08:12:31 2026 UTC */
+
+    ABTS_PTR_NOTNULL(tc, text);
+    if (text) {
+        ABTS_TRUE(tc, strstr(text, "2026") != NULL);
+        ABTS_TRUE(tc, strstr(text, "08:12:31") != NULL);
+        ogs_free(text);
     }
 }
 
