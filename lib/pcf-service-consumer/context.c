@@ -276,27 +276,19 @@ bool pcf_parse_config(const char *local)
 }
 
 pcf_app_session_t *_pcf_client_context_active_sessions_exists(pcf_app_session_t *app_sess) {
-    pcf_session_t *session;
-    pcf_app_session_t *sess, *next = NULL;
+    pcf_app_session_t *sess;
 
-    if(app_sess->pcf_session) {
-        session = app_sess->pcf_session;
-        ogs_assert(session);
+    /*
+     * The context exists in the PCF once the PCF has answered its creation, which gave it its identifier. The object is looked for in the list of its PCF
+     * session by itself: the other objects of the list are not compared by identifier, as one that waits for the answer to its creation has none.
+     */
+    if (!app_sess || !app_sess->pcf_session || !app_sess->pcf_app_session_id)
+        return NULL;
+    ogs_list_for_each(&app_sess->pcf_session->pcf_app_sessions, sess) {
+        if (sess == app_sess)
+            return sess;
     }
-
-    ogs_list_for_each_safe(&session->pcf_app_sessions, next, sess){
-        if(!strcmp(app_sess->pcf_app_session_id, sess->pcf_app_session_id)){
-            break;
-        }
-
-    }
-
-   if(sess)
-   {
-       return sess;
-   }
     return NULL;
-
 }
 
 

@@ -9,6 +9,9 @@
 
 /* Open5GS includes */
 
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include "ogs-sbi.h"
 #include "test-common.h"
 
@@ -75,6 +78,8 @@ static void qosmon_gate_func(abts_case *tc, void *data);
 static void qosmon_merge_func(abts_case *tc, void *data);
 static void qosmon_report_func(abts_case *tc, void *data);
 static void qosmon_sub_component_func(abts_case *tc, void *data);
+static void update_with_pending_sibling_func(abts_case *tc, void *data);
+static void update_of_pending_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -150,6 +155,8 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, qosmon_merge_func, NULL);
     abts_run_test(suite, qosmon_report_func, NULL);
     abts_run_test(suite, qosmon_sub_component_func, NULL);
+    abts_run_test(suite, update_with_pending_sibling_func, NULL);
+    abts_run_test(suite, update_of_pending_func, NULL);
 
     return suite;
 }
@@ -3328,4 +3335,71 @@ static void test_15819e775354_volperue_of_the_create_is_the_volumes_and_the_dura
     ABTS_INT_EQUAL(tc, 0, w.calls);
 
     bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/*
+ * Run fn in a child process and return its exit status, or -1 if the child was killed by a signal (-2: no child): a crash of the call that is
+ * examined is a failed assertion of the test and not the end of the run of the whole suite.
+ */
+static int in_child(int (*fn)(void *), void *arg)
+{
+    pid_t pid;
+    int status = 0;
+
+    fflush(NULL);
+    pid = fork();
+    if (pid < 0) return -2;
+    if (pid == 0) _exit(fn(arg));
+    if (waitpid(pid, &status, 0) != pid) return -2;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+typedef struct update_args_s {
+    pcf_app_session_t *sess;
+    OpenAPI_list_t *media;
+} update_args_t;
+
+static int update_in_child(void *arg)
+{
+    const update_args_t *args = arg;
+
+    return pcf_session_update_app_session(args->sess, args->media) ? 0 : 1;
+}
+
+/*
+ * An update goes to the application session context that is asked for, whatever the other application sessions of the PCF session are doing: one that
+ * the PCF has not answered yet has no identifier (TS 29.514 clause 4.2.3.2: the update is sent to the resource of the context).
+ */
+static void update_with_pending_sibling_func(abts_case *tc, void *data)
+{
+    OpenAPI_list_t *media = media_component_rm_new();
+    pcf_app_session_t *pending = app_session_new("10.45.0.3", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    pcf_app_session_t *created = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    update_args_t args;
+
+    /* the one that was created, with a sibling before it that the PCF has not answered yet */
+    created->pcf_app_session_id = ogs_strdup("42");
+    args.sess = created;
+    args.media = media;
+    ABTS_INT_EQUAL(tc, 0, in_child(update_in_child, &args));
+    _pcf_app_session_free(created);
+    _pcf_app_session_free(pending);
+    pcf_media_components_rm_free(media);
+}
+
+/* An update of a context that the PCF has not created yet is refused and nothing is sent: the update needs the URI of the resource of the context */
+static void update_of_pending_func(abts_case *tc, void *data)
+{
+    OpenAPI_list_t *media = media_component_rm_new();
+    pcf_app_session_t *created = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    pcf_app_session_t *pending = app_session_new("10.45.0.3", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    update_args_t args;
+
+    created->pcf_app_session_id = ogs_strdup("42");
+    args.sess = pending;
+    args.media = media;
+    ABTS_INT_EQUAL(tc, 1, in_child(update_in_child, &args));
+    _pcf_app_session_free(pending);
+    _pcf_app_session_free(created);
+    pcf_media_components_rm_free(media);
 }
