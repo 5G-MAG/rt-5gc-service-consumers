@@ -77,8 +77,9 @@ bool _bsf_process_event(ogs_event_t *e)
                                 response->h.method = method;
 
                                 rv = ogs_sbi_parse_response(&message, response);
-                                if (rv != OGS_OK) {
-                                    ogs_error("Failed to parse response");
+                                if (rv != OGS_OK || !message.SearchResult) {
+                                    /* the discovery of the NRF answers with a SearchResult: without one no BSF can be taken from the answer */
+                                    ogs_error("Failed to parse response, or no SearchResult in it");
                                     /* the requester is told that there is no binding, and the request is released */
                                     _bsf_client_sess_retrieve_callback_call(sess, NULL);
                                     ogs_sbi_xact_remove(xact);
@@ -135,8 +136,9 @@ bool _bsf_process_event(ogs_event_t *e)
                             response->h.method = method;
 
                             rv = ogs_sbi_parse_response(&message, response);
-                            if (rv != OGS_OK) {
-                                ogs_error("Failed to parse response");
+                            if (rv != OGS_OK || !message.PcfBinding) {
+                                /* a 200 carries the PcfBinding (TS 29.521 clause 4.2.4.2); one without it is no answer that can be used */
+                                ogs_error("Failed to parse response, or no PcfBinding in it");
                                 /* the requester is told that there is no binding, and the request is released */
                                 _bsf_client_sess_retrieve_callback_call(sess, NULL);
                                 ogs_sbi_xact_remove(xact);

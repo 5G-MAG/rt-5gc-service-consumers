@@ -34,6 +34,8 @@ static void ipv6_request_func(abts_case *tc, void *data);
 static void expiry_func(abts_case *tc, void *data);
 static void no_client_func(abts_case *tc, void *data);
 static void no_nrf_func(abts_case *tc, void *data);
+static void empty_ok_func(abts_case *tc, void *data);
+static void nrf_empty_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
 {
@@ -65,6 +67,8 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, expiry_func, NULL);
     abts_run_test(suite, no_client_func, NULL);
     abts_run_test(suite, no_nrf_func, NULL);
+    abts_run_test(suite, empty_ok_func, NULL);
+    abts_run_test(suite, nrf_empty_func, NULL);
 
     return suite;
 }
@@ -288,9 +292,11 @@ static void nrf_answer(abts_case *tc, ogs_sbi_xact_t *xact, const char *content)
     response->status = 200;
     response->h.method = ogs_strdup(OGS_SBI_HTTP_METHOD_GET);
     response->h.uri = ogs_strdup("http://127.0.0.10:7777/nnrf-disc/v1/nf-instances");
-    response->http.content = ogs_strdup(content);
-    response->http.content_length = strlen(content);
-    ogs_sbi_header_set(response->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    if (content) {
+        response->http.content = ogs_strdup(content);
+        response->http.content_length = strlen(content);
+        ogs_sbi_header_set(response->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    }
     e->sbi.response = response;
     e->sbi.data = OGS_UINT_TO_POINTER(xact->id);
     e->sbi.state = OGS_OK;
@@ -361,6 +367,60 @@ static void no_nrf_func(abts_case *tc, void *data)
     ABTS_INT_EQUAL(tc, 0, outcome.http_status);
     ABTS_TRUE(tc, !outcome.binding);
     ABTS_INT_EQUAL(tc, 0, (int)ogs_list_count(&_bsf_client_self()->active_sessions_list));
+    ogs_freeaddrinfo(ue);
+}
+
+/*
+ * TS 29.521 clause 4.2.4.2: the 200 carries the PcfBinding. An answer of 200 that has none (or has one that cannot be read) is not an answer
+ * that the requester can use, so it is reported as the answers that cannot be used are (status 0, no binding, as the header says), and it is not
+ * kept in the cache.
+ */
+static void empty_ok_func(abts_case *tc, void *data)
+{
+    static const char *contents[] = {NULL, "", "not json", "{}", "{\"dnn\":\"internet\"}"};
+    ogs_sockaddr_t *ue = NULL;
+    size_t i;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&ue, AF_UNSPEC, "10.45.0.6", 0, 0));
+    for (i = 0; i < sizeof(contents) / sizeof(contents[0]); i++) {
+        outcome_t outcome;
+
+        memset(&outcome, 0, sizeof(outcome));
+        answer_cached(tc, request_new(tc, ue, NULL, &outcome), 200, contents[i], "max-age=60");
+        ABTS_INT_EQUAL(tc, 1, outcome.calls);
+        ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+        ABTS_TRUE(tc, !outcome.binding);
+        ABTS_TRUE(tc, _bsf_client_pcf_bindings_from_cache(ue) == NULL);
+    }
+    ogs_freeaddrinfo(ue);
+}
+
+/*
+ * The same for the answer of the NRF to the discovery: a 200 that has no SearchResult that can be read is not one that a BSF can be taken from, and the
+ * request ends as one whose BSF cannot be found.
+ */
+static void nrf_empty_func(abts_case *tc, void *data)
+{
+    static const char *contents[] = {NULL, "", "not json", "{}"};
+    ogs_sockaddr_t *ue = NULL;
+    size_t i;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&ue, AF_UNSPEC, "10.45.0.7", 0, 0));
+    for (i = 0; i < sizeof(contents) / sizeof(contents[0]); i++) {
+        outcome_t outcome;
+        ogs_sbi_xact_t *xact;
+        bsf_client_sess_t *sess;
+
+        memset(&outcome, 0, sizeof(outcome));
+        xact = request_new(tc, ue, NULL, &outcome);
+        sess = ogs_container_of(xact->sbi_object, bsf_client_sess_t, sbi);
+        nrf_answer(tc, xact, contents[i]);
+        ABTS_INT_EQUAL(tc, 1, outcome.calls);
+        ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+        ABTS_TRUE(tc, !outcome.binding);
+        ABTS_TRUE(tc, !_bsf_client_context_active_sessions_exists(sess));
+        if (_bsf_client_context_active_sessions_exists(sess)) _bsf_client_sess_free(sess);
+    }
     ogs_freeaddrinfo(ue);
 }
 
