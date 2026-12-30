@@ -86,6 +86,7 @@ static void subscribe_refused_func(abts_case *tc, void *data);
 static void short_path_func(abts_case *tc, void *data);
 static void bdt_relative_location_func(abts_case *tc, void *data);
 static void odd_answers_func(abts_case *tc, void *data);
+static void odd_notifications_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -169,6 +170,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, short_path_func, NULL);
     abts_run_test(suite, bdt_relative_location_func, NULL);
     abts_run_test(suite, odd_answers_func, NULL);
+    abts_run_test(suite, odd_notifications_func, NULL);
 
     return suite;
 }
@@ -3909,5 +3911,83 @@ static void odd_answers_func(abts_case *tc, void *data)
                 ABTS_INT_EQUAL(tc, 0, in_child(odd_bdt_in_child, &odd));
             }
         }
+    }
+}
+
+/* An application session context with its notification URL, and a client that reaches the notification server (plain HTTP, on the loopback interface) */
+static bool notification_endpoint(abts_case *tc, outcome_t *outcome, pcf_app_session_t **sess, ogs_sbi_client_t **client)
+{
+    ue_network_identifier_t ue;
+    ogs_sockaddr_t *address = NULL;
+    const char *url;
+    unsigned int port = 0;
+    int j, found = 0;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "10.45.0.2", 0, 0));
+    memset(&ue, 0, sizeof(ue));
+    ue.address = address;
+    *sess = _pcf_app_session_new(session, &ue, PCF_APP_SESSION_EVENT_TYPE_QOS_NOTIF | PCF_APP_SESSION_EVENT_TYPE_QOS_MONITORING |
+                                 PCF_APP_SESSION_EVENT_TYPE_USAGE_REPORT, counting_callback, outcome, NULL, NULL);
+    ogs_freeaddrinfo(address);
+    ogs_assert(*sess);
+    (*sess)->pcf_app_session_id = ogs_strdup("42");
+
+    ogs_sbi_self()->tls.server.scheme = OpenAPI_uri_scheme_http;
+    url = _pcf_app_session_get_notif_url(*sess);
+    ABTS_PTR_NOTNULL(tc, url);
+    if (!url) return false;
+    for (j = 0; url[j]; j++)
+        if (url[j] == ':' && url[j + 1] >= '0' && url[j + 1] <= '9') { port = (unsigned int)atoi(url + j + 1); found = 1; }
+    ABTS_TRUE(tc, found);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "127.0.0.1", port, 0));
+    *client = ogs_sbi_client_add(OpenAPI_uri_scheme_http, NULL, 0, address, NULL);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, *client);
+    return *client != NULL;
+}
+
+/*
+ * What the PCF posts to the notification URI is not always what its API says either: a notification or a termination request with no body, with a body
+ * that is not JSON or is not the data type, is answered (with 204, or with 400 where the body is needed and cannot be used) and the application goes on.
+ */
+static void odd_notifications_func(abts_case *tc, void *data)
+{
+    static const char *bodies[] = {NULL, "", "not json", "[]", "null", "{}", "{\"evSubsUri\":\"x\"}", "{\"evSubsUri\":\"x\",\"evNotifs\":[]}",
+                                   "{\"evSubsUri\":\"x\",\"evNotifs\":null}", "{\"evSubsUri\":\"x\",\"evNotifs\":[{}]}",
+                                   "{\"evSubsUri\":\"x\",\"evNotifs\":[{\"event\":\"QOS_NOTIF\"},null]}",
+                                   "{\"evSubsUri\":\"x\",\"evNotifs\":[{\"event\":\"QOS_MONITORING\",\"qosMonReports\":[{}]}]}",
+                                   "{\"evSubsUri\":\"x\",\"evNotifs\":[{\"event\":\"USAGE_REPORT\",\"usgRpts\":[{}]}]}"};
+    size_t i;
+
+    for (i = 0; i < sizeof(bodies) / sizeof(bodies[0]); i++) {
+        outcome_t outcome;
+        pcf_app_session_t *sess = NULL;
+        ogs_sbi_client_t *client = NULL;
+        char *uri;
+        int status;
+
+        memset(&outcome, 0, sizeof(outcome));
+        if (!notification_endpoint(tc, &outcome, &sess, &client)) { if (sess) _pcf_app_session_free(sess); return; }
+
+        uri = ogs_msprintf("%s/notify", _pcf_app_session_get_notif_url(sess));
+        status = post_to(tc, client, uri, bodies[i]);
+        ABTS_TRUE(tc, status == 204 || status == 400);
+        ogs_free(uri);
+        ABTS_TRUE(tc, _pcf_app_session_exists(sess));
+
+        /* the termination request is answered with 204 whatever its body is, and the context is ended */
+        uri = ogs_msprintf("%s/terminate", _pcf_app_session_get_notif_url(sess));
+        ABTS_INT_EQUAL(tc, 204, post_to(tc, client, uri, bodies[i]));
+        ogs_free(uri);
+        {
+            bool never = false;
+            ogs_time_t end = ogs_time_now() + ogs_time_from_msec(3000);
+
+            while (_pcf_app_session_exists(sess) && ogs_time_now() < end)
+                run_events(&never, 50);
+        }
+        ABTS_TRUE(tc, !_pcf_app_session_exists(sess));
+        if (_pcf_app_session_exists(sess)) _pcf_app_session_free(sess);
+        ogs_sbi_client_remove(client);
     }
 }
