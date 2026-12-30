@@ -89,6 +89,9 @@ bool _bsf_process_event(ogs_event_t *e)
                                     return true;
                                 }
 
+                                /* a result that cannot be cached (validityPeriod 0, TS 29.510 table 6.2.6.2.2-1) still names the BSFs; the handler of Open5GS asserts on 0 */
+                                if (message.SearchResult->validity_period == 0)
+                                    message.SearchResult->validity_period = 1;
                                 ogs_nnrf_disc_handle_nf_discover_search_result(message.SearchResult);
                                 nf_instance = ogs_sbi_nf_instance_find_by_service(xact->service_name, xact->requester_nf_type);
                                 if (!nf_instance) {

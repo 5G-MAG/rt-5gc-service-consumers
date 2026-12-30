@@ -9,6 +9,9 @@
 
 /* Open5GS includes */
 
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include "ogs-sbi.h"
 #include "test-common.h"
 
@@ -40,6 +43,7 @@ static void date_func(abts_case *tc, void *data);
 static void time_string_func(abts_case *tc, void *data);
 static void nrf_empty_func(abts_case *tc, void *data);
 static void configuration_clear_func(abts_case *tc, void *data);
+static void nrf_validity_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
 {
@@ -76,6 +80,7 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, time_string_func, NULL);
     abts_run_test(suite, nrf_empty_func, NULL);
     abts_run_test(suite, configuration_clear_func, NULL);
+    abts_run_test(suite, nrf_validity_func, NULL);
 
     return suite;
 }
@@ -517,6 +522,63 @@ static void configuration_clear_func(abts_case *tc, void *data)
 
     ABTS_TRUE(tc, !_bsf_configuration_notification_listeners_exist(&config));
     ABTS_TRUE(tc, !_bsf_configuration_servers_exist(&config));
+}
+
+/*
+ * Run fn in a child process and return its exit status, or -1 if the child was killed by a signal (-2: no child): a crash of the call that is
+ * examined is a failed assertion of the test and not the end of the run of the whole suite.
+ */
+static int in_child(int (*fn)(void *), void *arg)
+{
+    pid_t pid;
+    int status = 0;
+
+    fflush(NULL);
+    pid = fork();
+    if (pid < 0) return -2;
+    if (pid == 0) _exit(fn(arg));
+    if (waitpid(pid, &status, 0) != pid) return -2;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+typedef struct nrf_args_s {
+    abts_case *tc;
+    const char *content;
+} nrf_args_t;
+
+/* One request that waits for the answer of the NRF, which has the content that is given: 0 if the requester was told once that there is no binding */
+static int nrf_in_child(void *arg)
+{
+    const nrf_args_t *args = arg;
+    ogs_sockaddr_t *ue = NULL;
+    outcome_t outcome;
+    ogs_sbi_xact_t *xact;
+
+    if (OGS_OK != ogs_getaddrinfo(&ue, AF_UNSPEC, "10.45.0.8", 0, 0)) return 10;
+    memset(&outcome, 0, sizeof(outcome));
+    xact = request_new(args->tc, ue, NULL, &outcome);
+    if (!xact) return 11;
+    nrf_answer(args->tc, xact, args->content);
+    return (outcome.calls == 1 && outcome.http_status == 0 && !outcome.binding) ? 0 : 12;
+}
+
+/*
+ * The validityPeriod of a SearchResult is the time in seconds that the result can be cached (TS 29.510 table 6.2.6.2.2-1) and nothing in the text
+ * keeps it from being 0: a result that cannot be cached still names the NFs that match. An answer of the NRF with that value is handled as any other
+ * (here, with no BSF in it: the request ends as one whose BSF cannot be found).
+ */
+static void nrf_validity_func(abts_case *tc, void *data)
+{
+    static const char *contents[] = {"{\"validityPeriod\":0,\"nfInstances\":[]}", "{\"validityPeriod\":1,\"nfInstances\":[]}"};
+    size_t i;
+
+    for (i = 0; i < sizeof(contents) / sizeof(contents[0]); i++) {
+        nrf_args_t args;
+
+        args.tc = tc;
+        args.content = contents[i];
+        ABTS_INT_EQUAL(tc, 0, in_child(nrf_in_child, &args));
+    }
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

@@ -4229,7 +4229,9 @@ static void bdt_discovery_answer_func(abts_case *tc, void *data)
         "\"nfType\":\"PCF\",\"nfStatus\":\"REGISTERED\",\"ipv4Addresses\":[\"127.0.0.13\"],\"nfServices\":[{\"serviceInstanceId\":\"1\","
         "\"serviceName\":\"npcf-bdtpolicycontrol\",\"versions\":[{\"apiVersionInUri\":\"v2\",\"apiFullVersion\":\"2.0.0\"}],\"scheme\":\"http\","
         "\"nfServiceStatus\":\"REGISTERED\",\"ipEndPoints\":[{\"ipv4Address\":\"127.0.0.13\",\"port\":7777}]}]}]}";
-    static const char *contents[] = {NULL, "", "not json", "{}", "[]", no_pcf, other_version};
+    /* the validityPeriod of a SearchResult is the time that it can be cached, and 0 is one that cannot (TS 29.510 table 6.2.6.2.2-1) */
+    static const char zero_validity[] = "{\"validityPeriod\":0,\"nfInstances\":[]}";
+    static const char *contents[] = {NULL, "", "not json", "{}", "[]", no_pcf, other_version, zero_validity};
     size_t i;
 
     for (i = 0; i < sizeof(contents) / sizeof(contents[0]); i++) {

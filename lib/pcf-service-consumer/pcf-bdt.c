@@ -672,6 +672,9 @@ static void discovered_nf_instance(pcf_bdt_policy_t *policy, ogs_sbi_xact_t *xac
     response->h.method = method;
     /* the discovery of the NRF answers with a SearchResult: without one no PCF can be taken from the answer */
     if (ogs_sbi_parse_response(&message, response) == OGS_OK && message.SearchResult) {
+        /* a result that cannot be cached (validityPeriod 0, TS 29.510 table 6.2.6.2.2-1) still names the PCFs; the handler of Open5GS asserts on 0 */
+        if (message.SearchResult->validity_period == 0)
+            message.SearchResult->validity_period = 1;
         ogs_nnrf_disc_handle_nf_discover_search_result(message.SearchResult);
         nf_instance = ogs_sbi_nf_instance_find_by_service(xact->service_name, xact->requester_nf_type);
     }
