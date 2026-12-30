@@ -376,6 +376,7 @@ bool _pcf_process_event(ogs_event_t *e)
                 ogs_warn("Timeout connecting to the PCF - app session unchanged");
                 if (sess) {
                     _pcf_app_session_set_answer(sess, 0, NULL);
+                    if (sess->operation == PCF_APP_SESSION_OP_EVENTS) _pcf_app_session_events_refused(sess);
                     if (sess->operation == PCF_APP_SESSION_OP_CREATE)
                         pcf_app_sess_remove(sess);
                     else if (sess->operation != PCF_APP_SESSION_OP_NONE)
@@ -392,6 +393,7 @@ bool _pcf_process_event(ogs_event_t *e)
                 }
                 if (sess) {
                     _pcf_app_session_set_answer(sess, 0, NULL);
+                    if (sess->operation == PCF_APP_SESSION_OP_EVENTS) _pcf_app_session_events_refused(sess);
                     if (sess->operation == PCF_APP_SESSION_OP_UPDATE || sess->operation == PCF_APP_SESSION_OP_EVENTS) {
                         /*
                          * The request did not get to the PCF, or was cut off: the application session context in the PCF is as it was (as after a time

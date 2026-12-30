@@ -100,6 +100,8 @@ void _pcf_app_session_free(pcf_app_session_t *app_session)
         OpenAPI_app_session_context_free(app_session->pcf_app_session_context_received);
     if (app_session->pcf_app_session_context_updates)
         OpenAPI_app_session_context_update_data_patch_free(app_session->pcf_app_session_context_updates);
+    if (app_session->events_before.ev_subsc)
+        OpenAPI_events_subsc_req_data_free(app_session->events_before.ev_subsc);
 
     ogs_free(app_session);
 }

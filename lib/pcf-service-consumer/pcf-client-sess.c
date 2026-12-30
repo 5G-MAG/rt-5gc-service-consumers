@@ -343,6 +343,64 @@ void _pcf_app_session_clear_events(pcf_app_session_t *sess)
     _pcf_app_session_remove_event_notification(sess, 0x7fffffff, NULL, NULL);
 }
 
+/* The events that the context holds, as a copy of its own: NULL if it holds none */
+OpenAPI_events_subsc_req_data_t *_pcf_app_session_events_copy(pcf_app_session_t *sess)
+{
+    if (!sess || !sess->pcf_app_session_context_requested || !sess->pcf_app_session_context_requested->asc_req_data ||
+            !sess->pcf_app_session_context_requested->asc_req_data->ev_subsc)
+        return NULL;
+    return OpenAPI_events_subsc_req_data_copy(NULL, sess->pcf_app_session_context_requested->asc_req_data->ev_subsc);
+}
+
+void _pcf_app_session_events_hold(pcf_app_session_t *sess, OpenAPI_events_subsc_req_data_t *before)
+{
+    if (!sess) return;
+    if (sess->events_before.pending) {
+        /* an earlier request waits for its answer: what the context held then is what comes back if the PCF refuses */
+        if (before) OpenAPI_events_subsc_req_data_free(before);
+        return;
+    }
+    sess->events_before.pending = true;
+    sess->events_before.ev_subsc = before;
+}
+
+void _pcf_app_session_events_accepted(pcf_app_session_t *sess)
+{
+    pcf_event_notification_t *node;
+
+    if (!sess) return;
+    ogs_list_for_each(&sess->pcf_event_notifications, node)
+        node->pending = false;
+    if (sess->events_before.ev_subsc) OpenAPI_events_subsc_req_data_free(sess->events_before.ev_subsc);
+    sess->events_before.ev_subsc = NULL;
+    sess->events_before.pending = false;
+}
+
+void _pcf_app_session_events_refused(pcf_app_session_t *sess)
+{
+    OpenAPI_app_session_context_req_data_t *asc_req_data;
+    pcf_event_notification_t *node, *next;
+
+    if (!sess || !sess->events_before.pending) return;
+
+    asc_req_data = sess->pcf_app_session_context_requested ? sess->pcf_app_session_context_requested->asc_req_data : NULL;
+    if (asc_req_data) {
+        if (asc_req_data->ev_subsc) OpenAPI_events_subsc_req_data_free(asc_req_data->ev_subsc);
+        asc_req_data->ev_subsc = sess->events_before.ev_subsc;
+    } else if (sess->events_before.ev_subsc) {
+        OpenAPI_events_subsc_req_data_free(sess->events_before.ev_subsc);
+    }
+    sess->events_before.ev_subsc = NULL;
+    sess->events_before.pending = false;
+
+    ogs_list_for_each_safe(&sess->pcf_event_notifications, next, node) {
+        if (node->pending) {
+            ogs_list_remove(&sess->pcf_event_notifications, node);
+            ogs_free(node);
+        }
+    }
+}
+
 void _pcf_app_sess_event_notifications_remove(pcf_app_session_t *sess)
 {
     pcf_event_notification_t *pcf_event_notif, *next = NULL;

@@ -82,6 +82,7 @@ static void update_with_pending_sibling_func(abts_case *tc, void *data);
 static void update_of_pending_func(abts_case *tc, void *data);
 static void notification_release_func(abts_case *tc, void *data);
 static void no_answer_func(abts_case *tc, void *data);
+static void subscribe_refused_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -161,6 +162,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, update_of_pending_func, NULL);
     abts_run_test(suite, notification_release_func, NULL);
     abts_run_test(suite, no_answer_func, NULL);
+    abts_run_test(suite, subscribe_refused_func, NULL);
 
     return suite;
 }
@@ -3550,4 +3552,127 @@ static void no_answer_func(abts_case *tc, void *data)
         if (cases[i].kept) ABTS_TRUE(tc, _pcf_app_session_exists(sess));
         if (_pcf_app_session_exists(sess)) _pcf_app_session_free(sess);
     }
+}
+
+typedef struct events_wait_s {
+    const outcome_t *outcome;
+    int calls;
+} events_wait_t;
+
+static bool events_answered(void *context)
+{
+    const events_wait_t *wait = context;
+
+    return wait->outcome->calls >= wait->calls;
+}
+
+/* One subscription to an event through the library; the PCF of the test answers with the status (an answer with a body for an error); returns what the call returned */
+static bool subscribe_and_wait(abts_case *tc, pcf_double_t *pcf, pcf_app_session_t *sess, outcome_t *outcome, OpenAPI_npcf_af_event_e event, int status)
+{
+    OpenAPI_events_subsc_req_data_t *subsc = subsc_new(1, &event);
+    events_wait_t wait;
+    bool rv;
+
+    pcf->answer_status = status;
+    pcf->answer_body = status >= 300 ? "{\"title\":\"Internal Server Error\",\"status\":500}" : NULL;
+    wait.outcome = outcome;
+    wait.calls = outcome->calls + 1;
+    rv = pcf_app_session_subscribe_event(sess, subsc, counting_callback, outcome);
+    pump(pcf, events_answered, &wait);
+    subsc_free(subsc);
+    return rv;
+}
+
+/*
+ * A subscription to events that the PCF did not accept, or did not answer, is not held by the library as if it were one: the PUT request carries the
+ * complete list of the subscribed events (TS 29.514 clause 4.2.6.2), so a later request for the same event has to send it again, and the
+ * callback registered for it is not left for an event that the PCF does not report.
+ */
+static void subscribe_refused_func(abts_case *tc, void *data)
+{
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    pcf_app_session_t *sess;
+    pcf_app_session_options_t options;
+    ogs_sbi_request_t *request;
+    outcome_t outcome;
+    int callbacks;
+
+    sess = app_session_new_on(pcf_session, "10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    memset(&options, 0, sizeof(options));
+    request = pcf_policyauthorization_request_create(sess, NULL, &options);
+    if (request) ogs_sbi_request_free(request);
+    sess->pcf_app_session_id = ogs_strdup("42");
+    sess->policyauthorization_features = PCF_LIB_FEATURES;
+    memset(&outcome, 0, sizeof(outcome));
+    sess->result.callback = result_callback;
+    sess->result.user_data = &outcome;
+
+    /* an event that the PCF accepted */
+    ABTS_TRUE(tc, subscribe_and_wait(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_QOS_NOTIF, 204));
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_TRUE(tc, outcome.success);
+    ABTS_STR_EQUAL(tc, "PUT", pcf.method);
+    callbacks = (int)ogs_list_count(&sess->pcf_event_notifications);
+    ABTS_INT_EQUAL(tc, 1, put_events(tc, sess));
+
+    /* one that the PCF refused: the events and the callbacks are as they were */
+    ABTS_TRUE(tc, subscribe_and_wait(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_USAGE_REPORT, 500));
+    ABTS_INT_EQUAL(tc, 2, outcome.calls);
+    ABTS_TRUE(tc, !outcome.success);
+    ABTS_INT_EQUAL(tc, 2, pcf.requests);
+    ABTS_INT_EQUAL(tc, callbacks, (int)ogs_list_count(&sess->pcf_event_notifications));
+    ABTS_INT_EQUAL(tc, 1, put_events(tc, sess));
+
+    /* the same event again is sent again, and now accepted: it is held */
+    ABTS_TRUE(tc, subscribe_and_wait(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_USAGE_REPORT, 204));
+    ABTS_INT_EQUAL(tc, 3, outcome.calls);
+    ABTS_TRUE(tc, outcome.success);
+    ABTS_INT_EQUAL(tc, 3, pcf.requests);
+    ABTS_INT_EQUAL(tc, callbacks + 1, (int)ogs_list_count(&sess->pcf_event_notifications));
+    ABTS_INT_EQUAL(tc, 2, put_events(tc, sess));
+
+    /* a PCF that cannot be reached (nothing listens at the address of the PCF session of the test): the same */
+    _pcf_app_session_free(sess);
+    sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+    memset(&options, 0, sizeof(options));
+    request = pcf_policyauthorization_request_create(sess, NULL, &options);
+    if (request) ogs_sbi_request_free(request);
+    sess->pcf_app_session_id = ogs_strdup("42");
+    sess->policyauthorization_features = PCF_LIB_FEATURES;
+    memset(&outcome, 0, sizeof(outcome));
+    sess->result.callback = result_callback;
+    sess->result.user_data = &outcome;
+    callbacks = (int)ogs_list_count(&sess->pcf_event_notifications);
+    ABTS_TRUE(tc, subscribe_and_wait(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_USAGE_REPORT, 204));
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_TRUE(tc, !outcome.success);
+    ABTS_INT_EQUAL(tc, callbacks, (int)ogs_list_count(&sess->pcf_event_notifications));
+    ABTS_TRUE(tc, sess->pcf_app_session_context_requested->asc_req_data->ev_subsc == NULL);
+    ABTS_TRUE(tc, subscribe_and_wait(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_USAGE_REPORT, 204));
+    ABTS_INT_EQUAL(tc, 2, outcome.calls);
+
+    /* and a PCF that does not answer in time: the request is made as the library makes it, and the end of its time comes */
+    {
+        static const OpenAPI_npcf_af_event_e usage[] = {OpenAPI_npcf_af_event_QOS_NOTIF};
+        OpenAPI_events_subsc_req_data_t *subsc = subsc_new(1, usage);
+        pcf_event_notification_t *node;
+
+        callbacks = (int)ogs_list_count(&sess->pcf_event_notifications);
+        _pcf_app_session_events_hold(sess, _pcf_app_session_events_copy(sess));
+        _pcf_app_session_add_event_notification(sess, PCF_APP_SESSION_EVENT_TYPE_QOS_NOTIF, counting_callback, &outcome);
+        node = ogs_list_last(&sess->pcf_event_notifications);
+        node->pending = true;
+        ABTS_INT_EQUAL(tc, 1, merge_event_subsc_to_app_session_context(sess, subsc));
+        subsc_free(subsc);
+        ABTS_INT_EQUAL(tc, 1, put_events(tc, sess));
+        sess->operation = PCF_APP_SESSION_OP_EVENTS;
+        no_answer_with(tc, sess, OGS_TIMEUP);
+        ABTS_INT_EQUAL(tc, 3, outcome.calls);
+        ABTS_INT_EQUAL(tc, callbacks, (int)ogs_list_count(&sess->pcf_event_notifications));
+        ABTS_TRUE(tc, sess->pcf_app_session_context_requested->asc_req_data->ev_subsc == NULL);
+    }
+
+    _pcf_app_session_free(sess);
+    bdt_pcf_stop(&pcf, pcf_session);
 }

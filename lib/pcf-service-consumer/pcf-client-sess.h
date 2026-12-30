@@ -47,6 +47,15 @@ bool _pcf_client_sess_notification_callback_set(pcf_app_session_t *sess, pcf_app
 void _pcf_app_sess_event_notifications_remove(pcf_app_session_t *sess);
 /* The events subscription of the application session is gone from the PCF: the events and the callbacks for them are dropped */
 void _pcf_app_session_clear_events(pcf_app_session_t *sess);
+/*
+ * An events subscription is held by the application session from the moment that its PUT request is sent, so that the answer of the PCF can come
+ * after it: _pcf_app_session_events_hold() keeps what the session held before (when no earlier request waits for its answer), _pcf_app_session_events_accepted()
+ * drops it and _pcf_app_session_events_refused() brings it back, with the callbacks that were registered since then
+ */
+OpenAPI_events_subsc_req_data_t *_pcf_app_session_events_copy(pcf_app_session_t *sess);
+void _pcf_app_session_events_hold(pcf_app_session_t *sess, OpenAPI_events_subsc_req_data_t *before);
+void _pcf_app_session_events_accepted(pcf_app_session_t *sess);
+void _pcf_app_session_events_refused(pcf_app_session_t *sess);
 
 bool _pcf_client_app_sess_context_updates_set(pcf_app_session_t *sess, OpenAPI_app_session_context_update_data_patch_t *AppSessionContext);
 

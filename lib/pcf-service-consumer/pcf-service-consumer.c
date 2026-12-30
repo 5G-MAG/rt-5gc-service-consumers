@@ -279,6 +279,9 @@ bool pcf_app_session_subscribe_event(pcf_app_session_t *app_session,
     bool rv;
     int merged = 0;
     int events_mask;
+    bool added;
+    pcf_event_notification_t *node;
+    OpenAPI_events_subsc_req_data_t *before;
 
     char what[96];
 
@@ -293,27 +296,36 @@ bool pcf_app_session_subscribe_event(pcf_app_session_t *app_session,
     }
 
     events_mask = events_subsc_req_data_to_events_mask(evt_subsc_req);
-    _pcf_app_session_add_event_notification(app_session, events_mask, callback, user_data);
+    /* the PUT request carries all the events (TS 29.514 clause 4.2.6.2): what is held now comes back if the PCF does not accept them */
+    before = _pcf_app_session_events_copy(app_session);
+    added = _pcf_app_session_add_event_notification(app_session, events_mask, callback, user_data);
+    node = added ? ogs_list_last(&app_session->pcf_event_notifications) : NULL;
 
     merged = merge_event_subsc_to_app_session_context(app_session, evt_subsc_req);
 
     if (merged) {
+        _pcf_app_session_events_hold(app_session, before);
+        if (node) node->pending = true;
+
         request = pcf_policyauthorization_req_subscribe_event(app_session);
         if (!request) {
             ogs_error("The request to subscribe to events cannot be built");
+            _pcf_app_session_events_refused(app_session);
             return false;
         }
 
         app_session->operation = PCF_APP_SESSION_OP_EVENTS;
         rv =  ogs_sbi_client_send_request(app_session->pcf_session->client, client_notify_cb, request, app_session);
 
-        if (rv == false){
-            ogs_error("Error sending request to delete");
-	}
-
         ogs_sbi_request_free(request);
-
-    }   
+        if (rv == false){
+            ogs_error("Error sending the request to subscribe to events");
+            _pcf_app_session_events_refused(app_session);
+            return false;
+        }
+    } else if (before) {
+        OpenAPI_events_subsc_req_data_free(before);
+    }
 
     return true;
 }

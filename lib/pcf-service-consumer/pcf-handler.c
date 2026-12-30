@@ -123,6 +123,7 @@ void pcf_policyauthorization_subscribe_event(pcf_app_session_t *sess, ogs_sbi_me
          * and the callbacks registered for them go as well, so that a later subscription sends only the events it names.
          */
         if (response->status == OGS_SBI_HTTP_STATUS_NO_CONTENT) {
+            _pcf_app_session_events_accepted(sess);
             _pcf_app_session_clear_events(sess);
             if (!_pcf_app_session_change_callback_call(sess, false))
                 ogs_error("AppSessionContext change callback failed");
@@ -137,6 +138,7 @@ void pcf_policyauthorization_subscribe_event(pcf_app_session_t *sess, ogs_sbi_me
         (response->status == 200 && response->http.content)) {
         cJSON *evt_subsc_put_data;
 
+        _pcf_app_session_events_accepted(sess);
         evt_subsc_put_data = cJSON_Parse(response->http.content);
 	char *txt = cJSON_Print(evt_subsc_put_data);
         ogs_debug("Parsed JSON: %s", txt);
@@ -166,11 +168,14 @@ void pcf_policyauthorization_subscribe_event(pcf_app_session_t *sess, ogs_sbi_me
             if (json) cJSON_Delete(json);
         }
     } else if(response->status == 204) {
+        _pcf_app_session_events_accepted(sess);
         /* Notify App about AppSessionContext change */
         if (!_pcf_app_session_change_callback_call(sess, false)) {
             ogs_error("AppSessionContext change callback failed");
         }
     } else {
+        /* the events and the callbacks of the request that the PCF did not accept are not held (TS 29.514 clause 4.2.6.2) */
+        _pcf_app_session_events_refused(sess);
         /* Notify App about AppSessionContext change failure */
 	if (!_pcf_app_session_change_callback_call(sess, true)) {
             ogs_error("AppSessionContext change callback failed");

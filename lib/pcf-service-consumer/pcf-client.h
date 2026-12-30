@@ -47,6 +47,7 @@ typedef struct pcf_event_notification_s {
     pcf_app_session_notification_callback callback;
     int events;
     void *user_data;
+    bool pending;       /* registered with an events subscription that the PCF has not accepted yet */
 } pcf_event_notification_t;
 	
 typedef struct pcf_app_session_s {
@@ -103,6 +104,12 @@ typedef struct pcf_app_session_s {
     char *termination_cause;
 
     ogs_list_t pcf_event_notifications; // Nodes of this list are of type pcf_event_notification_t *
+
+    /* what the context held before the events subscription that the PCF has not answered yet: the PUT request carries all the events */
+    struct {
+        bool pending;
+        OpenAPI_events_subsc_req_data_t *ev_subsc;      /* NULL if the context had none */
+    } events_before;
 
     /* the callback for the QoS monitoring reports (pcf_app_session_options_t) */
     struct {
