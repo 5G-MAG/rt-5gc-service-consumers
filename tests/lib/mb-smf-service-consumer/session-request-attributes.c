@@ -1400,6 +1400,62 @@ static bool test_62315b7b37f5_ffafaa457ff5_subscription_is_posted_and_patched(un
 }
 
 /*
+ * Case d6282331577c: the StatusSubscribe request is a POST on the collection of the subscriptions of the MB-SMF
+ * (/mbs-sessions/subscriptions), not on an individual subscription, and its body is the StatusSubscribeReqData data structure,
+ * which carries the type of notifications that the consumer is interested in (its events) with the MBS session and the address
+ * that the notifications go to.
+ * Basis: TS 29.532 V19.3.0 clause 5.3.2.6.2: “1. The NF Service Consumer shall send a POST request to the resource URI representing the "/subscriptions" collection resource in the MB-SMF (/mbs-sessions/subscriptions). The request body shall include the data indicating the type of notifications that the NF Service Consumer is interested in receiving. The content of the POST request (StatusSubscribeReqData data structure, see clause 6.2.6.2.7) shall contain:”
+ */
+static bool test_d6282331577c_status_subscribe_is_a_post_of_its_data_on_the_subscriptions_collection(unit_test_ctx *ctx)
+{
+    _priv_mbs_session_t *session = __new_session(MBS_SERVICE_TYPE_MULTICAST);
+    _priv_mbs_status_subscription_t *subsc = __new_subscription(MBS_SESSION_EVENT_MBS_REL_TMGI_EXPIRY | MBS_SESSION_EVENT_BROADCAST_DELIVERY_STATUS,
+                                                                "http://127.0.0.1:7777/n/3");
+    ogs_sbi_request_t *req;
+    char path[128];
+    cJSON *body;
+    const cJSON *subscription, *events;
+    const char *content_type;
+
+    /* a subscription that already has an identifier is still created on the collection, not addressed as an individual resource */
+    session->id = ogs_strdup("session-9");
+    subsc->id = ogs_strdup("subscription-4");
+
+    req = _nmbsmf_mbs_session_build_status_subscription_create((void*)session, (void*)subsc);
+    UT_PTR_NOT_NULL(req);
+    UT_STR_EQUAL(req->h.method, OGS_SBI_HTTP_METHOD_POST);
+    UT_PTR_NOT_NULL(req->h.resource.component[0]);
+    UT_PTR_NOT_NULL(req->h.resource.component[1]);
+    UT_STR_NULL(req->h.resource.component[2]);
+    snprintf(path, sizeof(path), "/%s/%s", req->h.resource.component[0], req->h.resource.component[1]);
+    UT_STR_EQUAL(path, "/mbs-sessions/subscriptions");
+    content_type = req->http.headers ? ogs_sbi_header_get(req->http.headers, OGS_SBI_CONTENT_TYPE) : NULL;
+    UT_PTR_NOT_NULL(content_type);
+    UT_STR_EQUAL(content_type, "application/" "json");
+    body = __body_of(req);
+    UT_PTR_NOT_NULL(body);
+
+    /* the body is a StatusSubscribeReqData: the subscription, with the events, the MBS session and the notification address */
+    subscription = __get(body, "subscription");
+    UT_BOOL_TRUE(cJSON_IsObject(subscription));
+    events = __get(subscription, "eventList");
+    UT_BOOL_TRUE(cJSON_IsArray(events));
+    UT_INT_EQUAL(cJSON_GetArraySize((cJSON*)events), 2);
+    UT_BOOL_TRUE(__is_string(__get(cJSON_GetArrayItem((cJSON*)events, 0), "eventType"), "MBS_REL_TMGI_EXPIRY"));
+    UT_BOOL_TRUE(__is_string(__get(cJSON_GetArrayItem((cJSON*)events, 1), "eventType"), "BROADCAST_DELIVERY_STATUS"));
+    UT_PTR_NOT_NULL(__get(__get(subscription, "mbsSessionId"), "ssm"));
+    UT_BOOL_TRUE(__is_string(__get(subscription, "notifyUri"), "http://127.0.0.1:7777/n/3"));
+    UT_STATUS_SUBSCRIBE_VALID(body);
+    cJSON_Delete(body);
+
+    ogs_free(subsc->id);
+    subsc->id = NULL;
+    __free_subscription(subsc);
+    __delete_session(session);
+    return true;
+}
+
+/*
  * Case 94e6df5a1197: the update of a broadcast MBS session by the AF is a PATCH of the individual session that changes its MBS
  * service area and its service requirements: a media component that is added, one that is removed and the 5QI of one that
  * is kept are changes of the MBS service information, and a cell that is added is a change of the service area.
@@ -1521,6 +1577,8 @@ static const unit_test_t _tests[] = {
       .fn = test_5340e0a40961_multicast_creation_gives_state_and_start },
     { .name = "nmbsmf-mbs-session request [62315b7b37f5 ffafaa457ff5]: a subscription is created with a POST and updated with a PATCH",
       .fn = test_62315b7b37f5_ffafaa457ff5_subscription_is_posted_and_patched },
+    { .name = "nmbsmf-mbs-session request [d6282331577c]: the StatusSubscribe request is a POST of StatusSubscribeReqData on the subscriptions collection",
+      .fn = test_d6282331577c_status_subscribe_is_a_post_of_its_data_on_the_subscriptions_collection },
     { .name = "nmbsmf-mbs-session request [94e6df5a1197]: the update of a broadcast session changes its area and its service requirements",
       .fn = test_94e6df5a1197_broadcast_update_changes_area_and_service_requirements }
 };
