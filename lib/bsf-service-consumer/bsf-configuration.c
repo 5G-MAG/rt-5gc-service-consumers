@@ -41,7 +41,7 @@ void _bsf_configuration_clear(bsf_configuration_t *config)
     }
 
     ogs_list_for_each_safe(&config->bsf_servers_list, next, node) {
-        ogs_list_remove(&config->bsf_client_notification_listener_list, node);
+        ogs_list_remove(&config->bsf_servers_list, node);
         __connection_addr_free(node);
     }
 

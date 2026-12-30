@@ -15,6 +15,7 @@
 /* Local library includes (the internals are linked into this executable, see meson.build) */
 #include "bsf-service-consumer.h"
 #include "bsf-client-sess.h"
+#include "bsf-configuration.h"
 #include "context.h"
 #include "nbsf-management-build.h"
 #include "nbsf-process.h"
@@ -38,6 +39,7 @@ static void empty_ok_func(abts_case *tc, void *data);
 static void date_func(abts_case *tc, void *data);
 static void time_string_func(abts_case *tc, void *data);
 static void nrf_empty_func(abts_case *tc, void *data);
+static void configuration_clear_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
 {
@@ -73,6 +75,7 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, date_func, NULL);
     abts_run_test(suite, time_string_func, NULL);
     abts_run_test(suite, nrf_empty_func, NULL);
+    abts_run_test(suite, configuration_clear_func, NULL);
 
     return suite;
 }
@@ -493,6 +496,27 @@ static void time_string_func(abts_case *tc, void *data)
         ABTS_TRUE(tc, strstr(text, "08:12:31") != NULL);
         ogs_free(text);
     }
+}
+
+/*
+ * Clearing the configuration empties both lists: the addresses of the BSF servers are released with their own list, and the addresses of the
+ * notification listeners with theirs (neither list keeps the head of nodes that were released).
+ */
+static void configuration_clear_func(abts_case *tc, void *data)
+{
+    bsf_configuration_t config;
+
+    _bsf_configuration_init(&config);
+    ABTS_INT_EQUAL(tc, OGS_OK, _bsf_configuration_notification_listeners_add(&config, "127.0.0.1", 7000));
+    ABTS_INT_EQUAL(tc, OGS_OK, _bsf_configuration_server_add(&config, "127.0.0.2", 7001));
+    ABTS_INT_EQUAL(tc, OGS_OK, _bsf_configuration_server_add(&config, "127.0.0.3", 7002));
+    ABTS_TRUE(tc, _bsf_configuration_notification_listeners_exist(&config));
+    ABTS_TRUE(tc, _bsf_configuration_servers_exist(&config));
+
+    _bsf_configuration_clear(&config);
+
+    ABTS_TRUE(tc, !_bsf_configuration_notification_listeners_exist(&config));
+    ABTS_TRUE(tc, !_bsf_configuration_servers_exist(&config));
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:
