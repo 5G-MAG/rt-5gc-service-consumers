@@ -59,7 +59,12 @@ bool _bsf_client_local_process_event(ogs_event_t *e)
         switch (bsf_event->id) {
             case BSF_CLIENT_LOCAL_DISCOVER_AND_SEND:
                 ogs_debug("Discover & Send event");
-                _bsf_client_sess_discover_and_send(sess);
+                if (!_bsf_client_sess_discover_and_send(sess)) {
+                    /* the request cannot be sent (no NRF, no BSF to ask): it is released, with its transaction, and the requester is told */
+                    ogs_error("The request for the PCF binding cannot be sent");
+                    _bsf_client_sess_retrieve_callback_call(sess, NULL);
+                    _bsf_client_sess_free(sess);
+                }
                 break;
             default:
                 break;

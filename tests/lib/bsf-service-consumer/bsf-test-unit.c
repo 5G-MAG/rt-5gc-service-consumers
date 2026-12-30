@@ -32,6 +32,8 @@ static void cache_narrowed_func(abts_case *tc, void *data);
 static void result_status_func(abts_case *tc, void *data);
 static void ipv6_request_func(abts_case *tc, void *data);
 static void expiry_func(abts_case *tc, void *data);
+static void no_client_func(abts_case *tc, void *data);
+static void no_nrf_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
 {
@@ -61,6 +63,8 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, result_status_func, NULL);
     abts_run_test(suite, ipv6_request_func, NULL);
     abts_run_test(suite, expiry_func, NULL);
+    abts_run_test(suite, no_client_func, NULL);
+    abts_run_test(suite, no_nrf_func, NULL);
 
     return suite;
 }
@@ -272,6 +276,92 @@ static void expiry_func(abts_case *tc, void *data)
         ABTS_TRUE(tc, expiry <= after + ogs_time_from_sec(cases[i].seconds));
         ogs_sbi_response_free(response);
     }
+}
+
+/* The answer of the NRF to the discovery of a BSF, as the client of the library hands it over */
+static void nrf_answer(abts_case *tc, ogs_sbi_xact_t *xact, const char *content)
+{
+    ogs_event_t *e = ogs_event_new(OGS_EVENT_SBI_CLIENT);
+    ogs_sbi_response_t *response = ogs_sbi_response_new();
+
+    ogs_assert(e && response);
+    response->status = 200;
+    response->h.method = ogs_strdup(OGS_SBI_HTTP_METHOD_GET);
+    response->h.uri = ogs_strdup("http://127.0.0.10:7777/nnrf-disc/v1/nf-instances");
+    response->http.content = ogs_strdup(content);
+    response->http.content_length = strlen(content);
+    ogs_sbi_header_set(response->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    e->sbi.response = response;
+    e->sbi.data = OGS_UINT_TO_POINTER(xact->id);
+    e->sbi.state = OGS_OK;
+    ABTS_TRUE(tc, bsf_process_event(e));
+    ogs_event_free(e);
+}
+
+/*
+ * The callback is called exactly once for each request (the header of the library): also when the NRF has found a BSF that the request cannot be sent
+ * to, here one that offers the service only with another version in the URI (TS 29.510 table 6.1.6.2.3-1, versions), which the client of the
+ * request is looked up by. The request is released with its session.
+ */
+static void no_client_func(abts_case *tc, void *data)
+{
+    static const char *search_result = "{\"validityPeriod\":100,\"nfInstances\":[{\"nfInstanceId\":\"11111111-1111-4111-8111-111111111111\","
+        "\"nfType\":\"BSF\",\"nfStatus\":\"REGISTERED\",\"ipv4Addresses\":[\"127.0.0.14\"],\"nfServices\":[{\"serviceInstanceId\":\"1\","
+        "\"serviceName\":\"nbsf-management\",\"versions\":[{\"apiVersionInUri\":\"v2\",\"apiFullVersion\":\"2.0.0\"}],\"scheme\":\"http\","
+        "\"nfServiceStatus\":\"REGISTERED\",\"ipEndPoints\":[{\"ipv4Address\":\"127.0.0.14\",\"port\":7777}]}]}]}";
+    ogs_sockaddr_t *ue = NULL;
+    outcome_t outcome;
+    ogs_sbi_xact_t *xact;
+    bsf_client_sess_t *sess;
+
+    /* the clients of the NFs that the NRF names are plain HTTP here (the configuration of an NF sets this) */
+    ogs_sbi_self()->tls.client.scheme = OpenAPI_uri_scheme_http;
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&ue, AF_UNSPEC, "10.45.0.4", 0, 0));
+    memset(&outcome, 0, sizeof(outcome));
+    xact = request_new(tc, ue, NULL, &outcome);
+    sess = ogs_container_of(xact->sbi_object, bsf_client_sess_t, sbi);
+    nrf_answer(tc, xact, search_result);
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+    ABTS_TRUE(tc, !outcome.binding);
+    ABTS_TRUE(tc, !_bsf_client_context_active_sessions_exists(sess));
+    if (_bsf_client_context_active_sessions_exists(sess)) _bsf_client_sess_free(sess);
+    /* the BSF of the answer is not kept for the tests that follow */
+    {
+        ogs_sbi_nf_instance_t *nf_instance = ogs_sbi_nf_instance_find("11111111-1111-4111-8111-111111111111");
+
+        if (nf_instance) ogs_sbi_nf_instance_remove(nf_instance);
+    }
+    ogs_freeaddrinfo(ue);
+}
+
+/*
+ * The same when the request cannot be sent at all: here no NRF is configured and no BSF is known, so the discovery of the BSF fails when the library
+ * takes up the request (the event that bsf_retrieve_pcf_binding_with_result() queues). The callback is called once, with no answer (status 0), and
+ * the request is released.
+ */
+static void no_nrf_func(abts_case *tc, void *data)
+{
+    ogs_sockaddr_t *ue = NULL;
+    outcome_t outcome;
+    ogs_event_t *e = NULL;
+    int events = 0;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&ue, AF_UNSPEC, "10.45.0.5", 0, 0));
+    memset(&outcome, 0, sizeof(outcome));
+    ABTS_TRUE(tc, bsf_retrieve_pcf_binding_with_result(ue, NULL, result_callback, &outcome));
+    ABTS_INT_EQUAL(tc, 0, outcome.calls);
+    while (OGS_OK == ogs_queue_trypop(ogs_app()->queue, (void **)&e)) {
+        ABTS_TRUE(tc, bsf_process_event(e));
+        ogs_event_free(e);
+        events++;
+    }
+    ABTS_INT_EQUAL(tc, 1, events);
+    ABTS_INT_EQUAL(tc, 1, outcome.calls);
+    ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+    ABTS_TRUE(tc, !outcome.binding);
+    ABTS_INT_EQUAL(tc, 0, (int)ogs_list_count(&_bsf_client_self()->active_sessions_list));
+    ogs_freeaddrinfo(ue);
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

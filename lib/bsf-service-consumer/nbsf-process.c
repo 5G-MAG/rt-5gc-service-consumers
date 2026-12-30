@@ -98,8 +98,11 @@ bool _bsf_process_event(ogs_event_t *e)
                                     ogs_free(ip);
                                     ogs_sbi_xact_remove(xact);
                                     _bsf_client_sess_free(sess);
-                                } else {
-                                    ogs_sbi_send_request_to_nf_instance(nf_instance, xact);
+                                } else if (!ogs_sbi_send_request_to_nf_instance(nf_instance, xact)) {
+                                    /* the transaction is gone with the failure: the requester is told, and the request is released */
+                                    ogs_error("The request for the PCF binding cannot be sent to the BSF that the NRF found");
+                                    _bsf_client_sess_retrieve_callback_call(sess, NULL);
+                                    _bsf_client_sess_free(sess);
                                 }
                             }
                             break;
