@@ -35,6 +35,7 @@ static void expiry_func(abts_case *tc, void *data);
 static void no_client_func(abts_case *tc, void *data);
 static void no_nrf_func(abts_case *tc, void *data);
 static void empty_ok_func(abts_case *tc, void *data);
+static void date_func(abts_case *tc, void *data);
 static void nrf_empty_func(abts_case *tc, void *data);
 
 int bsf_unit_initialise(void)
@@ -68,6 +69,7 @@ abts_suite *test_bsf_unit(abts_suite *suite)
     abts_run_test(suite, no_client_func, NULL);
     abts_run_test(suite, no_nrf_func, NULL);
     abts_run_test(suite, empty_ok_func, NULL);
+    abts_run_test(suite, date_func, NULL);
     abts_run_test(suite, nrf_empty_func, NULL);
 
     return suite;
@@ -422,6 +424,60 @@ static void nrf_empty_func(abts_case *tc, void *data)
         if (_bsf_client_context_active_sessions_exists(sess)) _bsf_client_sess_free(sess);
     }
     ogs_freeaddrinfo(ue);
+}
+
+/* Fills the stack below the caller with bytes that are not zero, so that what a function leaves unset in its frame is not by chance zero */
+static void __attribute__((noinline)) dirty_stack(void)
+{
+    volatile char filler[8192];
+    size_t i;
+
+    for (i = 0; i < sizeof(filler); i++) filler[i] = (char)0x01;
+}
+
+/*
+ * The Date header of an answer is the time that its lifetime counts from (RFC 9111 clause 4.2.3); one that cannot be read is no Date, and the lifetime
+ * counts from the time of the answer, as it does without the header. The expiry was computed from a time structure that nothing had set.
+ */
+static void date_func(abts_case *tc, void *data)
+{
+    static const char *dates[] = {"not a date", "", "Sunday, 06-Nov-94 08:49:37 GMT", "Sun Nov  6 08:49:37 1994", "Sun, 06 Nov 1994"};
+    size_t i;
+
+    /* a Date that can be read, 100 seconds before the answer arrived: the lifetime counts from it (the Date has whole seconds) */
+    {
+        ogs_sbi_response_t *response = ogs_sbi_response_new();
+        ogs_time_t before, expiry, after;
+        struct tm gmt;
+        char date[48];
+
+        before = ogs_time_now();
+        ogs_gmtime(ogs_time_sec(before) - 100, &gmt);
+        ogs_strftime(date, sizeof(date), "%a, %d %b %Y %H:%M:%S GMT", &gmt);
+        ogs_sbi_header_set(response->http.headers, "Cache-Control", "max-age=60");
+        ogs_sbi_header_set(response->http.headers, "Date", date);
+        dirty_stack();
+        expiry = _response_to_expiry_time(response);
+        after = ogs_time_now();
+        ABTS_TRUE(tc, expiry >= before - ogs_time_from_sec(41));
+        ABTS_TRUE(tc, expiry <= after - ogs_time_from_sec(40));
+        ogs_sbi_response_free(response);
+    }
+
+    for (i = 0; i < sizeof(dates) / sizeof(dates[0]); i++) {
+        ogs_sbi_response_t *response = ogs_sbi_response_new();
+        ogs_time_t before, expiry, after;
+
+        ogs_sbi_header_set(response->http.headers, "Cache-Control", "max-age=60");
+        ogs_sbi_header_set(response->http.headers, "Date", dates[i]);
+        before = ogs_time_now();
+        dirty_stack();
+        expiry = _response_to_expiry_time(response);
+        after = ogs_time_now();
+        ABTS_TRUE(tc, expiry >= before + ogs_time_from_sec(60));
+        ABTS_TRUE(tc, expiry <= after + ogs_time_from_sec(60));
+        ogs_sbi_response_free(response);
+    }
 }
 
 /* vim:ts=8:sts=4:sw=4:expandtab:

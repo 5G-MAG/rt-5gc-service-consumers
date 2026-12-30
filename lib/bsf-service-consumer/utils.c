@@ -56,10 +56,14 @@ ogs_time_t _response_to_expiry_time(ogs_sbi_response_t *response)
             const char *cache_control = ogs_hash_this_val(hi);
             max_age = _cache_control_to_cache_age(cache_control);
         } else if (!ogs_strcasecmp(ogs_hash_this_key(hi), "Date")) {
-            /* Use server date-time as base for expiry time */
+            /* Use server date-time as base for expiry time; a Date that cannot be read is no Date */
             struct tm tm;
-            ogs_strptime(ogs_hash_this_val(hi), "%a, %d %b %Y %H:%M:%S GMT", &tm);
-            ogs_time_from_gmt(&base_time, &tm, 0);
+            ogs_time_t date_time;
+
+            memset(&tm, 0, sizeof(tm));
+            if (ogs_strptime(ogs_hash_this_val(hi), "%a, %d %b %Y %H:%M:%S GMT", &tm) != NULL &&
+                    ogs_time_from_gmt(&date_time, &tm, 0) == OGS_OK)
+                base_time = date_time;
         }
     }
 
