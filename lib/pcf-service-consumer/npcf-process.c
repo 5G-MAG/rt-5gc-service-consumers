@@ -128,6 +128,8 @@ bool _pcf_process_event(ogs_event_t *e)
 
                                                     /* do notification callbacks */
                                                     _pcf_app_session_notifications_callback_call(app_session, notifications);
+                                                    /* the callbacks have had the notifications for the duration of the call */
+                                                    OpenAPI_events_notification_free(notifications);
 
                                                     /* send OK response */
                                                     response = ogs_sbi_build_response(&message, OGS_SBI_HTTP_STATUS_NO_CONTENT);

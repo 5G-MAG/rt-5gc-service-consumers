@@ -80,6 +80,7 @@ static void qosmon_report_func(abts_case *tc, void *data);
 static void qosmon_sub_component_func(abts_case *tc, void *data);
 static void update_with_pending_sibling_func(abts_case *tc, void *data);
 static void update_of_pending_func(abts_case *tc, void *data);
+static void notification_release_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -157,6 +158,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, qosmon_sub_component_func, NULL);
     abts_run_test(suite, update_with_pending_sibling_func, NULL);
     abts_run_test(suite, update_of_pending_func, NULL);
+    abts_run_test(suite, notification_release_func, NULL);
 
     return suite;
 }
@@ -3402,4 +3404,88 @@ static void update_of_pending_func(abts_case *tc, void *data)
     _pcf_app_session_free(pending);
     _pcf_app_session_free(created);
     pcf_media_components_rm_free(media);
+}
+
+/* The number of blocks of the memory of Open5GS that are held and whose name, the place of their allocation, contains the text */
+static int blocks_allocated_at(const char *place)
+{
+    char *report = NULL, *line, *saveptr = NULL;
+    size_t size = 0;
+    FILE *f = open_memstream(&report, &size);
+    int count = 0;
+
+    ogs_assert(f);
+    talloc_report_full(__ogs_talloc_core, f);
+    fclose(f);
+    for (line = strtok_r(report, "\n", &saveptr); line; line = strtok_r(NULL, "\n", &saveptr))
+        if (strstr(line, place)) count++;
+    free(report);
+    return count;
+}
+
+/*
+ * A client of the library's own that reaches the notification server of the application session, as the PCF does; *url is the notification URI of the
+ * application session (plain HTTP: the configuration of an NF sets this). The caller removes the client.
+ */
+static ogs_sbi_client_t *notification_client(abts_case *tc, pcf_app_session_t *sess, const char **url)
+{
+    ogs_sockaddr_t *address = NULL;
+    ogs_sbi_client_t *client;
+    unsigned int port = 0;
+    int i, found = 0;
+
+    ogs_sbi_self()->tls.server.scheme = OpenAPI_uri_scheme_http;
+    *url = _pcf_app_session_get_notif_url(sess);
+    ABTS_PTR_NOTNULL(tc, *url);
+    if (!*url) return NULL;
+    for (i = 0; (*url)[i]; i++)
+        if ((*url)[i] == ':' && (*url)[i + 1] >= '0' && (*url)[i + 1] <= '9') { port = (unsigned int)atoi(*url + i + 1); found = 1; }
+    ABTS_TRUE(tc, found);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "127.0.0.1", port, 0));
+    client = ogs_sbi_client_add(OpenAPI_uri_scheme_http, NULL, 0, address, NULL);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, client);
+    return client;
+}
+
+/*
+ * TS 29.514 clause 5.5.2: the NF service consumer receives the EventsNotification that the PCF posts to the notification URI and answers it with
+ * 204. The notification is read into memory that the library releases when the callbacks have been called: a notification that is received does not
+ * leave memory behind for each one that follows.
+ */
+static void notification_release_func(abts_case *tc, void *data)
+{
+    static const char *notification = "{\"evSubsUri\":\"http://127.0.0.13:7777/npcf-policyauthorization/v1/app-sessions/42/events-subscription\","
+        "\"evNotifs\":[{\"event\":\"QOS_NOTIF\"}]}";
+    ue_network_identifier_t ue;
+    ogs_sockaddr_t *address = NULL;
+    pcf_app_session_t *sess;
+    ogs_sbi_client_t *client;
+    outcome_t outcome;
+    const char *url;
+    char *uri;
+    int i, before, after;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "10.45.0.2", 0, 0));
+    memset(&ue, 0, sizeof(ue));
+    ue.address = address;
+    memset(&outcome, 0, sizeof(outcome));
+    sess = _pcf_app_session_new(session, &ue, PCF_APP_SESSION_EVENT_TYPE_QOS_NOTIF, counting_callback, &outcome, NULL, NULL);
+    ogs_freeaddrinfo(address);
+    ogs_assert(sess);
+    sess->pcf_app_session_id = ogs_strdup("42");
+
+    client = notification_client(tc, sess, &url);
+    if (!client) { _pcf_app_session_free(sess); return; }
+    uri = ogs_msprintf("%s/notify", url);
+    ABTS_INT_EQUAL(tc, 204, post_to(tc, client, uri, notification));
+    before = blocks_allocated_at("events_notification.c");
+    for (i = 0; i < 3; i++)
+        ABTS_INT_EQUAL(tc, 204, post_to(tc, client, uri, notification));
+    after = blocks_allocated_at("events_notification.c");
+    ABTS_INT_EQUAL(tc, before, after);
+    ABTS_INT_EQUAL(tc, EVENT_BIT(OpenAPI_npcf_af_event_QOS_NOTIF), outcome.notifications);
+    ogs_free(uri);
+    ogs_sbi_client_remove(client);
+    _pcf_app_session_free(sess);
 }
