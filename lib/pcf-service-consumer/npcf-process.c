@@ -26,6 +26,22 @@ extern "C" {
 
 static const char *_event_get_name(ogs_event_t *e);
 
+/*
+ * The request of the operation that waits ended with no answer that can be used: the connection failed, or the answer cannot be read. The PCF is taken
+ * to have done nothing: the status and the details of an earlier answer are not the result of this one, the change of the events subscription is given
+ * back, and the requester is told. The object stays after an update or a change of the events subscription; a create that failed and a delete are
+ * released.
+ */
+static void operation_without_answer(pcf_app_session_t *sess)
+{
+    _pcf_app_session_set_answer(sess, 0, NULL);
+    if (sess->operation == PCF_APP_SESSION_OP_EVENTS) _pcf_app_session_events_refused(sess);
+    if (sess->operation == PCF_APP_SESSION_OP_UPDATE || sess->operation == PCF_APP_SESSION_OP_EVENTS)
+        _pcf_app_session_change_callback_call(sess, true);
+    else
+        pcf_app_sess_remove(sess);
+}
+
 bool _pcf_process_event(ogs_event_t *e)
 {
 
@@ -265,11 +281,8 @@ bool _pcf_process_event(ogs_event_t *e)
                 if (rv != OGS_OK) {
                     ogs_error("Failed to parse response");
                     ogs_sbi_message_free(&message);
-                    /* the requester is told: a creation that the PCF cannot be understood on is a failure, and so is an update */
-                    if (sess && sess->pcf_app_session_id)
-                        _pcf_app_session_change_callback_call(sess, true);
-                    else if (sess)
-                        pcf_app_sess_remove(sess);
+                    /* an answer that cannot be read is no answer: it ends as one that did not come */
+                    operation_without_answer(sess);
                     break;
                 }
 
@@ -394,19 +407,8 @@ bool _pcf_process_event(ogs_event_t *e)
                 } else {
                     ogs_error("Problem with an HTTP request, no details given");
                 }
-                if (sess) {
-                    _pcf_app_session_set_answer(sess, 0, NULL);
-                    if (sess->operation == PCF_APP_SESSION_OP_EVENTS) _pcf_app_session_events_refused(sess);
-                    if (sess->operation == PCF_APP_SESSION_OP_UPDATE || sess->operation == PCF_APP_SESSION_OP_EVENTS) {
-                        /*
-                         * The request did not get to the PCF, or was cut off: the application session context in the PCF is as it was (as after a time
-                         * out, above), and the requester is told. The object stays: only a failed create, a delete and a termination release it.
-                         */
-                        _pcf_app_session_change_callback_call(sess, true);
-                    } else {
-                        pcf_app_sess_remove(sess);
-                    }
-                }
+                /* the request did not get to the PCF, or was cut off: the application session context in the PCF is as it was (as after a time out, above) */
+                if (sess) operation_without_answer(sess);
                 break;
             }
 

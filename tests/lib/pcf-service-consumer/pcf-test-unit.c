@@ -87,6 +87,8 @@ static void short_path_func(abts_case *tc, void *data);
 static void bdt_relative_location_func(abts_case *tc, void *data);
 static void odd_answers_func(abts_case *tc, void *data);
 static void odd_notifications_func(abts_case *tc, void *data);
+static void unusable_answer_func(abts_case *tc, void *data);
+static void unusable_events_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -171,6 +173,8 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, bdt_relative_location_func, NULL);
     abts_run_test(suite, odd_answers_func, NULL);
     abts_run_test(suite, odd_notifications_func, NULL);
+    abts_run_test(suite, unusable_answer_func, NULL);
+    abts_run_test(suite, unusable_events_func, NULL);
 
     return suite;
 }
@@ -3990,4 +3994,153 @@ static void odd_notifications_func(abts_case *tc, void *data)
         if (_pcf_app_session_exists(sess)) _pcf_app_session_free(sess);
         ogs_sbi_client_remove(client);
     }
+}
+
+/*
+ * An answer of the PCF that cannot be read (a body that is not JSON, as a gateway puts into an error answer) is no answer that the application can
+ * use: the result says so as it does when none came (status 0, no details of an earlier answer, not a success), an operation that changed the
+ * events subscription gives its events back, and the deletion that was asked for ends the object as every other answer to it does.
+ */
+static void unusable_answer_func(abts_case *tc, void *data)
+{
+    static const struct {
+        pcf_app_session_operation_t operation;
+        const char *method, *path;
+        int status;
+        bool released;      /* the object is released after the callback */
+    } cases[] = {
+        {PCF_APP_SESSION_OP_UPDATE, "PATCH", "app-sessions/42", 200, false},
+        {PCF_APP_SESSION_OP_UPDATE, "PATCH", "app-sessions/42", 502, false},
+        {PCF_APP_SESSION_OP_EVENTS, "PUT", "app-sessions/42/events-subscription", 200, false},
+        {PCF_APP_SESSION_OP_EVENTS, "PUT", "app-sessions/42/events-subscription", 502, false},
+        {PCF_APP_SESSION_OP_DELETE, "POST", "app-sessions/42/delete", 502, true},
+    };
+    static const OpenAPI_npcf_af_event_e usage[] = {OpenAPI_npcf_af_event_USAGE_REPORT};
+    size_t i;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+        pcf_app_session_options_t options;
+        ogs_sbi_request_t *request;
+        outcome_t outcome;
+        int callbacks;
+
+        memset(&outcome, 0, sizeof(outcome));
+        memset(&options, 0, sizeof(options));
+        request = pcf_policyauthorization_request_create(sess, NULL, &options);
+        if (request) ogs_sbi_request_free(request);
+        sess->pcf_app_session_id = ogs_strdup("42");
+        sess->result.callback = result_callback;
+        sess->result.user_data = &outcome;
+        /* what the answer to the operation before this one left behind */
+        sess->last_status = 200;
+        sess->problem_cause = ogs_strdup("EARLIER_CAUSE");
+        sess->retry_after = 30;
+        callbacks = (int)ogs_list_count(&sess->pcf_event_notifications);
+        if (cases[i].operation == PCF_APP_SESSION_OP_EVENTS) {
+            /* the events subscription as pcf_app_session_subscribe_event() leaves it while the PCF has not answered */
+            OpenAPI_events_subsc_req_data_t *subsc = subsc_new(1, usage);
+            pcf_event_notification_t *node;
+
+            _pcf_app_session_events_hold(sess, _pcf_app_session_events_copy(sess));
+            _pcf_app_session_add_event_notification(sess, PCF_APP_SESSION_EVENT_TYPE_USAGE_REPORT, counting_callback, &outcome);
+            node = ogs_list_last(&sess->pcf_event_notifications);
+            node->pending = true;
+            ABTS_INT_EQUAL(tc, 1, merge_event_subsc_to_app_session_context(sess, subsc));
+            subsc_free(subsc);
+        }
+        sess->operation = cases[i].operation;
+        answer(tc, sess, cases[i].method, cases[i].path, cases[i].status, NULL, "<html>bad gateway</html>");
+        ABTS_INT_EQUAL(tc, 1, outcome.calls);
+        ABTS_INT_EQUAL(tc, cases[i].operation, outcome.operation);
+        ABTS_TRUE(tc, !outcome.success);
+        ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+        ABTS_STR_EQUAL(tc, "", outcome.problem_cause);
+        ABTS_INT_EQUAL(tc, -1, outcome.retry_after);
+        if (cases[i].released) {
+            ABTS_TRUE(tc, !_pcf_app_session_exists(sess));
+        } else if (_pcf_app_session_exists(sess)) {
+            if (cases[i].operation == PCF_APP_SESSION_OP_EVENTS) {
+                ABTS_INT_EQUAL(tc, callbacks, (int)ogs_list_count(&sess->pcf_event_notifications));
+                ABTS_TRUE(tc, sess->pcf_app_session_context_requested->asc_req_data->ev_subsc == NULL);
+            }
+        } else {
+            ABTS_TRUE(tc, false);
+        }
+        if (_pcf_app_session_exists(sess)) _pcf_app_session_free(sess);
+    }
+}
+
+/* One subscription to an event; the PCF of the test answers with the status and the body that are given (the body need not be JSON) */
+static bool subscribe_with_body(abts_case *tc, pcf_double_t *pcf, pcf_app_session_t *sess, outcome_t *outcome, OpenAPI_npcf_af_event_e event, int status,
+                                const char *body)
+{
+    OpenAPI_events_subsc_req_data_t *subsc = subsc_new(1, &event);
+    events_wait_t wait;
+    bool rv;
+
+    pcf->answer_status = status;
+    pcf->answer_body = body;
+    wait.outcome = outcome;
+    wait.calls = outcome->calls + 1;
+    rv = pcf_app_session_subscribe_event(sess, subsc, counting_callback, outcome);
+    pump(pcf, events_answered, &wait);
+    subsc_free(subsc);
+    return rv;
+}
+
+/*
+ * An answer to the change of the events subscription that the library cannot read is not an acceptance: the requester is told that it failed, the event
+ * and its callback are not held, and the same event is sent again when it is asked for again (the PUT request carries the complete list of the
+ * subscribed events, TS 29.514 clause 4.2.6.2).
+ */
+static void unusable_events_func(abts_case *tc, void *data)
+{
+    static const struct {
+        int status;
+        const char *body;
+    } answers[] = {
+        {200, "not json"},
+        {502, "<html>bad gateway</html>"},
+    };
+    pcf_double_t pcf;
+    pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+    size_t i;
+
+    for (i = 0; i < sizeof(answers) / sizeof(answers[0]); i++) {
+        pcf_app_session_t *sess = app_session_new_on(pcf_session, "10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+        pcf_app_session_options_t options;
+        ogs_sbi_request_t *request;
+        outcome_t outcome;
+        int callbacks, requests;
+
+        memset(&options, 0, sizeof(options));
+        request = pcf_policyauthorization_request_create(sess, NULL, &options);
+        if (request) ogs_sbi_request_free(request);
+        sess->pcf_app_session_id = ogs_strdup("42");
+        sess->policyauthorization_features = PCF_LIB_FEATURES;
+        memset(&outcome, 0, sizeof(outcome));
+        sess->result.callback = result_callback;
+        sess->result.user_data = &outcome;
+        callbacks = (int)ogs_list_count(&sess->pcf_event_notifications);
+        requests = pcf.requests;
+
+        ABTS_TRUE(tc, subscribe_with_body(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_QOS_NOTIF, answers[i].status, answers[i].body));
+        ABTS_INT_EQUAL(tc, 1, outcome.calls);
+        ABTS_TRUE(tc, !outcome.success);
+        ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+        ABTS_INT_EQUAL(tc, requests + 1, pcf.requests);
+        ABTS_INT_EQUAL(tc, callbacks, (int)ogs_list_count(&sess->pcf_event_notifications));
+        ABTS_TRUE(tc, sess->pcf_app_session_context_requested->asc_req_data->ev_subsc == NULL);
+
+        /* the same event again is sent again, and the PCF accepts it this time */
+        ABTS_TRUE(tc, subscribe_with_body(tc, &pcf, sess, &outcome, OpenAPI_npcf_af_event_QOS_NOTIF, 204, NULL));
+        ABTS_INT_EQUAL(tc, 2, outcome.calls);
+        ABTS_TRUE(tc, outcome.success);
+        ABTS_INT_EQUAL(tc, requests + 2, pcf.requests);
+        ABTS_INT_EQUAL(tc, callbacks + 1, (int)ogs_list_count(&sess->pcf_event_notifications));
+        ABTS_INT_EQUAL(tc, 1, put_events(tc, sess));
+        _pcf_app_session_free(sess);
+    }
+    bdt_pcf_stop(&pcf, pcf_session);
 }
