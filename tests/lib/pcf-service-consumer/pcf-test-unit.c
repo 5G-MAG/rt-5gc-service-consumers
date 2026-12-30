@@ -83,6 +83,7 @@ static void update_of_pending_func(abts_case *tc, void *data);
 static void notification_release_func(abts_case *tc, void *data);
 static void no_answer_func(abts_case *tc, void *data);
 static void subscribe_refused_func(abts_case *tc, void *data);
+static void short_path_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -163,6 +164,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, notification_release_func, NULL);
     abts_run_test(suite, no_answer_func, NULL);
     abts_run_test(suite, subscribe_refused_func, NULL);
+    abts_run_test(suite, short_path_func, NULL);
 
     return suite;
 }
@@ -1597,7 +1599,8 @@ static void run_events(const bool *done, int milliseconds)
 
 static int post_to(abts_case *tc, ogs_sbi_client_t *client, const char *uri, const char *content)
 {
-    http_outcome_t outcome;
+    /* kept for the life of the process: a request that nobody answers ends when its client is removed, after this function has returned */
+    static http_outcome_t outcome;
     ogs_sbi_request_t *request = ogs_sbi_request_new();
 
     memset(&outcome, 0, sizeof(outcome));
@@ -3675,4 +3678,60 @@ static void subscribe_refused_func(abts_case *tc, void *data)
 
     _pcf_app_session_free(sess);
     bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/*
+ * Every request to the notification server gets an answer, also one whose path is not that of any notification: with fewer than the two segments
+ * of a service name and an API version the header cannot be read, and the PCF that sent it waits for its answer (TS 29.500 clause 5.2.7.1,
+ * the server answers with a status code of the 4xx class when it cannot process the request).
+ */
+static void short_path_func(abts_case *tc, void *data)
+{
+    ue_network_identifier_t ue;
+    ogs_sockaddr_t *address = NULL;
+    pcf_app_session_t *sess;
+    ogs_sbi_client_t *client;
+    outcome_t outcome;
+    char *uri = NULL;
+    const char *url;
+    unsigned int port = 0;
+    int i, found = 0;
+
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "10.45.0.2", 0, 0));
+    memset(&ue, 0, sizeof(ue));
+    ue.address = address;
+    memset(&outcome, 0, sizeof(outcome));
+    sess = _pcf_app_session_new(session, &ue, PCF_APP_SESSION_EVENT_TYPE_QOS_NOTIF, counting_callback, &outcome, NULL, NULL);
+    ogs_freeaddrinfo(address);
+    ogs_assert(sess);
+    sess->pcf_app_session_id = ogs_strdup("42");
+
+    ogs_sbi_self()->tls.server.scheme = OpenAPI_uri_scheme_http;
+    url = _pcf_app_session_get_notif_url(sess);
+    ABTS_PTR_NOTNULL(tc, url);
+    if (!url) { _pcf_app_session_free(sess); return; }
+    for (i = 0; url[i]; i++)
+        if (url[i] == ':' && url[i + 1] >= '0' && url[i + 1] <= '9') { port = (unsigned int)atoi(url + i + 1); found = 1; }
+    ABTS_TRUE(tc, found);
+    ogs_assert(OGS_OK == ogs_getaddrinfo(&address, AF_UNSPEC, "127.0.0.1", port, 0));
+    client = ogs_sbi_client_add(OpenAPI_uri_scheme_http, NULL, 0, address, NULL);
+    ogs_freeaddrinfo(address);
+    ABTS_PTR_NOTNULL(tc, client);
+    if (!client) { _pcf_app_session_free(sess); return; }
+
+    uri = ogs_msprintf("http://127.0.0.1:%u/", port);
+    ABTS_INT_EQUAL(tc, 400, post_to(tc, client, uri, "{}"));
+    ogs_free(uri);
+    uri = ogs_msprintf("http://127.0.0.1:%u/npcf-policyauthorization", port);
+    ABTS_INT_EQUAL(tc, 400, post_to(tc, client, uri, "{}"));
+    ogs_free(uri);
+    /* and the notification server goes on with what it is sent next */
+    uri = ogs_msprintf("%s/notify", url);
+    ABTS_INT_EQUAL(tc, 204, post_to(tc, client, uri, "{\"evSubsUri\":\"http://127.0.0.13:7777/npcf-policyauthorization/v1/app-sessions/42/events-subscription\","
+                                    "\"evNotifs\":[{\"event\":\"QOS_NOTIF\"}]}"));
+    ogs_free(uri);
+    ABTS_INT_EQUAL(tc, EVENT_BIT(OpenAPI_npcf_af_event_QOS_NOTIF), outcome.notifications);
+
+    ogs_sbi_client_remove(client);
+    _pcf_app_session_free(sess);
 }

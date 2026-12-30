@@ -76,9 +76,12 @@ bool _pcf_process_event(ogs_event_t *e)
 
                 rv = ogs_sbi_parse_header(&message, &request->h);
                 if (rv != OGS_OK) {
+                    /* the request came in on a notification server of the library: the PCF that sent it is answered */
+                    static const char *err = "The path of the request has no service name and API version";
                     ogs_error("Failed to parse request headers");
                     ogs_sbi_message_free(&message);
-                    break;
+                    ogs_assert(true == ogs_sbi_server_send_error(stream, OGS_SBI_HTTP_STATUS_BAD_REQUEST, NULL, "Bad request", err, NULL));
+                    return true;
                 }
 
                 ogs_debug("OGS_EVENT_SBI_SERVER: service=%s, component[0]=%s", message.h.service.name, message.h.resource.component[0]);
