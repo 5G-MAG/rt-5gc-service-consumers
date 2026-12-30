@@ -670,17 +670,22 @@ static void discovered_nf_instance(pcf_bdt_policy_t *policy, ogs_sbi_xact_t *xac
     response->h.method = NULL;
     ogs_sbi_header_free(&response->h);
     response->h.method = method;
-    if (ogs_sbi_parse_response(&message, response) == OGS_OK) {
+    /* the discovery of the NRF answers with a SearchResult: without one no PCF can be taken from the answer */
+    if (ogs_sbi_parse_response(&message, response) == OGS_OK && message.SearchResult) {
         ogs_nnrf_disc_handle_nf_discover_search_result(message.SearchResult);
         nf_instance = ogs_sbi_nf_instance_find_by_service(xact->service_name, xact->requester_nf_type);
     }
     ogs_sbi_message_free(&message);
     if (nf_instance) {
-        ogs_sbi_send_request_to_nf_instance(nf_instance, xact);
-        return;
+        if (ogs_sbi_send_request_to_nf_instance(nf_instance, xact))
+            return;
+        /* the transaction is gone with the failure: the requester is told, as when the NRF knows no PCF */
+        ogs_error("The request cannot be sent to the PCF that the NRF found");
+        policy->xact = NULL;
+    } else {
+        /* the NRF knows no PCF with the service: the requester is told */
+        ogs_error("The NRF found no PCF with the BDT policy control service");
     }
-    /* the NRF knows no PCF with the service: the requester is told */
-    ogs_error("The NRF found no PCF with the BDT policy control service");
     memset(&result, 0, sizeof(result));
     result.operation = policy->operation;
     policy->operation = PCF_BDT_OP_NONE;

@@ -89,6 +89,7 @@ static void odd_answers_func(abts_case *tc, void *data);
 static void odd_notifications_func(abts_case *tc, void *data);
 static void unusable_answer_func(abts_case *tc, void *data);
 static void unusable_events_func(abts_case *tc, void *data);
+static void bdt_discovery_answer_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -175,6 +176,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, odd_notifications_func, NULL);
     abts_run_test(suite, unusable_answer_func, NULL);
     abts_run_test(suite, unusable_events_func, NULL);
+    abts_run_test(suite, bdt_discovery_answer_func, NULL);
 
     return suite;
 }
@@ -4143,4 +4145,98 @@ static void unusable_events_func(abts_case *tc, void *data)
         _pcf_app_session_free(sess);
     }
     bdt_pcf_stop(&pcf, pcf_session);
+}
+
+/* The answer of the NRF to the discovery of the PCF of a BDT policy, as the client of the library hands it over (the transaction is named by its id) */
+static void bdt_nrf_answer(abts_case *tc, ogs_sbi_xact_t *xact, const char *content)
+{
+    ogs_event_t *e = ogs_event_new(OGS_EVENT_SBI_CLIENT);
+    ogs_sbi_response_t *response = ogs_sbi_response_new();
+
+    ogs_assert(e && response);
+    response->status = 200;
+    response->h.method = ogs_strdup(OGS_SBI_HTTP_METHOD_GET);
+    response->h.uri = ogs_strdup("http://127.0.0.10:7777/nnrf-disc/v1/nf-instances");
+    if (content) {
+        response->http.content = ogs_strdup(content);
+        response->http.content_length = strlen(content);
+        ogs_sbi_header_set(response->http.headers, OGS_SBI_CONTENT_TYPE, OGS_SBI_CONTENT_JSON_TYPE);
+    }
+    e->sbi.response = response;
+    e->sbi.data = OGS_UINT_TO_POINTER(xact->id);
+    e->sbi.state = OGS_OK;
+    ABTS_TRUE(tc, pcf_session_process_event(e));
+    ogs_event_free(e);
+}
+
+/* The first request of a BDT policy whose PCF is looked for in the NRF, as the library builds it: no URI, the service name and the API version */
+static ogs_sbi_request_t *bdt_nrf_request(void *context, void *data)
+{
+    ogs_sbi_message_t message;
+
+    memset(&message, 0, sizeof(message));
+    message.h.method = (char *)OGS_SBI_HTTP_METHOD_POST;
+    message.h.service.name = (char *)OpenAPI_service_name_ToString(OpenAPI_service_name_npcf_bdtpolicycontrol);
+    message.h.api.version = (char *)OGS_SBI_API_V1;
+    message.h.resource.component[0] = (char *)OGS_SBI_RESOURCE_NAME_BDT_POLICIES;
+    return ogs_sbi_build_request(&message);
+}
+
+typedef struct bdt_nrf_args_s {
+    abts_case *tc;
+    const char *content;
+} bdt_nrf_args_t;
+
+/*
+ * A BDT policy that waits for the answer of the NRF to the discovery of its PCF, which has the content that is given. The exit status is 0 if the
+ * requester was told once that the policy failed, and the policy and its transaction are gone.
+ */
+static int bdt_nrf_in_child(void *arg)
+{
+    const bdt_nrf_args_t *args = arg;
+    bdt_outcome_t outcome;
+    pcf_bdt_policy_t *policy;
+    ogs_sbi_xact_t *xact;
+    ogs_pool_id_t xact_id;
+    int blocks = blocks_allocated_at("pcf-bdt.c");
+
+    /* the clients of the NFs that the NRF names are plain HTTP here (the configuration of an NF sets this) */
+    ogs_sbi_self()->tls.client.scheme = OpenAPI_uri_scheme_http;
+    memset(&outcome, 0, sizeof(outcome));
+    policy = _pcf_bdt_policy_new(NULL, PCF_BDT_OP_CREATE, bdt_callback, &outcome);
+    if (!policy) return 10;
+    xact = ogs_sbi_xact_add(OGS_INVALID_POOL_ID, &policy->sbi, OpenAPI_service_name_npcf_bdtpolicycontrol, NULL, bdt_nrf_request, policy, NULL);
+    if (!xact) return 11;
+    policy->xact = xact;
+    xact_id = xact->id;
+    bdt_nrf_answer(args->tc, xact, args->content);
+    if (outcome.calls != 1 || outcome.operation != PCF_BDT_OP_CREATE || outcome.success || outcome.http_status != 0) return 12;
+    if (blocks_allocated_at("pcf-bdt.c") != blocks) return 13;
+    if (ogs_sbi_xact_find_by_id(xact_id)) return 14;
+    return 0;
+}
+
+/*
+ * The answer of the NRF to the discovery of the PCF of a BDT policy is another network function's: one that has no SearchResult, or names a PCF whose
+ * service the request cannot be sent to, ends the policy and the requester is told, as for an NRF that knows no PCF (the creation of a BDT policy is
+ * requested at the PCF, TS 29.554 clause 4.2.2.2, and with none to send the request to the creation has failed).
+ */
+static void bdt_discovery_answer_func(abts_case *tc, void *data)
+{
+    static const char no_pcf[] = "{\"validityPeriod\":100,\"nfInstances\":[]}";
+    /* a PCF that offers the BDT policy control service in version 2 only: the request of version 1 has no client to go to */
+    static const char other_version[] = "{\"validityPeriod\":100,\"nfInstances\":[{\"nfInstanceId\":\"22222222-2222-4222-8222-222222222222\","
+        "\"nfType\":\"PCF\",\"nfStatus\":\"REGISTERED\",\"ipv4Addresses\":[\"127.0.0.13\"],\"nfServices\":[{\"serviceInstanceId\":\"1\","
+        "\"serviceName\":\"npcf-bdtpolicycontrol\",\"versions\":[{\"apiVersionInUri\":\"v2\",\"apiFullVersion\":\"2.0.0\"}],\"scheme\":\"http\","
+        "\"nfServiceStatus\":\"REGISTERED\",\"ipEndPoints\":[{\"ipv4Address\":\"127.0.0.13\",\"port\":7777}]}]}]}";
+    static const char *contents[] = {NULL, "", "not json", "{}", "[]", no_pcf, other_version};
+    size_t i;
+
+    for (i = 0; i < sizeof(contents) / sizeof(contents[0]); i++) {
+        bdt_nrf_args_t args;
+
+        args.tc = tc;
+        args.content = contents[i];
+        ABTS_INT_EQUAL(tc, 0, in_child(bdt_nrf_in_child, &args));
+    }
 }
