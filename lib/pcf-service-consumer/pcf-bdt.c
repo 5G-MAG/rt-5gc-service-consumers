@@ -9,6 +9,7 @@
 
 #include "pcf-bdt.h"
 #include "context.h"
+#include "utils.h"
 
 /*
  * Npcf_BDTPolicyControl (TS 29.554 V19.2.1): the bodies are JSON that is read and written here, as the generated models of its data types
@@ -172,6 +173,28 @@ static bool send_request(pcf_bdt_policy_t *policy, const char *method, const cha
         ogs_error("Error sending request to the BDT policy control service");
     ogs_sbi_request_free(request);
     return rv;
+}
+
+/*
+ * The URI of the created policy from the Location of the answer. TS 29.501 clause 4.6.1.1.1.2: the Location is an absolute URI or a relative
+ * URI reference; the base for a relative one is the target URI of the POST, which is the one of base_uri(). A policy that was found through the NRF
+ * has no session: its requests use only the last segment, so the Location is kept as it came.
+ */
+static char *policy_uri_from_location(const pcf_bdt_policy_t *policy, const char *location)
+{
+    char *base = NULL, *path = NULL, *result = NULL, *authority_end;
+
+    if (strstr(location, "://") != NULL || !policy->pcf_session)
+        return ogs_strdup(location);
+    base = base_uri(policy->pcf_session);
+    path = _location_path(location, "/npcf-bdtpolicycontrol/v1/bdtpolicies");
+    if (base && path && (authority_end = strstr(base, "://")) != NULL && (authority_end = strchr(authority_end + 3, '/')) != NULL)
+        result = ogs_msprintf("%.*s%s", (int)(authority_end - base), base, path);
+    if (base)
+        ogs_free(base);
+    if (path)
+        ogs_free(path);
+    return result ? result : ogs_strdup(location);
 }
 
 /* The first request of a policy whose PCF is found through the NRF: built when the NRF has answered and the instance is chosen */
@@ -763,7 +786,7 @@ bool _pcf_bdt_process_client_event(ogs_event_t *e)
     switch (policy->operation) {
     case PCF_BDT_OP_CREATE:
         if (result.http_status == OGS_SBI_HTTP_STATUS_CREATED && location && policy_read(policy, content)) {
-            policy->uri = ogs_strdup(location);
+            policy->uri = policy_uri_from_location(policy, location);
             if (policy->pending_warning_callback)
                 warning_commit(policy);
             result.success = true;

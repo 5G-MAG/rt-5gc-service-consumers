@@ -84,6 +84,7 @@ static void notification_release_func(abts_case *tc, void *data);
 static void no_answer_func(abts_case *tc, void *data);
 static void subscribe_refused_func(abts_case *tc, void *data);
 static void short_path_func(abts_case *tc, void *data);
+static void bdt_relative_location_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -165,6 +166,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, no_answer_func, NULL);
     abts_run_test(suite, subscribe_refused_func, NULL);
     abts_run_test(suite, short_path_func, NULL);
+    abts_run_test(suite, bdt_relative_location_func, NULL);
 
     return suite;
 }
@@ -3734,4 +3736,52 @@ static void short_path_func(abts_case *tc, void *data)
 
     ogs_sbi_client_remove(client);
     _pcf_app_session_free(sess);
+}
+
+/*
+ * The Location of the answer to a Create may be a relative URI reference, resolved against the target URI of the POST (TS 29.501 clause
+ * 4.6.1.1.1.2): the later requests about the policy go to the resource that it names, on the PCF of the session.
+ */
+static void bdt_relative_location_func(abts_case *tc, void *data)
+{
+    static const char *locations[] = {"bdtpolicies/p1", "/npcf-bdtpolicycontrol/v1/bdtpolicies/p1"};
+    size_t i;
+
+    for (i = 0; i < sizeof(locations) / sizeof(locations[0]); i++) {
+        pcf_double_t pcf;
+        pcf_session_t *pcf_session = bdt_pcf_start(tc, &pcf);
+        pcf_bdt_request_t request;
+        bdt_warn_t w;
+        char expected[160];
+
+        if (!pcf_session) return;
+        bdt_request_init(&request);
+        memset(&w, 0, sizeof(w));
+        w.select_in_callback = -1;
+        pcf.answer_status = 201;
+        pcf.answer_location = locations[i];
+        pcf.answer_body = BDT_ANSWER("15", "");
+        ABTS_TRUE(tc, pcf_session_create_bdt_policy(pcf_session, &request, bdt_result_cb, &w));
+        wait_for_result(tc, &pcf, &w, 1);
+        ABTS_TRUE(tc, w.success);
+        ABTS_PTR_NOTNULL(tc, w.policy);
+        if (w.policy) {
+            const char *uri = pcf_bdt_policy_get_uri(w.policy);
+
+            snprintf(expected, sizeof(expected), "http://127.0.0.1:%u/npcf-bdtpolicycontrol/v1/bdtpolicies/p1", pcf.port);
+            ABTS_STR_EQUAL(tc, expected, uri ? uri : "(none)");
+
+            /* the request about the policy goes to that resource */
+            pcf.answer_status = 204;
+            pcf.answer_location = NULL;
+            pcf.answer_body = NULL;
+            pcf.requests = 0;
+            pcf_bdt_policy_free(w.policy);
+            wait_for_result(tc, &pcf, &w, 2);
+            ABTS_INT_EQUAL(tc, 1, pcf.requests);
+            ABTS_STR_EQUAL(tc, "DELETE", pcf.method);
+            ABTS_TRUE(tc, bdt_ends_with(pcf.uri, "/npcf-bdtpolicycontrol/v1/bdtpolicies/p1"));
+        }
+        bdt_pcf_stop(&pcf, pcf_session);
+    }
 }
