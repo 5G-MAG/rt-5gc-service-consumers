@@ -392,7 +392,15 @@ bool _pcf_process_event(ogs_event_t *e)
                 }
                 if (sess) {
                     _pcf_app_session_set_answer(sess, 0, NULL);
-                    pcf_app_sess_remove(sess);
+                    if (sess->operation == PCF_APP_SESSION_OP_UPDATE || sess->operation == PCF_APP_SESSION_OP_EVENTS) {
+                        /*
+                         * The request did not get to the PCF, or was cut off: the application session context in the PCF is as it was (as after a time
+                         * out, above), and the requester is told. The object stays: only a failed create, a delete and a termination release it.
+                         */
+                        _pcf_app_session_change_callback_call(sess, true);
+                    } else {
+                        pcf_app_sess_remove(sess);
+                    }
                 }
                 break;
             }

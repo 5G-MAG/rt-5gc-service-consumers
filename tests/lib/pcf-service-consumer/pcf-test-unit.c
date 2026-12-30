@@ -81,6 +81,7 @@ static void qosmon_sub_component_func(abts_case *tc, void *data);
 static void update_with_pending_sibling_func(abts_case *tc, void *data);
 static void update_of_pending_func(abts_case *tc, void *data);
 static void notification_release_func(abts_case *tc, void *data);
+static void no_answer_func(abts_case *tc, void *data);
 
 int pcf_unit_initialise(void)
 {
@@ -159,6 +160,7 @@ abts_suite *test_pcf_unit(abts_suite *suite)
     abts_run_test(suite, update_with_pending_sibling_func, NULL);
     abts_run_test(suite, update_of_pending_func, NULL);
     abts_run_test(suite, notification_release_func, NULL);
+    abts_run_test(suite, no_answer_func, NULL);
 
     return suite;
 }
@@ -3488,4 +3490,64 @@ static void notification_release_func(abts_case *tc, void *data)
     ogs_free(uri);
     ogs_sbi_client_remove(client);
     _pcf_app_session_free(sess);
+}
+
+/* The request of an operation ends without an answer of the PCF, as the client of the library reports it: OGS_ERROR (no connection) or OGS_TIMEUP (no answer in time) */
+static void no_answer_with(abts_case *tc, pcf_app_session_t *sess, int state)
+{
+    ogs_event_t *e = ogs_event_new(OGS_EVENT_SBI_CLIENT);
+
+    ogs_assert(e);
+    e->sbi.response = NULL;
+    e->sbi.data = sess;
+    e->sbi.state = state;
+    ABTS_TRUE(tc, pcf_session_process_event(e));
+    ogs_event_free(e);
+}
+
+/*
+ * What the application is told when the PCF does not answer (no connection, or no answer in time). The result callback is called once for each operation
+ * that was started, and "After a failed create, after a delete and after a termination the library releases the application session": the object of a
+ * context that exists in the PCF stays after an update or a change of the events subscription that failed, as the PCF has not changed it (TS 29.514
+ * clauses 4.2.3.2 and 4.2.6.2), and a deletion that the PCF has not answered is not reported as done: the context may still be there.
+ */
+static void no_answer_func(abts_case *tc, void *data)
+{
+    static const struct {
+        pcf_app_session_operation_t operation;
+        bool has_id;
+        int state;
+        bool released;      /* the object is released after the callback (a failed create, a delete) */
+        bool kept;          /* the object stays (an update, a change of the subscription that failed) */
+        bool success;
+    } cases[] = {
+        {PCF_APP_SESSION_OP_UPDATE, true, OGS_ERROR, false, true, false},
+        {PCF_APP_SESSION_OP_UPDATE, true, OGS_TIMEUP, false, true, false},
+        {PCF_APP_SESSION_OP_EVENTS, true, OGS_ERROR, false, true, false},
+        {PCF_APP_SESSION_OP_EVENTS, true, OGS_TIMEUP, false, true, false},
+        {PCF_APP_SESSION_OP_CREATE, false, OGS_ERROR, true, false, false},
+        {PCF_APP_SESSION_OP_CREATE, false, OGS_TIMEUP, true, false, false},
+        {PCF_APP_SESSION_OP_DELETE, true, OGS_ERROR, true, false, false},
+        {PCF_APP_SESSION_OP_DELETE, true, OGS_TIMEUP, false, false, false},
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        pcf_app_session_t *sess = app_session_new("10.45.0.2", PCF_APP_SESSION_EVENT_TYPE_NONE);
+        outcome_t outcome;
+
+        memset(&outcome, 0, sizeof(outcome));
+        if (cases[i].has_id) sess->pcf_app_session_id = ogs_strdup("42");
+        sess->result.callback = result_callback;
+        sess->result.user_data = &outcome;
+        sess->operation = cases[i].operation;
+        no_answer_with(tc, sess, cases[i].state);
+        ABTS_INT_EQUAL(tc, 1, outcome.calls);
+        ABTS_INT_EQUAL(tc, cases[i].operation, outcome.operation);
+        ABTS_INT_EQUAL(tc, cases[i].success, outcome.success);
+        ABTS_INT_EQUAL(tc, 0, outcome.http_status);
+        if (cases[i].released) ABTS_TRUE(tc, !_pcf_app_session_exists(sess));
+        if (cases[i].kept) ABTS_TRUE(tc, _pcf_app_session_exists(sess));
+        if (_pcf_app_session_exists(sess)) _pcf_app_session_free(sess);
+    }
 }

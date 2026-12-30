@@ -243,7 +243,10 @@ bool _pcf_app_session_change_callback_call(pcf_app_session_t *app_session, bool 
 
         memset(&result, 0, sizeof(result));
         result.operation = op;
-        if (op == PCF_APP_SESSION_OP_DELETE || op == PCF_APP_SESSION_OP_TERMINATED)
+        if (app_session->operation == PCF_APP_SESSION_OP_DELETE)
+            /* the deletion was requested: it is done when the PCF said so, and not when it did not answer (no status) */
+            result.success = app_session->last_status >= 200 && app_session->last_status < 300;
+        else if (op == PCF_APP_SESSION_OP_DELETE || op == PCF_APP_SESSION_OP_TERMINATED)
             result.success = app_session->last_status == 0 || (app_session->last_status >= 200 && app_session->last_status < 300);
         else
             result.success = !delete_or_error;
